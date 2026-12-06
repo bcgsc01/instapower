@@ -1293,3 +1293,30 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
     gap: 2rem;
   }
 }
+/* =========================================================
+   CIERRE DE HUECOS LATERALES Y ALINEACIÓN DE SECCIONES
+========================================================= */
+.section,
+.section-alt,
+.hero,
+.site-footer {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  clear: both !important;
+  position: relative;
+}
+
+.container {
+  display: block !important;
+  width: 100% !important;
+  max-width: 72rem !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.grid-2,
+.grid-3,
+.grid-4 {
+  align-items: start;
+}
