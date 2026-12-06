@@ -21,7 +21,7 @@
   ========================================================== -->
   <header class="site-header">
     <div class="container header-inner">
-      
+
       <!-- Logo SVG Circular Verde IP + InstaPower -->
       <a href="#" class="brand-logo" aria-label="Inicio InstaPower">
         <svg class="brand-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -44,6 +44,7 @@
 
       <!-- Enlaces de navegación (Desktop) -->
       <nav class="main-nav" aria-label="Navegación principal">
+        <a href="#catalogo">Catálogo</a>
         <a href="#beneficios">Beneficios</a>
         <a href="#especificaciones">Especificaciones</a>
         <a href="#precios">Precios</a>
@@ -70,7 +71,7 @@
     <div class="glow glow-cyan" aria-hidden="true"></div>
 
     <div class="container hero-grid">
-      
+
       <!-- Columna Izquierda: Gancho y Propuesta de Valor -->
       <div class="hero-content">
         <div class="status-badge">
@@ -93,7 +94,7 @@
             <span class="price-label">Precio al detal</span>
             <div class="price-amount-row">
               <span class="price-value">$40</span>
-              <span class="price-unit">c/u (1 a 19 uds.)</span>
+              <span class="price-unit">c/u</span>
             </div>
           </div>
           <div class="price-divider"></div>
@@ -125,149 +126,212 @@
         </div>
       </div>
 
-      <!-- Columna Derecha: Ilustración SVG Detallada del Mini UPS TTN DC1018P -->
-     <div class="gallery-main">
-  <button type="button" class="gallery-arrow prev" id="prevPhotoBtn" aria-label="Imagen anterior">‹</button>
+      <!-- Columna Derecha: Galería Interactiva del Mini UPS TTN -->
+      <div class="hero-media">
+        <div class="gallery-main">
+          <button type="button" class="gallery-arrow prev" id="prevPhotoBtn" aria-label="Imagen anterior">‹</button>
 
-  <button type="button" class="gallery-zoom-trigger" id="zoomOpenBtn" aria-label="Ver imagen ampliada a detalle">
-    <img
-      id="mainGalleryImg"
-      src="./mini-ups-ttn.png"
-      alt="Mini UPS TTN con cable de corriente AC y cables de conexión DC"
-      class="product-photo"
-    />
-    <span class="zoom-badge">🔍 Ver a detalle</span>
-  </button>
+          <button type="button" class="gallery-zoom-trigger" id="zoomOpenBtn" aria-label="Ver imagen ampliada a detalle">
+            <img
+              id="mainGalleryImg"
+              src="./mini-ups-ttn.png"
+              alt="Mini UPS TTN con cable de corriente AC y cables de conexión DC"
+              class="product-photo"
+            />
+            <span class="zoom-badge">🔍 Ver a detalle</span>
+          </button>
 
-  <button type="button" class="gallery-arrow next" id="nextPhotoBtn" aria-label="Imagen siguiente">›</button>
-</div>
+          <button type="button" class="gallery-arrow next" id="nextPhotoBtn" aria-label="Imagen siguiente">›</button>
+        </div>
 
-<div class="gallery-thumbs" role="tablist" aria-label="Vistas del Mini UPS TTN">
-  <button
-    type="button"
-    class="thumb-btn active"
-    data-src="./mini-ups-ttn.png"
-    data-alt="Mini UPS TTN con cable de corriente AC y cables de conexión DC"
-    data-caption="Equipo completo con cable AC y cables DC"
-    aria-selected="true"
-  >
-    <img src="./mini-ups-ttn.png" alt="Miniatura 1: equipo y cables" />
-  </button>
+        <div class="gallery-thumbs" role="tablist" aria-label="Vistas del Mini UPS TTN">
+          <button
+            type="button"
+            class="thumb-btn active"
+            data-src="./mini-ups-ttn.png"
+            data-alt="Mini UPS TTN con cable de corriente AC y cables de conexión DC"
+            data-caption="Equipo completo con cable AC y cables DC"
+            aria-selected="true"
+          >
+            <img src="./mini-ups-ttn.png" alt="Miniatura 1: equipo y cables" />
+          </button>
 
-  <button
-    type="button"
-    class="thumb-btn"
-    data-src="./mini-ups-ttn1.png"
-    data-alt="Vista en ángulo superior del Mini UPS TTN negro con botón verde de encendido y LEDs"
-    data-caption="Vista superior: acabado negro, botón verde y LEDs"
-    aria-selected="false"
-  >
-    <img src="./mini-ups-ttn1.png" alt="Miniatura 2: vista superior" />
-  </button>
+          <button
+            type="button"
+            class="thumb-btn"
+            data-src="./mini-ups-ttn1.png"
+            data-alt="Vista en ángulo superior del Mini UPS TTN negro con botón verde de encendido y LEDs"
+            data-caption="Vista superior: acabado negro, botón verde y LEDs"
+            aria-selected="false"
+          >
+            <img src="./mini-ups-ttn1.png" alt="Miniatura 2: vista superior" />
+          </button>
 
-  <button
-    type="button"
-    class="thumb-btn"
-    data-src="./mini-ups-ttn2.png"
-    data-alt="Panel trasero del Mini UPS TTN con puertos POE, LAN, selector 15V/24V, USB, 5V, 12V, 9V y entrada 100-240Vac"
-    data-caption="Panel de puertos: POE, LAN, selector 15V/24V, USB, 5V, 12V, 9V y 100-240Vac"
-    aria-selected="false"
-  >
-    <img src="./mini-ups-ttn2.png" alt="Miniatura 3: puertos y selector" />
-  </button>
-</div>
+          <button
+            type="button"
+            class="thumb-btn"
+            data-src="./mini-ups-ttn2.png"
+            data-alt="Panel trasero del Mini UPS TTN con puertos POE, LAN, selector 15V/24V, USB, 5V, 12V, 9V y entrada 100-240Vac"
+            data-caption="Panel de puertos: POE, LAN, selector 15V/24V, USB, 5V, 12V, 9V y 100-240Vac"
+            aria-selected="false"
+          >
+            <img src="./mini-ups-ttn2.png" alt="Miniatura 3: puertos y selector" />
+          </button>
+        </div>
 
-<p class="showcase-caption" id="galleryCaption">
-  Equipo completo con cable AC y cables DC · Haz clic en la foto para ampliar.
-</p>
+        <p class="showcase-caption" id="galleryCaption">
+          Equipo completo con cable AC y cables DC · Haz clic en la foto para ampliar.
+        </p>
+      </div>
+    </div>
+  </section>
 
-<!-- Modal / Lightbox para ver a detalle -->
-<div class="lightbox" id="photoLightbox" aria-hidden="true">
-  <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
-  <div class="lightbox-dialog" role="dialog" aria-modal="true" aria-label="Vista ampliada del producto">
-    <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Cerrar vista ampliada">✕</button>
-    <button type="button" class="lightbox-nav prev" id="lbPrevBtn" aria-label="Imagen anterior">‹</button>
-    <img id="lightboxImg" src="./mini-ups-ttn.png" alt="" class="lightbox-img" />
-    <button type="button" class="lightbox-nav next" id="lbNextBtn" aria-label="Imagen siguiente">›</button>
-    <p class="lightbox-caption" id="lightboxCaption"></p>
+  <!-- Modal / Lightbox para ver a detalle -->
+  <div class="lightbox" id="photoLightbox" aria-hidden="true">
+    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+    <div class="lightbox-dialog" role="dialog" aria-modal="true" aria-label="Vista ampliada del producto">
+      <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Cerrar vista ampliada">✕</button>
+      <button type="button" class="lightbox-nav prev" id="lbPrevBtn" aria-label="Imagen anterior">‹</button>
+      <img id="lightboxImg" src="./mini-ups-ttn.png" alt="" class="lightbox-img" />
+      <button type="button" class="lightbox-nav next" id="lbNextBtn" aria-label="Imagen siguiente">›</button>
+      <p class="lightbox-caption" id="lightboxCaption"></p>
+    </div>
   </div>
-</div>
 
-<script>
-  (function () {
-    const thumbs = Array.from(document.querySelectorAll('.thumb-btn'));
-    const mainImg = document.getElementById('mainGalleryImg');
-    const captionEl = document.getElementById('galleryCaption');
-    const prevBtn = document.getElementById('prevPhotoBtn');
-    const nextBtn = document.getElementById('nextPhotoBtn');
+  <!-- =========================================================
+       CATÁLOGO DE PRODUCTOS INSTAPOWER (DEBAJO DEL HERO)
+  ========================================================== -->
+  <section id="catalogo" class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <span class="eyebrow">Catálogo disponible · Entrega inmediata</span>
+        <h2 class="section-title">Nuestros Productos en San Cristóbal</h2>
+        <p class="section-subtitle">Seleccione el equipo o color de su preferencia para consultar disponibilidad o pedir directo por WhatsApp.</p>
+      </div>
 
-    const zoomOpenBtn = document.getElementById('zoomOpenBtn');
-    const lightbox = document.getElementById('photoLightbox');
-    const lightboxBackdrop = document.getElementById('lightboxBackdrop');
-    const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
-    const lightboxImg = document.getElementById('lightboxImg');
-    const lightboxCaption = document.getElementById('lightboxCaption');
-    const lbPrevBtn = document.getElementById('lbPrevBtn');
-    const lbNextBtn = document.getElementById('lbNextBtn');
+      <div class="catalog-grid">
+        <!-- TARJETA 1: Mini UPS TTN (Negro $40 / Blanco 20.000 mAh $60) -->
+        <article class="catalog-card" id="miniUpsCard">
+          <div class="catalog-media">
+            <span class="catalog-badge accent" id="upsBadge">Respaldo Wi-Fi</span>
+            <img id="upsPreviewImg" src="./mini-ups-ttn1.png" alt="Mini UPS TTN color Negro" class="catalog-img" />
+          </div>
+          <div class="catalog-body">
+            <span class="catalog-tag" id="upsSubtag">10.400 mAh / 18W · Color Negro</span>
+            <h3 class="catalog-title">Mini UPS TTN</h3>
+            <p class="catalog-desc" id="upsDesc">
+              Mantiene router y módem ONT encendidos de 4 a 5 horas sin luz. Incluye cable AC y cable divisor en Y.
+            </p>
 
-    let currentIndex = 0;
+            <div class="color-picker-wrap">
+              <span class="color-label">Color: <strong id="upsColorName" class="text-accent">Negro</strong></span>
+              <div class="color-swatches" role="group" aria-label="Seleccionar color del Mini UPS TTN">
+                <button
+                  type="button"
+                  class="swatch ups-swatch active"
+                  data-color="Negro"
+                  data-src="./mini-ups-ttn1.png"
+                  data-subtag="10.400 mAh / 18W · Color Negro"
+                  data-badge="Respaldo Wi-Fi"
+                  data-badge-type="accent"
+                  data-desc="Mantiene router y módem ONT encendidos de 4 a 5 horas sin luz. Incluye cable AC y cable divisor en Y."
+                  data-price="$40"
+                  data-wholesale="$35"
+                  data-msg="Hola InstaPower, deseo pedir el Mini UPS TTN 10.400 mAh color Negro ($40)."
+                  data-btn="Pedir Mini UPS Negro ($40)"
+                  style="background: #1e293b;"
+                  aria-label="Negro"
+                ></button>
 
-    function selectPhoto(index) {
-      currentIndex = (index + thumbs.length) % thumbs.length;
-      const activeThumb = thumbs[currentIndex];
-      const src = activeThumb.dataset.src;
-      const alt = activeThumb.dataset.alt;
-      const cap = activeThumb.dataset.caption;
+                <button
+                  type="button"
+                  class="swatch ups-swatch"
+                  data-color="Blanco"
+                  data-src="./mini-ups-white.png"
+                  data-subtag="20.000 mAh · Color Blanco"
+                  data-badge="20.000 mAh"
+                  data-badge-type="cyan"
+                  data-desc="Versión de 20.000 mAh en color blanco para mayor autonomía en cortes eléctricos prolongados. Incluye cables de conexión."
+                  data-price="$60"
+                  data-wholesale=""
+                  data-msg="Hola InstaPower, deseo pedir el Mini UPS TTN 20.000 mAh color Blanco ($60)."
+                  data-btn="Pedir Mini UPS Blanco ($60)"
+                  style="background: #f8fafc;"
+                  aria-label="Blanco"
+                ></button>
+              </div>
+            </div>
 
-      mainImg.src = src;
-      mainImg.alt = alt;
-      captionEl.textContent = cap + ' · Haz clic en la foto para ampliar.';
+            <div class="catalog-prices" id="upsPricesBox">
+              <div class="cat-price-item">
+                <span class="cat-price-label" id="upsPriceLabel">Detal (1 unidad)</span>
+                <span class="cat-price-val text-accent" id="upsPriceVal">$40</span>
+              </div>
+              <div class="cat-price-item" id="upsWholesaleBox">
+                <span class="cat-price-label">Mayor x Caja (20 uds.)</span>
+                <span class="cat-price-val text-cyan" id="upsWholesaleVal">$35</span>
+              </div>
+            </div>
 
-      lightboxImg.src = src;
-      lightboxImg.alt = alt;
-      lightboxCaption.textContent = cap;
+            <a
+              id="upsWhatsappBtn"
+              href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20el%20Mini%20UPS%20TTN%2010.400%20mAh%20color%20Negro%20(%2440)."
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-block cat-btn"
+            >
+              Pedir Mini UPS Negro ($40)
+            </a>
+          </div>
+        </article>
 
-      thumbs.forEach((btn, idx) => {
-        const isSelected = idx === currentIndex;
-        btn.classList.toggle('active', isSelected);
-        btn.setAttribute('aria-selected', String(isSelected));
-      });
-    }
+        <!-- TARJETA 2: Audífonos TWS 895B (4 Colores) -->
+        <article class="catalog-card" id="twsCard">
+          <div class="catalog-media">
+            <span class="catalog-badge accent">4 Colores</span>
+            <img id="twsPreviewImg" src="./tws-black.png" alt="Audífonos TWS 895B color Negro / Amarillo" class="catalog-img" />
+          </div>
+          <div class="catalog-body">
+            <span class="catalog-tag">Bluetooth · Pantalla LED Digital</span>
+            <h3 class="catalog-title">Audífonos Inalámbricos TWS 895B</h3>
+            <p class="catalog-desc">Pantalla LED con porcentaje de carga y nivel L/R. Incluye cable USB-C y gomas de repuesto.</p>
 
-    thumbs.forEach((btn, idx) => {
-      btn.addEventListener('click', () => selectPhoto(idx));
-    });
+            <div class="color-picker-wrap">
+              <span class="color-label">Color: <strong id="twsColorName" class="text-accent">Negro / Amarillo</strong></span>
+              <div class="color-swatches" role="group" aria-label="Seleccionar color de audífonos TWS 895B">
+                <button type="button" class="swatch tws-swatch active" data-color="Negro / Amarillo" data-src="./tws-black.png" style="background: linear-gradient(135deg, #111827 50%, #facc15 50%);" aria-label="Negro con amarillo"></button>
+                <button type="button" class="swatch tws-swatch" data-color="Blanco" data-src="./tws-white.png" style="background: #f8fafc;" aria-label="Blanco"></button>
+                <button type="button" class="swatch tws-swatch" data-color="Azul" data-src="./tws-blue.png" style="background: linear-gradient(135deg, #0f172a 50%, #0ea5e9 50%);" aria-label="Azul"></button>
+                <button type="button" class="swatch tws-swatch" data-color="Rojo" data-src="./tws-red.png" style="background: linear-gradient(135deg, #111827 50%, #ef4444 50%);" aria-label="Rojo"></button>
+              </div>
+            </div>
 
-    prevBtn.addEventListener('click', () => selectPhoto(currentIndex - 1));
-    nextBtn.addEventListener('click', () => selectPhoto(currentIndex + 1));
-    lbPrevBtn.addEventListener('click', () => selectPhoto(currentIndex - 1));
-    lbNextBtn.addEventListener('click', () => selectPhoto(currentIndex + 1));
+            <div class="catalog-prices">
+              <div class="cat-price-item">
+                <span class="cat-price-label">Detal (1 ud.)</span>
+                <span class="cat-price-val text-accent">$8</span>
+              </div>
+              <div class="cat-price-item">
+                <span class="cat-price-label">Mayor (50+ uds.)</span>
+                <span class="cat-price-val text-cyan">$6</span>
+              </div>
+            </div>
 
-    function openLightbox() {
-      selectPhoto(currentIndex);
-      lightbox.classList.add('open');
-      lightbox.setAttribute('aria-hidden', 'false');
-      document.body.style.overflow = 'hidden';
-    }
+            <a
+              id="twsWhatsappBtn"
+              href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20los%20Aud%C3%ADfonos%20TWS%20895B%20en%20color%20Negro%20/%20Amarillo%20(%248)."
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-block cat-btn"
+            >
+              Pedir TWS 895B ($8)
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
 
-    function closeLightbox() {
-      lightbox.classList.remove('open');
-      lightbox.setAttribute('aria-hidden', 'true');
-      document.body.style.overflow = '';
-    }
-
-    zoomOpenBtn.addEventListener('click', openLightbox);
-    lightboxBackdrop.addEventListener('click', closeLightbox);
-    lightboxCloseBtn.addEventListener('click', closeLightbox);
-
-    document.addEventListener('keydown', (e) => {
-      if (!lightbox.classList.contains('open')) return;
-      if (e.key === 'Escape') closeLightbox();
-      if (e.key === 'ArrowLeft') selectPhoto(currentIndex - 1);
-      if (e.key === 'ArrowRight') selectPhoto(currentIndex + 1);
-    });
-  })();
-</script>
   <!-- =========================================================
        BENEFICIOS CLAVE
   ========================================================== -->
@@ -315,53 +379,52 @@
     </div>
   </section>
 
-  <!-- =========================================================
-       TABLA DE ESPECIFICACIONES TÉCNICAS
+ <!-- =========================================================
+       TABLA DE ESPECIFICACIONES TÉCNICAS DINÁMICA
   ========================================================== -->
   <section id="especificaciones" class="section section-alt">
     <div class="container container-narrow">
       <div class="section-header">
         <span class="eyebrow">Ficha técnica</span>
-        <h2 class="section-title">Especificaciones del Equipo</h2>
+        <h2 class="section-title" id="specsTitle">Especificaciones — Mini UPS TTN 10.400 mAh</h2>
+        <p class="section-subtitle" id="specsSubtitle">
+          Seleccione un equipo o variante para consultar sus características técnicas y accesorios.
+        </p>
+
+        <!-- Selector rápido de ficha técnica -->
+        <div class="spec-tabs" role="tablist" aria-label="Seleccionar ficha técnica por producto">
+          <button type="button" class="spec-tab active" data-spec-key="ups-10400" role="tab" aria-selected="true">
+            Mini UPS 10.400 mAh
+          </button>
+          <button type="button" class="spec-tab" data-spec-key="ups-20000" role="tab" aria-selected="false">
+            Mini UPS 20.000 mAh (Blanco)
+          </button>
+          <button type="button" class="spec-tab" data-spec-key="tws-895b" role="tab" aria-selected="false">
+            Audífonos TWS 895B
+          </button>
+        </div>
       </div>
 
-      <div class="specs-table">
-        <div class="spec-row">
-          <span class="spec-key">Marca y Modelo</span>
-          <span class="spec-val strong">TTN DC1018P</span>
-        </div>
-        <div class="spec-row alt">
-          <span class="spec-key">Capacidad de Batería</span>
-          <span class="spec-val text-accent strong">10.400 mAh (4 celdas de litio 18650 internas)</span>
-        </div>
-        <div class="spec-row">
-          <span class="spec-key">Potencia Máxima Total</span>
-          <span class="spec-val strong">18W máx. compartidos entre todas las salidas</span>
-        </div>
-        <div class="spec-row alt">
-          <span class="spec-key">Entrada de Corriente</span>
-          <span class="spec-val">100–240V AC (50/60 Hz) directa con fuente interna</span>
-        </div>
-        <div class="spec-row">
-          <span class="spec-key">Salidas DC (Barril)</span>
-          <span class="spec-val">5V / 9V / 12V DC (hasta completar 18W totales)</span>
-        </div>
-        <div class="spec-row alt">
-          <span class="spec-key">Salida USB-A</span>
-          <span class="spec-val">5V / 2A (carga de dispositivos móviles)</span>
-        </div>
-        <div class="spec-row">
-          <span class="spec-key">Puertos de Red y PoE</span>
-          <span class="spec-val">1 puerto LAN + 1 salida PoE seleccionable entre <strong>15V y 24V</strong> (0,6A)</span>
-        </div>
-        <div class="spec-row alt">
-          <span class="spec-key">Contenido de la Caja</span>
-          <span class="spec-val">Mini UPS TTN, cable de alimentación AC, cable DC sencillo y cable divisor DC en Y</span>
-        </div>
+      <!-- Resumen rápido de autonomía, potencia y accesorios -->
+      <div class="spec-summary-grid" id="specsSummaryGrid"></div>
+
+      <!-- Tabla detallada -->
+      <div class="specs-table" id="specsTableBody" role="tabpanel"></div>
+
+      <!-- Botón directo por ficha técnica -->
+      <div class="spec-cta-row">
+        <a
+          id="specsWhatsappBtn"
+          href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20el%20Mini%20UPS%20TTN%2010.400%20mAh%20color%20Negro%20(%2440)."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary btn-lg"
+        >
+          Pedir Mini UPS 10.400 mAh ($40)
+        </a>
       </div>
     </div>
   </section>
-
   <!-- =========================================================
        TARJETAS DE PRECIOS (DETAL Y MAYOR)
   ========================================================== -->
@@ -427,97 +490,98 @@
   <!-- =========================================================
        ENTREGAS, HORARIOS Y MÉTODOS DE PAGO
   ========================================================== -->
-<section id="pagos-entregas" class="section section-alt">
-  <div class="container container-medium">
-    <div class="section-header">
-      <span class="eyebrow">Logística y facturación</span>
-      <h2 class="section-title">Entregas, Horarios y Métodos de Pago</h2>
-    </div>
+  <section id="pagos-entregas" class="section section-alt">
+    <div class="container container-medium">
+      <div class="section-header">
+        <span class="eyebrow">Logística y facturación</span>
+        <h2 class="section-title">Entregas, Horarios y Métodos de Pago</h2>
+      </div>
 
-    <div class="logistics-stack">
-      <!-- Fila 1: Entregas + Horarios -->
-      <div class="grid-2">
-        <!-- Modalidades de Entrega -->
-        <div class="card">
-          <div class="card-header-inline">
-            <div class="icon-box sm">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      <div class="logistics-stack">
+        <!-- Fila 1: Entregas + Horarios -->
+        <div class="grid-2">
+          <!-- Modalidades de Entrega -->
+          <div class="card">
+            <div class="card-header-inline">
+              <div class="icon-box sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </div>
+              <h3 class="card-title">Modalidades de Entrega</h3>
             </div>
-            <h3 class="card-title">Modalidades de Entrega</h3>
+
+            <ul class="info-list">
+              <li>
+                <strong>🛵 Delivery en San Cristóbal</strong>
+                <span>Cobertura en toda la ciudad por <span class="text-accent strong">6.000 pesos adicionales</span>.</span>
+              </li>
+              <li>
+                <strong>🏢 Retiro en Almacén (Sin tienda física)</strong>
+                <span>Tienda 100% online. Retiro <strong>únicamente con previo aviso</strong> en el Centro de San Cristóbal, 5ta Avenida entre calles 12 y 13.</span>
+              </li>
+              <li>
+                <strong>📦 Envíos Nacionales</strong>
+                <span>Por <strong>MRW, Zoom y Tealca</strong> según disponibilidad de agencia y bajo modalidad cobro a destino.</span>
+              </li>
+            </ul>
           </div>
 
-          <ul class="info-list">
-            <li>
-              <strong>🛵 Delivery en San Cristóbal</strong>
-              <span>Cobertura en toda la ciudad por <span class="text-accent strong">6.000 pesos adicionales</span>.</span>
-            </li>
-            <li>
-              <strong>🏢 Retiro en Almacén (Sin tienda física)</strong>
-              <span>Tienda 100% online. Retiro <strong>únicamente con previo aviso</strong> en el Centro de San Cristóbal, 5ta Avenida entre calles 12 y 13.</span>
-            </li>
-            <li>
-              <strong>📦 Envíos Nacionales</strong>
-              <span>Por <strong>MRW, Zoom y Tealca</strong> según disponibilidad de agencia y bajo modalidad cobro a destino.</span>
-            </li>
-          </ul>
+          <!-- Horarios de Atención -->
+          <div class="card">
+            <div class="card-header-inline">
+              <div class="icon-box sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <h3 class="card-title">Horarios de Atención</h3>
+            </div>
+
+            <div class="schedule-stack">
+              <div class="schedule-box">
+                <span class="schedule-tag text-accent">Delivery y Retiros en Almacén</span>
+                <p class="schedule-main">Lunes a Lunes (Todos los días)</p>
+                <p class="schedule-detail">De <strong>9:00 a.m. a 6:00 p.m.</strong></p>
+              </div>
+              <div class="schedule-box">
+                <span class="schedule-tag text-cyan">Atención vía WhatsApp</span>
+                <p class="schedule-main">Casi las 24 horas</p>
+                <p class="schedule-note">Escríbanos en cualquier momento para consultas o agendar su despacho.</p>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- Horarios de Atención -->
-        <div class="card">
-          <div class="card-header-inline">
-            <div class="icon-box sm">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <!-- Fila 2: Métodos de Pago (panel horizontal dividido) -->
+        <div class="card payment-panel">
+          <div class="payment-panel-left">
+            <div class="card-header-inline">
+              <div class="icon-box sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+              </div>
+              <h3 class="card-title">Métodos de Pago Aceptados</h3>
             </div>
-            <h3 class="card-title">Horarios de Atención</h3>
+
+            <div class="payment-pills">
+              <span class="pill pill-accent">Efectivo USD ($)</span>
+              <span class="pill pill-accent">Pesos COP Efectivo</span>
+              <span class="pill">Zelle</span>
+              <span class="pill">USDT</span>
+              <span class="pill">Nequi</span>
+            </div>
+
+            <p class="payment-note">
+              Todo pago digital (<strong>Zelle, Nequi o USDT</strong>) se valida directamente en nuestras cuentas antes de despachar o entregar (no validamos únicamente capturas de pantalla). Si paga desde un Zelle de tercero, debe indicar el nombre del titular antes de transferir.
+            </p>
           </div>
 
-          <div class="schedule-stack">
-            <div class="schedule-box">
-              <span class="schedule-tag text-accent">Delivery y Retiros en Almacén</span>
-              <p class="schedule-main">Lunes a Lunes (Todos los días)</p>
-              <p class="schedule-detail">De <strong>9:00 a.m. a 6:00 p.m.</strong></p>
-            </div>
-            <div class="schedule-box">
-              <span class="schedule-tag text-cyan">Atención vía WhatsApp</span>
-              <p class="schedule-main">Casi las 24 horas</p>
-              <p class="schedule-note">Escríbanos en cualquier momento para consultas o agendar su despacho.</p>
+          <div class="payment-panel-right">
+            <div class="alert-danger">
+              <strong>Importante sobre moneda:</strong> Por los momentos NO estamos aceptando bolívares, disculpe los inconvenientes.
             </div>
           </div>
         </div>
       </div>
-
-      <!-- Fila 2: Métodos de Pago (panel horizontal dividido) -->
-      <div class="card payment-panel">
-        <div class="payment-panel-left">
-          <div class="card-header-inline">
-            <div class="icon-box sm">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-            </div>
-            <h3 class="card-title">Métodos de Pago Aceptados</h3>
-          </div>
-
-          <div class="payment-pills">
-            <span class="pill pill-accent">Efectivo USD ($)</span>
-            <span class="pill pill-accent">Pesos COP Efectivo</span>
-            <span class="pill">Zelle</span>
-            <span class="pill">USDT</span>
-            <span class="pill">Nequi</span>
-          </div>
-
-          <p class="payment-note">
-            Todo pago digital (<strong>Zelle, Nequi o USDT</strong>) se valida directamente en nuestras cuentas antes de despachar o entregar (no validamos únicamente capturas de pantalla). Si paga desde un Zelle de tercero, debe indicar el nombre del titular antes de transferir.
-          </p>
-        </div>
-
-        <div class="payment-panel-right">
-          <div class="alert-danger">
-            <strong>Importante sobre moneda:</strong> NO aceptamos bolívares en ninguna modalidad (ni efectivo, ni transferencia bancaria, ni Pago Móvil).
-          </div>
-        </div>
-      </div>
     </div>
-  </div>
-</section>
+  </section>
+
   <!-- =========================================================
        CONDICIONES DE COMPRA Y ADVERTENCIAS TÉCNICAS
   ========================================================== -->
@@ -586,12 +650,321 @@
     <svg class="icon-wa-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1 1 0 001.254 1.254l3.032-.892A9.957 9.957 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
     <span>Chatear ahora</span>
   </a>
-<div class="product-frame">
-  <img
-    src="./images.jpg"
-    alt="Mini UPS TTN negro con indicadores LED de batería, cable de corriente AC y cables de conexión DC"
-    class="product-photo"
-  />
-</div>
+
+  <!-- =========================================================
+       SCRIPTS (GALERÍA Y SELECTORES DE COLOR)
+  ========================================================== -->
+  <script>
+    (function () {
+      // Galería del Hero + Lightbox
+      const thumbs = Array.from(document.querySelectorAll('.thumb-btn'));
+      const mainImg = document.getElementById('mainGalleryImg');
+      const captionEl = document.getElementById('galleryCaption');
+      const prevBtn = document.getElementById('prevPhotoBtn');
+      const nextBtn = document.getElementById('nextPhotoBtn');
+
+      const zoomOpenBtn = document.getElementById('zoomOpenBtn');
+      const lightbox = document.getElementById('photoLightbox');
+      const lightboxBackdrop = document.getElementById('lightboxBackdrop');
+      const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxCaption = document.getElementById('lightboxCaption');
+      const lbPrevBtn = document.getElementById('lbPrevBtn');
+      const lbNextBtn = document.getElementById('lbNextBtn');
+
+      let currentIndex = 0;
+
+      function selectPhoto(index) {
+        if (!thumbs.length || !mainImg) return;
+        currentIndex = (index + thumbs.length) % thumbs.length;
+        const activeThumb = thumbs[currentIndex];
+        const src = activeThumb.dataset.src;
+        const alt = activeThumb.dataset.alt;
+        const cap = activeThumb.dataset.caption;
+
+        mainImg.src = src;
+        mainImg.alt = alt;
+        if (captionEl) captionEl.textContent = cap + ' · Haz clic en la foto para ampliar.';
+
+        if (lightboxImg) {
+          lightboxImg.src = src;
+          lightboxImg.alt = alt;
+        }
+        if (lightboxCaption) lightboxCaption.textContent = cap;
+
+        thumbs.forEach((btn, idx) => {
+          const isSelected = idx === currentIndex;
+          btn.classList.toggle('active', isSelected);
+          btn.setAttribute('aria-selected', String(isSelected));
+        });
+      }
+
+      thumbs.forEach((btn, idx) => {
+        btn.addEventListener('click', () => selectPhoto(idx));
+      });
+
+      if (prevBtn) prevBtn.addEventListener('click', () => selectPhoto(currentIndex - 1));
+      if (nextBtn) nextBtn.addEventListener('click', () => selectPhoto(currentIndex + 1));
+      if (lbPrevBtn) lbPrevBtn.addEventListener('click', () => selectPhoto(currentIndex - 1));
+      if (lbNextBtn) lbNextBtn.addEventListener('click', () => selectPhoto(currentIndex + 1));
+
+      function openLightbox() {
+        if (!lightbox) return;
+        selectPhoto(currentIndex);
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.classList.remove('open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      if (zoomOpenBtn) zoomOpenBtn.addEventListener('click', openLightbox);
+      if (lightboxBackdrop) lightboxBackdrop.addEventListener('click', closeLightbox);
+      if (lightboxCloseBtn) lightboxCloseBtn.addEventListener('click', closeLightbox);
+
+      document.addEventListener('keydown', (e) => {
+        if (!lightbox || !lightbox.classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') selectPhoto(currentIndex - 1);
+        if (e.key === 'ArrowRight') selectPhoto(currentIndex + 1);
+      });
+
+      // Selector Mini UPS TTN (Negro $40 / Blanco 20.000 mAh $60)
+      const upsSwatches = document.querySelectorAll('.ups-swatch');
+      const upsImg = document.getElementById('upsPreviewImg');
+      const upsBadge = document.getElementById('upsBadge');
+      const upsSubtag = document.getElementById('upsSubtag');
+      const upsDesc = document.getElementById('upsDesc');
+      const upsColorName = document.getElementById('upsColorName');
+      const upsPriceLabel = document.getElementById('upsPriceLabel');
+      const upsPriceVal = document.getElementById('upsPriceVal');
+      const upsWholesaleBox = document.getElementById('upsWholesaleBox');
+      const upsPricesBox = document.getElementById('upsPricesBox');
+      const upsWaBtn = document.getElementById('upsWhatsappBtn');
+
+      upsSwatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const { color, src, subtag, badge, badgeType, desc, price, wholesale, msg, btn: btnText } = btn.dataset;
+          if (upsImg) {
+            upsImg.src = src;
+            upsImg.alt = 'Mini UPS TTN color ' + color;
+          }
+          if (upsBadge) {
+            upsBadge.textContent = badge;
+            upsBadge.className = 'catalog-badge ' + (badgeType || 'accent');
+          }
+          if (upsSubtag) upsSubtag.textContent = subtag;
+          if (upsDesc) upsDesc.textContent = desc;
+          if (upsColorName) upsColorName.textContent = color;
+          if (upsPriceVal) upsPriceVal.textContent = price;
+          if (upsWaBtn) {
+            upsWaBtn.textContent = btnText;
+            upsWaBtn.href = 'https://wa.me/584221236799?text=' + encodeURIComponent(msg);
+          }
+
+          if (upsWholesaleBox && upsPricesBox && upsPriceLabel) {
+            if (wholesale) {
+              upsWholesaleBox.style.display = '';
+              upsPricesBox.classList.remove('single');
+              upsPriceLabel.textContent = 'Detal (1 unidad)';
+              const wholesaleValEl = document.getElementById('upsWholesaleVal');
+              if (wholesaleValEl) wholesaleValEl.textContent = wholesale;
+            } else {
+              upsWholesaleBox.style.display = 'none';
+              upsPricesBox.classList.add('single');
+              upsPriceLabel.textContent = 'Precio unidad (' + color + ')';
+            }
+          }
+
+          upsSwatches.forEach((s) => s.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      // Selector Audífonos TWS 895B (4 Colores)
+      const twsSwatches = document.querySelectorAll('.tws-swatch');
+      const twsImg = document.getElementById('twsPreviewImg');
+      const twsColorName = document.getElementById('twsColorName');
+      const twsWaBtn = document.getElementById('twsWhatsappBtn');
+
+      twsSwatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const { color, src } = btn.dataset;
+          if (twsImg) {
+            twsImg.src = src;
+            twsImg.alt = 'Audífonos TWS 895B color ' + color;
+          }
+          if (twsColorName) twsColorName.textContent = color;
+          if (twsWaBtn) {
+            twsWaBtn.href =
+              'https://wa.me/584221236799?text=' +
+              encodeURIComponent('Hola InstaPower, deseo pedir los Audífonos TWS 895B en color ' + color + ' ($8).');
+          }
+
+          twsSwatches.forEach((s) => s.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+    })();
+    // Ficha técnica dinámica con resumen rápido y botón por producto
+      const specsData = {
+        'ups-10400': {
+          title: 'Especificaciones — Mini UPS TTN 10.400 mAh',
+          subtitle: 'Respaldo continuo de 4 a 5 horas para router y módem ONT de fibra óptica.',
+          summary: [
+            { label: 'Batería', value: '10.400 mAh (4x 18650)' },
+            { label: 'Potencia máx.', value: '18W totales' },
+            { label: 'Precios', value: '$40 detal · $35 (20 uds.)' },
+            { label: 'Caja', value: 'Cable AC + DC + Y' }
+          ],
+          rows: [
+            { key: 'Marca y Modelo', val: 'TTN DC1018P', strong: true },
+            { key: 'Color y Capacidad', val: 'Negro · 10.400 mAh (4 celdas de litio 18650 internas)', accent: true, strong: true },
+            { key: 'Potencia Máxima Total', val: '18W máx. compartidos entre todas las salidas', strong: true },
+            { key: 'Entrada de Corriente', val: '100–240V AC (50/60 Hz) directa con fuente interna' },
+            { key: 'Salidas DC (Barril)', val: '5V / 9V / 12V DC (hasta completar 18W totales)' },
+            { key: 'Salida USB-A', val: '5V / 2A (carga de dispositivos móviles)' },
+            { key: 'Puertos de Red y PoE', val: '1 puerto LAN + 1 salida PoE seleccionable entre <strong>15V y 24V</strong> (0,6A)' },
+            { key: 'Precios', val: '$40 al detal (hasta 19 uds.) · $35 c/u a partir de 1 caja (20 unds.)', strong: true },
+            { key: 'Contenido de la Caja', val: 'Mini UPS TTN, manual de usuario, cable de alimentación AC, cable DC sencillo y cable divisor DC en Y' }
+          ],
+          btnText: 'Pedir Mini UPS 10.400 mAh ($40)',
+          msg: 'Hola InstaPower, deseo pedir el Mini UPS TTN 10.400 mAh color Negro ($40).'
+        },
+        'ups-20000': {
+          title: 'Especificaciones — Mini UPS TTN 20.000 mAh (Blanco)',
+          subtitle: 'Mayor capacidad de batería en color blanco con salidas multipuerto y PoE 15V/24V.',
+          summary: [
+            { label: 'Batería', value: '20.000 mAh · Blanco' },
+            { label: 'Potencia máx.', value: '18W totales' },
+            { label: 'Precios', value: '$60 detal · $50 (10 uds.)' },
+            { label: 'Salidas', value: '5V/9V/12V · PoE · USB' }
+          ],
+          rows: [
+            { key: 'Marca y Modelo', val: 'TTN DC1018P · Color Blanco', strong: true },
+            { key: 'Capacidad de Batería', val: '20.000 mAh en acabado blanco', accent: true, strong: true },
+            { key: 'Potencia Máxima Total', val: '18W máx. compartidos entre todas las salidas', strong: true },
+            { key: 'Salidas y Puertos', val: '5V / 9V / 12V DC, salida USB 5V, 1 LAN y PoE seleccionable 15V / 24V' },
+            { key: 'Precios (Detal / Mayor)', val: '$60 c/u al detal · $50 c/u por 1/2 caja (10 unidades)', strong: true },
+            { key: 'Contenido de la Caja', val: 'Mini UPS TTN 20.000 mAh blanco, manual de usuario, cable AC, cable DC sencillo y cable divisor DC en Y' }
+          ],
+          btnText: 'Pedir Mini UPS 20.000 mAh Blanco ($60)',
+          msg: 'Hola InstaPower, deseo pedir el Mini UPS TTN 20.000 mAh color Blanco ($60).'
+        },
+        'tws-895b': {
+          title: 'Especificaciones — Audífonos Inalámbricos TWS 895B',
+          subtitle: 'Auriculares intraurales Bluetooth 5.4 con pantalla LED digital y estuche en 4 colores.',
+          summary: [
+            { label: 'Batería / Carga', value: '~4 h uso · 1,5 h carga' },
+            { label: 'Conectividad', value: 'Bluetooth 5.4 (15 m)' },
+            { label: 'Precios', value: '$8 detal · $6 (50+ uds.)' },
+            { label: 'Driver / Control', value: '14,2 mm · Táctil' }
+          ],
+          rows: [
+            { key: 'Marca y Modelo', val: 'Generic · Modelo 895 / 895B Earbuds (Ref. G21)', strong: true },
+            { key: 'Colores Disponibles', val: 'Negro / Amarillo, Blanco, Azul y Rojo', accent: true, strong: true },
+            { key: 'Pantalla y Diseño', val: 'Pantalla LED con indicador L/R · Intraurales tipo tapón en ABS · A prueba de agua' },
+            { key: 'Conectividad y Alcance', val: 'Bluetooth 5.4 inalámbrico hasta 15 metros · Interfaz de carga USB-C' },
+            { key: 'Audio y Controles', val: 'Controlador dinámico de 14,2 mm · Aislamiento de ruido · Controles táctiles (llamadas, volumen y multimedia)' },
+            { key: 'Batería y Carga', val: 'Duración media de 4 horas · Tiempo de carga aproximado de 1,5 horas · Carga rápida' },
+            { key: 'Precios (Detal / Mayor)', val: '$8 al detal (1 unidad) · $6 al mayor (a partir de 50 unidades)', strong: true },
+            { key: 'Contenido de la Caja', val: '2 auriculares inalámbricos (L/R), 1 funda de carga, 1 cable USB-C, 3 pares de tapones (S/M/L) y manual de usuario' }
+          ],
+          btnText: 'Pedir Audífonos TWS 895B ($8)',
+          msg: 'Hola InstaPower, deseo pedir los Audífonos TWS 895B ($8).'
+        }
+      };
+
+      const specTabs = Array.from(document.querySelectorAll('.spec-tab'));
+      const specsTitleEl = document.getElementById('specsTitle');
+      const specsSubtitleEl = document.getElementById('specsSubtitle');
+      const specsSummaryGridEl = document.getElementById('specsSummaryGrid');
+      const specsTableBodyEl = document.getElementById('specsTableBody');
+      const specsWhatsappBtnEl = document.getElementById('specsWhatsappBtn');
+
+      function renderSpecs(key, customMsg, customBtnText) {
+        const data = specsData[key] || specsData['ups-10400'];
+        if (specsTitleEl) specsTitleEl.textContent = data.title;
+        if (specsSubtitleEl) specsSubtitleEl.textContent = data.subtitle;
+
+        if (specsSummaryGridEl && Array.isArray(data.summary)) {
+          specsSummaryGridEl.innerHTML = data.summary
+            .map(
+              (item) =>
+                `<div class="spec-summary-card"><span class="spec-summary-label">${item.label}</span><span class="spec-summary-val">${item.value}</span></div>`
+            )
+            .join('');
+        }
+
+        if (specsTableBodyEl) {
+          specsTableBodyEl.innerHTML = data.rows
+            .map((row, idx) => {
+              const rowClass = idx % 2 === 1 ? 'spec-row alt' : 'spec-row';
+              const valClasses = [
+                'spec-val',
+                row.accent ? 'text-accent' : '',
+                row.strong ? 'strong' : ''
+              ]
+                .filter(Boolean)
+                .join(' ');
+              return `<div class="${rowClass}"><span class="spec-key">${row.key}</span><span class="${valClasses}">${row.val}</span></div>`;
+            })
+            .join('');
+        }
+
+        if (specsWhatsappBtnEl) {
+          const finalBtnText = customBtnText || data.btnText;
+          const finalMsg = customMsg || data.msg;
+          specsWhatsappBtnEl.textContent = finalBtnText;
+          specsWhatsappBtnEl.href = 'https://wa.me/584221236799?text=' + encodeURIComponent(finalMsg);
+        }
+
+        specTabs.forEach((tab) => {
+          const isActive = tab.dataset.specKey === key;
+          tab.classList.toggle('active', isActive);
+          tab.setAttribute('aria-selected', String(isActive));
+        });
+      }
+
+      specTabs.forEach((tab) => {
+        tab.addEventListener('click', () => renderSpecs(tab.dataset.specKey));
+      });
+
+      upsSwatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const isWhite = btn.dataset.color === 'Blanco';
+          renderSpecs(isWhite ? 'ups-20000' : 'ups-10400', btn.dataset.msg, btn.dataset.btn);
+        });
+      });
+
+      twsSwatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const color = btn.dataset.color;
+          renderSpecs(
+            'tws-895b',
+            'Hola InstaPower, deseo pedir los Audífonos TWS 895B en color ' + color + ' ($8).',
+            'Pedir TWS 895B — ' + color + ' ($8)'
+          );
+        });
+      });
+
+      renderSpecs('ups-10400');
+      if (specsSummaryGridEl) {
+          specsSummaryGridEl.classList.remove('spec-anim');
+          void specsSummaryGridEl.offsetWidth;
+          specsSummaryGridEl.classList.add('spec-anim');
+        }
+
+        if (specsTableBodyEl) {
+          specsTableBodyEl.classList.remove('spec-anim');
+          void specsTableBodyEl.offsetWidth;
+          specsTableBodyEl.classList.add('spec-anim');
+        }
+  </script>
 </body>
 </html>
