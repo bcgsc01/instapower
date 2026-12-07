@@ -91,10 +91,10 @@
         <!-- Precio Destacado -->
         <div class="hero-price-box">
           <div class="price-main">
-            <span class="price-label">Precio al detal</span>
+            <span class="price-label">Precio Promocional (Divisas)</span>
             <div class="price-amount-row">
               <span class="price-value">$40</span>
-              <span class="price-unit">c/u</span>
+              <span class="price-unit">c/u · Precio Bs: <strong>$60 BCV (Euro)</strong></span>
             </div>
           </div>
           <div class="price-divider"></div>
@@ -206,11 +206,13 @@
       <div class="section-header">
         <span class="eyebrow">Catálogo disponible · Entrega inmediata</span>
         <h2 class="section-title">Nuestros Productos en San Cristóbal</h2>
-        <p class="section-subtitle">Seleccione el equipo o color de su preferencia para consultar disponibilidad o pedir directo por WhatsApp.</p>
+        <p class="section-subtitle">
+          Precios promocionales válidos en <strong>Efectivo USD, Pesos COP, Zelle, USDT y Nequi</strong>. Pagos en bolívares (Pago Móvil / Transferencia) calculados a <strong>tasa Euro BCV</strong>.
+        </p>
       </div>
 
       <div class="catalog-grid">
-        <!-- TARJETA 1: Mini UPS TTN (Negro $40 / Blanco 20.000 mAh $60) -->
+        <!-- TARJETA 1: Mini UPS TTN (Negro $40 promo / $60 BCV Euro | Blanco $60 promo / $82 BCV Euro) -->
         <article class="catalog-card" id="miniUpsCard">
           <div class="catalog-media">
             <span class="catalog-badge accent" id="upsBadge">Respaldo Wi-Fi</span>
@@ -236,9 +238,11 @@
                   data-badge-type="accent"
                   data-desc="Mantiene router y módem ONT encendidos de 4 a 5 horas sin luz. Incluye cable AC y cable divisor en Y."
                   data-price="$40"
+                  data-bs-price="$60 BCV (Tasa Euro)"
                   data-wholesale="$35"
-                  data-msg="Hola InstaPower, deseo pedir el Mini UPS TTN 10.400 mAh color Negro ($40)."
-                  data-btn="Pedir Mini UPS Negro ($40)"
+                  data-wholesale-label="Mayor x Caja (20 uds.)"
+                  data-msg="Hola InstaPower, deseo pedir el Mini UPS TTN 10.400 mAh color Negro (Promo $40 divisas / $60 BCV tasa Euro en Bs)."
+                  data-btn="Pedir Mini UPS Negro ($40 / $60 BCV)"
                   style="background: #1e293b;"
                   aria-label="Negro"
                 ></button>
@@ -253,9 +257,11 @@
                   data-badge-type="cyan"
                   data-desc="Versión de 20.000 mAh en color blanco para mayor autonomía en cortes eléctricos prolongados. Incluye cables de conexión."
                   data-price="$60"
-                  data-wholesale=""
-                  data-msg="Hola InstaPower, deseo pedir el Mini UPS TTN 20.000 mAh color Blanco ($60)."
-                  data-btn="Pedir Mini UPS Blanco ($60)"
+                  data-bs-price="$82 BCV (Tasa Euro)"
+                  data-wholesale="$50"
+                  data-wholesale-label="Mayor 1/2 Caja (10 uds.)"
+                  data-msg="Hola InstaPower, deseo pedir el Mini UPS TTN 20.000 mAh color Blanco (Promo $60 divisas / $82 BCV tasa Euro en Bs)."
+                  data-btn="Pedir Mini UPS Blanco ($60 / Bs $82 BCV)"
                   style="background: #f8fafc;"
                   aria-label="Blanco"
                 ></button>
@@ -264,23 +270,25 @@
 
             <div class="catalog-prices" id="upsPricesBox">
               <div class="cat-price-item">
-                <span class="cat-price-label" id="upsPriceLabel">Detal (1 unidad)</span>
+                <span class="cat-price-label" id="upsPriceLabel">Promo Divisas (Detal)</span>
                 <span class="cat-price-val text-accent" id="upsPriceVal">$40</span>
+                <span class="cat-price-bs" id="upsBsPriceVal">En Bs: $60 BCV (Tasa Euro)</span>
               </div>
               <div class="cat-price-item" id="upsWholesaleBox">
-                <span class="cat-price-label">Mayor x Caja (20 uds.)</span>
+                <span class="cat-price-label" id="upsWholesaleLabel">Mayor x Caja (20 uds.)</span>
                 <span class="cat-price-val text-cyan" id="upsWholesaleVal">$35</span>
+                <span class="cat-price-bs">Solo divisas</span>
               </div>
             </div>
 
             <a
               id="upsWhatsappBtn"
-              href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20el%20Mini%20UPS%20TTN%2010.400%20mAh%20color%20Negro%20(%2440)."
+              href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20el%20Mini%20UPS%20TTN%2010.400%20mAh%20color%20Negro%20(Promo%20%2440%20divisas%20/%20%2460%20BCV%20tasa%20Euro%20en%20Bs)."
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-primary btn-block cat-btn"
             >
-              Pedir Mini UPS Negro ($40)
+              Pedir Mini UPS Negro ($40 / $60 BCV)
             </a>
           </div>
         </article>
@@ -308,23 +316,25 @@
 
             <div class="catalog-prices">
               <div class="cat-price-item">
-                <span class="cat-price-label">Detal (1 ud.)</span>
+                <span class="cat-price-label">Promo Divisas (1 ud.)</span>
                 <span class="cat-price-val text-accent">$8</span>
+                <span class="cat-price-bs">En Bs: $12 BCV (Tasa Euro)</span>
               </div>
               <div class="cat-price-item">
                 <span class="cat-price-label">Mayor (50+ uds.)</span>
                 <span class="cat-price-val text-cyan">$6</span>
+                <span class="cat-price-bs">Solo divisas</span>
               </div>
             </div>
 
             <a
               id="twsWhatsappBtn"
-              href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20los%20Aud%C3%ADfonos%20TWS%20895B%20en%20color%20Negro%20/%20Amarillo%20(%248)."
+              href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20los%20Aud%C3%ADfonos%20TWS%20895B%20en%20color%20Negro%20/%20Amarillo%20(Promo%20%248%20divisas%20/%20%2412%20BCV%20tasa%20Euro%20en%20Bs)."
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-primary btn-block cat-btn"
             >
-              Pedir TWS 895B ($8)
+              Pedir TWS 895B ($8 / $12 BCV)
             </a>
           </div>
         </article>
@@ -420,7 +430,7 @@
           rel="noopener noreferrer"
           class="btn btn-primary btn-lg"
         >
-          Pedir Mini UPS 10.400 mAh ($40)
+          Pedir Mini UPS 10.400 mAh ($40 / $60 BCV)
         </a>
       </div>
     </div>
@@ -451,13 +461,13 @@
               <li><span class="check accent">✓</span> Mini UPS TTN 10.400 mAh / 18W nuevo en caja</li>
               <li><span class="check accent">✓</span> Cable de corriente AC + cable divisor DC en Y</li>
               <li><span class="check accent">✓</span> Prueba completa de funcionamiento al entregar</li>
-              <li><span class="check accent">✓</span> Delivery en San Cristóbal (+6.000 pesos) o retiro</li>
+              <li><span class="check accent">✓</span> Delivery GRATIS en el casco de la ciudad San Cristóbal</li>
             </ul>
           </div>
           <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20comprar%20al%20detal%20el%20Mini%20UPS%20TTN%20en%20%2440."
              target="_blank" rel="noopener noreferrer"
              class="btn btn-primary btn-block">
-            Solicitar al Detal ($40)
+            Solicitar al Detal ($40 / $60 BCV)
           </a>
         </div>
 
@@ -512,7 +522,7 @@
             <ul class="info-list">
               <li>
                 <strong>🛵 Delivery en San Cristóbal</strong>
-                <span>Cobertura en toda la ciudad por <span class="text-accent strong">6.000 pesos adicionales</span>.</span>
+                <span>Cobertura el casco de la ciudad <span class="text-accent strong">SIN NINGÚN COSTO ADICIONAL</span>.</span>
               </li>
               <li>
                 <strong>🏢 Retiro en Almacén (Sin tienda física)</strong>
@@ -536,7 +546,7 @@
 
             <div class="schedule-stack">
               <div class="schedule-box">
-                <span class="schedule-tag text-accent">Delivery y Retiros en Almacén</span>
+                <span class="schedule-tag text-accent">Delivery GRATIS y Retiros en Almacén</span>
                 <p class="schedule-main">Lunes a Lunes (Todos los días)</p>
                 <p class="schedule-detail">De <strong>9:00 a.m. a 6:00 p.m.</strong></p>
               </div>
@@ -562,25 +572,28 @@
             <div class="payment-pills">
               <span class="pill pill-accent">Efectivo USD ($)</span>
               <span class="pill pill-accent">Pesos COP Efectivo</span>
-              <span class="pill">Zelle</span>
-              <span class="pill">USDT</span>
-              <span class="pill">Nequi</span>
+              <span class="pill pill-accent">Zelle</span>
+              <span class="pill pill-accent">USDT</span>
+              <span class="pill pill-accent">Nequi</span>
+              <span class="pill">Pago Móvil (Bs.)</span>
+              <span class="pill">Transferencia Bancaria (Bs.)</span>
             </div>
 
             <p class="payment-note">
-              Todo pago digital (<strong>Zelle, Nequi o USDT</strong>) se valida directamente en nuestras cuentas antes de despachar o entregar (no validamos únicamente capturas de pantalla). Si paga desde un Zelle de tercero, debe indicar el nombre del titular antes de transferir.
+              Todo pago digital (<strong>Zelle, Nequi, USDT, Pago Móvil o transferencia</strong>) se valida directamente en nuestras cuentas antes de despachar o entregar (no validamos únicamente capturas de pantalla). Si paga desde una cuenta o Zelle de tercero, debe indicar el nombre del titular antes de transferir.
             </p>
           </div>
 
           <div class="payment-panel-right">
-            <div class="alert-danger">
-              <strong>Importante sobre moneda:</strong> Por los momentos NO estamos aceptando bolívares, disculpe los inconvenientes.
+            <div class="alert-info-bs">
+              <strong>Condición de precios según moneda:</strong>
+              <ul>
+                <li><strong>Precio Promocional (USD):</strong> Aplica pagando en efectivo USD, pesos COP, Zelle, USDT o Nequi.</li>
+                <li><strong>Pagos en Bolívares (Pago Móvil y transferencia bancaria):</strong> Aplican únicamente al detal a <strong>precio regular calculado a tasa Euro BCV</strong>.</li>
+              </ul>
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
 
   <!-- =========================================================
        CONDICIONES DE COMPRA Y ADVERTENCIAS TÉCNICAS
@@ -653,6 +666,9 @@
 
   <!-- =========================================================
        SCRIPTS (GALERÍA Y SELECTORES DE COLOR)
+  ========================================================== -->
+  <!-- =========================================================
+       SCRIPTS (GALERÍA, SELECTORES DE COLOR Y FICHA TÉCNICA)
   ========================================================== -->
   <script>
     (function () {
@@ -734,22 +750,36 @@
         if (e.key === 'ArrowRight') selectPhoto(currentIndex + 1);
       });
 
-      // Selector Mini UPS TTN (Negro $40 / Blanco 20.000 mAh $60)
+      // Selector Mini UPS TTN (Negro $40 promo / $60 BCV Euro | Blanco 20.000 mAh $60 promo / $82 BCV Euro)
       const upsSwatches = document.querySelectorAll('.ups-swatch');
       const upsImg = document.getElementById('upsPreviewImg');
       const upsBadge = document.getElementById('upsBadge');
       const upsSubtag = document.getElementById('upsSubtag');
       const upsDesc = document.getElementById('upsDesc');
       const upsColorName = document.getElementById('upsColorName');
-      const upsPriceLabel = document.getElementById('upsPriceLabel');
       const upsPriceVal = document.getElementById('upsPriceVal');
-      const upsWholesaleBox = document.getElementById('upsWholesaleBox');
-      const upsPricesBox = document.getElementById('upsPricesBox');
+      const upsBsPriceVal = document.getElementById('upsBsPriceVal');
+      const upsWholesaleLabel = document.getElementById('upsWholesaleLabel');
+      const upsWholesaleVal = document.getElementById('upsWholesaleVal');
       const upsWaBtn = document.getElementById('upsWhatsappBtn');
 
       upsSwatches.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const { color, src, subtag, badge, badgeType, desc, price, wholesale, msg, btn: btnText } = btn.dataset;
+          const {
+            color,
+            src,
+            subtag,
+            badge,
+            badgeType,
+            desc,
+            price,
+            bsPrice,
+            wholesale,
+            wholesaleLabel,
+            msg,
+            btn: btnText
+          } = btn.dataset;
+
           if (upsImg) {
             upsImg.src = src;
             upsImg.alt = 'Mini UPS TTN color ' + color;
@@ -762,23 +792,13 @@
           if (upsDesc) upsDesc.textContent = desc;
           if (upsColorName) upsColorName.textContent = color;
           if (upsPriceVal) upsPriceVal.textContent = price;
+          if (upsBsPriceVal && bsPrice) upsBsPriceVal.textContent = 'En Bs: ' + bsPrice;
+          if (upsWholesaleLabel && wholesaleLabel) upsWholesaleLabel.textContent = wholesaleLabel;
+          if (upsWholesaleVal && wholesale) upsWholesaleVal.textContent = wholesale;
+
           if (upsWaBtn) {
             upsWaBtn.textContent = btnText;
             upsWaBtn.href = 'https://wa.me/584221236799?text=' + encodeURIComponent(msg);
-          }
-
-          if (upsWholesaleBox && upsPricesBox && upsPriceLabel) {
-            if (wholesale) {
-              upsWholesaleBox.style.display = '';
-              upsPricesBox.classList.remove('single');
-              upsPriceLabel.textContent = 'Detal (1 unidad)';
-              const wholesaleValEl = document.getElementById('upsWholesaleVal');
-              if (wholesaleValEl) wholesaleValEl.textContent = wholesale;
-            } else {
-              upsWholesaleBox.style.display = 'none';
-              upsPricesBox.classList.add('single');
-              upsPriceLabel.textContent = 'Precio unidad (' + color + ')';
-            }
           }
 
           upsSwatches.forEach((s) => s.classList.remove('active'));
@@ -803,23 +823,27 @@
           if (twsWaBtn) {
             twsWaBtn.href =
               'https://wa.me/584221236799?text=' +
-              encodeURIComponent('Hola InstaPower, deseo pedir los Audífonos TWS 895B en color ' + color + ' ($8).');
+              encodeURIComponent(
+                'Hola InstaPower, deseo pedir los Audífonos TWS 895B en color ' +
+                  color +
+                  ' (Promo $8 divisas / $12 BCV tasa Euro en Bs).'
+              );
           }
 
           twsSwatches.forEach((s) => s.classList.remove('active'));
           btn.classList.add('active');
         });
       });
-    })();
-    // Ficha técnica dinámica con resumen rápido y botón por producto
+
+      // Ficha técnica dinámica con precios promocionales en divisas y precios reales en Bs (tasa Euro BCV)
       const specsData = {
         'ups-10400': {
           title: 'Especificaciones — Mini UPS TTN 10.400 mAh',
           subtitle: 'Respaldo continuo de 4 a 5 horas para router y módem ONT de fibra óptica.',
           summary: [
             { label: 'Batería', value: '10.400 mAh (4x 18650)' },
-            { label: 'Potencia máx.', value: '18W totales' },
-            { label: 'Precios', value: '$40 detal · $35 (20 uds.)' },
+            { label: 'Promo Divisas', value: '$40 detal · $35 mayor' },
+            { label: 'Precio Real Bs.', value: '$60 BCV (Tasa Euro)' },
             { label: 'Caja', value: 'Cable AC + DC + Y' }
           ],
           rows: [
@@ -830,19 +854,20 @@
             { key: 'Salidas DC (Barril)', val: '5V / 9V / 12V DC (hasta completar 18W totales)' },
             { key: 'Salida USB-A', val: '5V / 2A (carga de dispositivos móviles)' },
             { key: 'Puertos de Red y PoE', val: '1 puerto LAN + 1 salida PoE seleccionable entre <strong>15V y 24V</strong> (0,6A)' },
-            { key: 'Precios', val: '$40 al detal (hasta 19 uds.) · $35 c/u a partir de 1 caja (20 unds.)', strong: true },
+            { key: 'Precio Promocional (Divisas)', val: '$40 al detal (hasta 19 uds.) · $35 c/u x caja (20 uds.) — Efectivo USD, COP, Zelle, USDT o Nequi', accent: true, strong: true },
+            { key: 'Precio Real en Bolívares', val: '$60 BCV (Tasa Euro) al detal — Pago Móvil y transferencia bancaria', strong: true },
             { key: 'Contenido de la Caja', val: 'Mini UPS TTN, manual de usuario, cable de alimentación AC, cable DC sencillo y cable divisor DC en Y' }
           ],
-          btnText: 'Pedir Mini UPS 10.400 mAh ($40)',
-          msg: 'Hola InstaPower, deseo pedir el Mini UPS TTN 10.400 mAh color Negro ($40).'
+          btnText: 'Pedir Mini UPS 10.400 mAh ($40 / Bs $60 BCV)',
+          msg: 'Hola InstaPower, deseo pedir el Mini UPS TTN 10.400 mAh color Negro (Promo $40 divisas / $60 BCV tasa Euro en Bs).'
         },
         'ups-20000': {
           title: 'Especificaciones — Mini UPS TTN 20.000 mAh (Blanco)',
           subtitle: 'Mayor capacidad de batería en color blanco con salidas multipuerto y PoE 15V/24V.',
           summary: [
             { label: 'Batería', value: '20.000 mAh · Blanco' },
-            { label: 'Potencia máx.', value: '18W totales' },
-            { label: 'Precios', value: '$60 detal · $50 (10 uds.)' },
+            { label: 'Promo Divisas', value: '$60 detal · $50 mayor' },
+            { label: 'Precio Real Bs.', value: '$82 BCV (Tasa Euro)' },
             { label: 'Salidas', value: '5V/9V/12V · PoE · USB' }
           ],
           rows: [
@@ -850,19 +875,20 @@
             { key: 'Capacidad de Batería', val: '20.000 mAh en acabado blanco', accent: true, strong: true },
             { key: 'Potencia Máxima Total', val: '18W máx. compartidos entre todas las salidas', strong: true },
             { key: 'Salidas y Puertos', val: '5V / 9V / 12V DC, salida USB 5V, 1 LAN y PoE seleccionable 15V / 24V' },
-            { key: 'Precios (Detal / Mayor)', val: '$60 c/u al detal · $50 c/u por 1/2 caja (10 unidades)', strong: true },
+            { key: 'Precio Promocional (Divisas)', val: '$60 c/u al detal · $50 c/u por 1/2 caja (10 uds.) — Efectivo USD, COP, Zelle, USDT o Nequi', accent: true, strong: true },
+            { key: 'Precio Real en Bolívares', val: '$82 BCV (Tasa Euro) al detal — Pago Móvil y transferencia bancaria', strong: true },
             { key: 'Contenido de la Caja', val: 'Mini UPS TTN 20.000 mAh blanco, manual de usuario, cable AC, cable DC sencillo y cable divisor DC en Y' }
           ],
-          btnText: 'Pedir Mini UPS 20.000 mAh Blanco ($60)',
-          msg: 'Hola InstaPower, deseo pedir el Mini UPS TTN 20.000 mAh color Blanco ($60).'
+          btnText: 'Pedir Mini UPS 20.000 mAh ($60 / Bs $82 BCV)',
+          msg: 'Hola InstaPower, deseo pedir el Mini UPS TTN 20.000 mAh color Blanco (Promo $60 divisas / $82 BCV tasa Euro en Bs).'
         },
         'tws-895b': {
           title: 'Especificaciones — Audífonos Inalámbricos TWS 895B',
           subtitle: 'Auriculares intraurales Bluetooth 5.4 con pantalla LED digital y estuche en 4 colores.',
           summary: [
             { label: 'Batería / Carga', value: '~4 h uso · 1,5 h carga' },
-            { label: 'Conectividad', value: 'Bluetooth 5.4 (15 m)' },
-            { label: 'Precios', value: '$8 detal · $6 (50+ uds.)' },
+            { label: 'Promo Divisas', value: '$8 detal · $6 (50+ uds.)' },
+            { label: 'Precio Real Bs.', value: '$12 BCV (Tasa Euro)' },
             { label: 'Driver / Control', value: '14,2 mm · Táctil' }
           ],
           rows: [
@@ -872,11 +898,12 @@
             { key: 'Conectividad y Alcance', val: 'Bluetooth 5.4 inalámbrico hasta 15 metros · Interfaz de carga USB-C' },
             { key: 'Audio y Controles', val: 'Controlador dinámico de 14,2 mm · Aislamiento de ruido · Controles táctiles (llamadas, volumen y multimedia)' },
             { key: 'Batería y Carga', val: 'Duración media de 4 horas · Tiempo de carga aproximado de 1,5 horas · Carga rápida' },
-            { key: 'Precios (Detal / Mayor)', val: '$8 al detal (1 unidad) · $6 al mayor (a partir de 50 unidades)', strong: true },
+            { key: 'Precio Promocional (Divisas)', val: '$8 al detal (1 ud.) · $6 al mayor (50+ uds.) — Efectivo USD, COP, Zelle, USDT o Nequi', accent: true, strong: true },
+            { key: 'Precio Real en Bolívares', val: '$12 BCV (Tasa Euro) al detal — Pago Móvil y transferencia bancaria', strong: true },
             { key: 'Contenido de la Caja', val: '2 auriculares inalámbricos (L/R), 1 funda de carga, 1 cable USB-C, 3 pares de tapones (S/M/L) y manual de usuario' }
           ],
-          btnText: 'Pedir Audífonos TWS 895B ($8)',
-          msg: 'Hola InstaPower, deseo pedir los Audífonos TWS 895B ($8).'
+          btnText: 'Pedir TWS 895B ($8 / Bs $12 BCV)',
+          msg: 'Hola InstaPower, deseo pedir los Audífonos TWS 895B (Promo $8 divisas / $12 BCV tasa Euro en Bs).'
         }
       };
 
@@ -899,6 +926,9 @@
                 `<div class="spec-summary-card"><span class="spec-summary-label">${item.label}</span><span class="spec-summary-val">${item.value}</span></div>`
             )
             .join('');
+          specsSummaryGridEl.classList.remove('spec-anim');
+          void specsSummaryGridEl.offsetWidth;
+          specsSummaryGridEl.classList.add('spec-anim');
         }
 
         if (specsTableBodyEl) {
@@ -915,6 +945,9 @@
               return `<div class="${rowClass}"><span class="spec-key">${row.key}</span><span class="${valClasses}">${row.val}</span></div>`;
             })
             .join('');
+          specsTableBodyEl.classList.remove('spec-anim');
+          void specsTableBodyEl.offsetWidth;
+          specsTableBodyEl.classList.add('spec-anim');
         }
 
         if (specsWhatsappBtnEl) {
@@ -947,24 +980,16 @@
           const color = btn.dataset.color;
           renderSpecs(
             'tws-895b',
-            'Hola InstaPower, deseo pedir los Audífonos TWS 895B en color ' + color + ' ($8).',
-            'Pedir TWS 895B — ' + color + ' ($8)'
+            'Hola InstaPower, deseo pedir los Audífonos TWS 895B en color ' +
+              color +
+              ' (Promo $8 divisas / $12 BCV tasa Euro en Bs).',
+            'Pedir TWS 895B — ' + color + ' ($8 / Bs $12 BCV)'
           );
         });
       });
 
       renderSpecs('ups-10400');
-      if (specsSummaryGridEl) {
-          specsSummaryGridEl.classList.remove('spec-anim');
-          void specsSummaryGridEl.offsetWidth;
-          specsSummaryGridEl.classList.add('spec-anim');
-        }
-
-        if (specsTableBodyEl) {
-          specsTableBodyEl.classList.remove('spec-anim');
-          void specsTableBodyEl.offsetWidth;
-          specsTableBodyEl.classList.add('spec-anim');
-        }
+    })();
   </script>
 </body>
 </html>
