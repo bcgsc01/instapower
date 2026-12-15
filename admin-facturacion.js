@@ -753,5 +753,117 @@ onAuthStateChanged(auth, async (user) => {
     if (openAdminModalBtn) openAdminModalBtn.textContent = "🔒 Admin";
     // Cargar precios guardados también para visitantes públicos
     await loadCloudConfig();
+    // =========================================================
+// BLOQUEO / DESBLOQUEO VISUAL DE LA UI ADMINISTRATIVA
+// =========================================================
+function lockAdminUi() {
+  document.body.classList.remove("admin-authenticated");
+  if (adminDashboard) {
+    adminDashboard.hidden = true;
+    adminDashboard.style.display = "none";
+  }
+  if (headerAdminLoggedMenu) {
+    headerAdminLoggedMenu.hidden = true;
+  }
+  if (adminCurrentUserEmail) {
+    adminCurrentUserEmail.textContent = "—";
+  }
+  if (openAdminModalBtn) {
+    openAdminModalBtn.hidden = false;
+    openAdminModalBtn.textContent = "🔒 Admin";
+  }
+  if (recentInvoicesList) {
+    recentInvoicesList.innerHTML = `<p class="card-text">Inicie sesión para visualizar el historial sincronizado.</p>`;
+  }
+  invoiceLines = [];
+}
+
+function unlockAdminUi(user) {
+  document.body.classList.add("admin-authenticated");
+  if (adminDashboard) {
+    adminDashboard.hidden = false;
+    adminDashboard.style.display = "block";
+  }
+  if (headerAdminLoggedMenu) {
+    headerAdminLoggedMenu.hidden = false;
+  }
+  if (adminCurrentUserEmail) {
+    adminCurrentUserEmail.textContent = user.email || "Administrador";
+  }
+  if (openAdminModalBtn) {
+    openAdminModalBtn.hidden = true;
+  }
+}
+// Bloqueo inmediato al cargar el script antes de verificar sesión
+lockAdminUi();
+
+if (adminLogoutBtn) {
+  adminLogoutBtn.addEventListener("click", async () => {
+    try {
+      await signOut(auth);
+      lockAdminUi();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      console.error("Error al cerrar sesión:", err);
+      alert("No se pudo cerrar sesión. Intente nuevamente.");
+    }
+  });
+}
+
+// Observador de sesión de Firebase Auth
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    unlockAdminUi(user);
+    await loadCloudConfig();
+    await loadClientsFromCloud();
+    await loadRecentInvoices();
+    renderReceiptPreview();
+  } else {
+    lockAdminUi();
+    await loadCloudConfig();
   }
 });
+// Referencias de los controles en el Header
+const headerAdminLoggedMenu = document.getElementById("headerAdminLoggedMenu");
+const headerToggleConfigBtn = document.getElementById("headerToggleConfigBtn");
+const headerLogoutBtn = document.getElementById("headerLogoutBtn");
+
+// Función reutilizable para abrir/cerrar Tasas y Precios y hacer scroll suave
+function handleToggleConfigPanel() {
+  if (adminDashboard) {
+    adminDashboard.hidden = false;
+    adminDashboard.style.display = "block";
+  }
+  if (adminConfigPanel) {
+    adminConfigPanel.hidden = false;
+    adminConfigPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+// Función reutilizable para cerrar sesión
+async function handleAdminLogout() {
+  try {
+    await signOut(auth);
+    lockAdminUi();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (err) {
+    console.error("Error al cerrar sesión:", err);
+    alert("No se pudo cerrar sesión. Intente nuevamente.");
+  }
+}
+
+if (headerToggleConfigBtn) {
+  headerToggleConfigBtn.addEventListener("click", handleToggleConfigPanel);
+}
+
+if (headerLogoutBtn) {
+  headerLogoutBtn.addEventListener("click", handleAdminLogout);
+}
+
+if (adminLogoutBtn) {
+  adminLogoutBtn.addEventListener("click", handleAdminLogout);
+}
+    
+  }
+});
+

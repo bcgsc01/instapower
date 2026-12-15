@@ -19,11 +19,21 @@
   <!-- =========================================================
        BARRA DE NAVEGACIÓN SUPERIOR
   ========================================================== -->
-  <header class="site-header">
-    <button type="button" id="openAdminModalBtn" class="btn btn-secondary btn-sm" aria-label="Acceso administradores">
-        🔒 Admin
-      </button>
-    <div class="container header-inner">
+  <!-- Acciones de Administración en Header -->
+      <div class="header-admin-controls">
+        <button type="button" id="openAdminModalBtn" class="btn btn-secondary btn-sm" aria-label="Acceso administradores">
+          🔒 Admin
+        </button>
+
+        <div id="headerAdminLoggedMenu" class="header-admin-logged" hidden>
+          <button type="button" id="headerToggleConfigBtn" class="btn btn-secondary btn-sm">
+            ⚙️ Tasas y Precios
+          </button>
+          <button type="button" id="headerLogoutBtn" class="btn btn-secondary btn-sm btn-logout-header">
+            🚪 Cerrar sesión
+          </button>
+        </div>
+      </div>
 
       <!-- Logo SVG Circular Verde IP + InstaPower -->
       <a href="#" class="brand-logo" aria-label="Inicio InstaPower">
