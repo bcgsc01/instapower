@@ -2130,22 +2130,19 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
     box-shadow: none !important;
   }
 }
+
 /* =========================================================
    BLOQUEO VISUAL ESTRICTO DEL PANEL ADMINISTRATIVO
 ========================================================= */
-.admin-dashboard[hidden],
-.admin-dashboard {
-  display: none !important;
-}
-
-body.admin-authenticated .admin-dashboard:not([hidden]) {
-  display: block !important;
-}
-
 body:not(.admin-authenticated) #adminDashboard,
 body:not(.admin-authenticated) #printableReceiptArea {
   display: none !important;
 }
+
+body.admin-authenticated #adminDashboard {
+  display: block !important;
+}
+
 /* =========================================================
    CONTROLES DE ADMINISTRACIÓN EN EL HEADER
 ========================================================= */
@@ -2156,12 +2153,12 @@ body:not(.admin-authenticated) #printableReceiptArea {
 }
 
 .header-admin-logged {
-  display: none !important;
+  display: none;
   align-items: center;
   gap: 0.5rem;
 }
 
-body.admin-authenticated .header-admin-logged:not([hidden]) {
+body.admin-authenticated #headerAdminLoggedMenu {
   display: inline-flex !important;
 }
 

@@ -68,6 +68,10 @@ let invoiceLines = [];
 // REFERENCIAS AL DOM
 // =========================================================
 const openAdminModalBtn = document.getElementById("openAdminModalBtn");
+const headerAdminLoggedMenu = document.getElementById("headerAdminLoggedMenu");
+const headerToggleConfigBtn = document.getElementById("headerToggleConfigBtn");
+const headerLogoutBtn = document.getElementById("headerLogoutBtn");
+
 const adminAuthModal = document.getElementById("adminAuthModal");
 const adminAuthBackdrop = document.getElementById("adminAuthBackdrop");
 const closeAdminAuthBtn = document.getElementById("closeAdminAuthBtn");
@@ -284,7 +288,6 @@ function fillConfigInputs() {
 }
 
 function syncPublicCatalogPrices() {
-  // Actualiza atributos data-* de las variantes del Mini UPS en el catálogo público
   const upsSwatches = document.querySelectorAll(".ups-swatch");
   upsSwatches.forEach((btn) => {
     if (btn.dataset.color === "Negro") {
@@ -293,14 +296,38 @@ function syncPublicCatalogPrices() {
       btn.dataset.wholesale = String(appConfig.ups10May);
       btn.dataset.msg = `Hola InstaPower, deseo pedir el Mini UPS TTN 10.400 mAh color Negro (Promo $${appConfig.ups10Usd} divisas / €${appConfig.ups10Eur} BCV tasa Euro en Bs).`;
       btn.dataset.btn = `Pedir Mini UPS Negro ($${appConfig.ups10Usd} / €${appConfig.ups10Eur} BCV)`;
-      if (btn.classList.contains("active")) btn.click();
+      if (btn.classList.contains("active")) {
+        const upsPriceVal = document.getElementById("upsPriceVal");
+        const upsBsPriceVal = document.getElementById("upsBsPriceVal");
+        const upsWholesaleVal = document.getElementById("upsWholesaleVal");
+        const upsWaBtn = document.getElementById("upsWhatsappBtn");
+        if (upsPriceVal) upsPriceVal.textContent = btn.dataset.price;
+        if (upsBsPriceVal) upsBsPriceVal.textContent = "En Bs: " + btn.dataset.bsPrice;
+        if (upsWholesaleVal) upsWholesaleVal.textContent = btn.dataset.wholesale;
+        if (upsWaBtn) {
+          upsWaBtn.textContent = btn.dataset.btn;
+          upsWaBtn.href = "https://wa.me/584221236799?text=" + encodeURIComponent(btn.dataset.msg);
+        }
+      }
     } else if (btn.dataset.color === "Blanco") {
       btn.dataset.price = `$${appConfig.ups20Usd}`;
       btn.dataset.bsPrice = `€${appConfig.ups20Eur} BCV (Tasa Euro)`;
       btn.dataset.wholesale = String(appConfig.ups20May);
       btn.dataset.msg = `Hola InstaPower, deseo pedir el Mini UPS TTN 20.000 mAh color Blanco (Promo $${appConfig.ups20Usd} divisas / €${appConfig.ups20Eur} BCV tasa Euro en Bs).`;
       btn.dataset.btn = `Pedir Mini UPS Blanco ($${appConfig.ups20Usd} / €${appConfig.ups20Eur} BCV)`;
-      if (btn.classList.contains("active")) btn.click();
+      if (btn.classList.contains("active")) {
+        const upsPriceVal = document.getElementById("upsPriceVal");
+        const upsBsPriceVal = document.getElementById("upsBsPriceVal");
+        const upsWholesaleVal = document.getElementById("upsWholesaleVal");
+        const upsWaBtn = document.getElementById("upsWhatsappBtn");
+        if (upsPriceVal) upsPriceVal.textContent = btn.dataset.price;
+        if (upsBsPriceVal) upsBsPriceVal.textContent = "En Bs: " + btn.dataset.bsPrice;
+        if (upsWholesaleVal) upsWholesaleVal.textContent = btn.dataset.wholesale;
+        if (upsWaBtn) {
+          upsWaBtn.textContent = btn.dataset.btn;
+          upsWaBtn.href = "https://wa.me/584221236799?text=" + encodeURIComponent(btn.dataset.msg);
+        }
+      }
     }
   });
 }
@@ -376,7 +403,7 @@ async function loadCloudConfig() {
     const snap = await getDoc(configRef);
     if (snap.exists()) {
       appConfig = { ...defaultConfig, ...snap.data() };
-    } else {
+    } else if (auth.currentUser) {
       await setDoc(configRef, defaultConfig);
       appConfig = { ...defaultConfig };
     }
@@ -518,7 +545,6 @@ async function saveInvoiceAndExportPdf() {
   const numericCorrelative = parseInt(deliveryNumber, 10) || (Number(appConfig.lastDeliveryNumber) || 0) + 1;
 
   try {
-    // 1. Guardar factura en Firestore
     await addDoc(collection(db, "facturas"), {
       deliveryNumber,
       correlative: numericCorrelative,
@@ -538,7 +564,6 @@ async function saveInvoiceAndExportPdf() {
       createdAt: serverTimestamp()
     });
 
-    // 2. Actualizar correlativo en configuración
     appConfig.lastDeliveryNumber = numericCorrelative;
     await setDoc(
       doc(db, "configuracion", "general"),
@@ -546,7 +571,6 @@ async function saveInvoiceAndExportPdf() {
       { merge: true }
     );
 
-    // 3. Actualizar recibo, historial y disparar impresión limpia en PDF
     renderReceiptPreview();
     await loadRecentInvoices();
 
@@ -555,7 +579,6 @@ async function saveInvoiceAndExportPdf() {
     window.print();
     document.title = originalTitle;
 
-    // 4. Preparar siguiente correlativo para la próxima factura
     if (invDeliveryNum) {
       invDeliveryNum.value = String(numericCorrelative + 1).padStart(4, "0");
     }
@@ -605,6 +628,58 @@ async function deleteLastInvoiceFromCloud() {
 }
 
 // =========================================================
+// BLOQUEO / DESBLOQUEO VISUAL DE LA UI ADMINISTRATIVA
+// =========================================================
+function lockAdminUi() {
+  document.body.classList.remove("admin-authenticated");
+  if (adminDashboard) {
+    adminDashboard.hidden = true;
+    adminDashboard.setAttribute("hidden", "");
+    adminDashboard.style.setProperty("display", "none", "important");
+  }
+  if (headerAdminLoggedMenu) {
+    headerAdminLoggedMenu.hidden = true;
+    headerAdminLoggedMenu.setAttribute("hidden", "");
+    headerAdminLoggedMenu.style.setProperty("display", "none", "important");
+  }
+  if (adminCurrentUserEmail) {
+    adminCurrentUserEmail.textContent = "—";
+  }
+  if (openAdminModalBtn) {
+    openAdminModalBtn.hidden = false;
+    openAdminModalBtn.removeAttribute("hidden");
+    openAdminModalBtn.style.removeProperty("display");
+    openAdminModalBtn.textContent = "🔒 Admin";
+  }
+  if (recentInvoicesList) {
+    recentInvoicesList.innerHTML = `<p class="card-text">Inicie sesión para visualizar el historial sincronizado.</p>`;
+  }
+  invoiceLines = [];
+}
+
+function unlockAdminUi(user) {
+  document.body.classList.add("admin-authenticated");
+  if (adminDashboard) {
+    adminDashboard.hidden = false;
+    adminDashboard.removeAttribute("hidden");
+    adminDashboard.style.setProperty("display", "block", "important");
+  }
+  if (headerAdminLoggedMenu) {
+    headerAdminLoggedMenu.hidden = false;
+    headerAdminLoggedMenu.removeAttribute("hidden");
+    headerAdminLoggedMenu.style.setProperty("display", "inline-flex", "important");
+  }
+  if (adminCurrentUserEmail) {
+    adminCurrentUserEmail.textContent = user.email || "Administrador";
+  }
+  if (openAdminModalBtn) {
+    openAdminModalBtn.hidden = true;
+    openAdminModalBtn.setAttribute("hidden", "");
+    openAdminModalBtn.style.setProperty("display", "none", "important");
+  }
+}
+
+// =========================================================
 // EVENTOS DE INTERFAZ Y AUTENTICACIÓN FIREBASE
 // =========================================================
 function openAuthModal() {
@@ -620,9 +695,35 @@ function closeAuthModal() {
   if (adminAuthError) adminAuthError.hidden = true;
 }
 
+function handleToggleConfigPanel() {
+  if (!auth.currentUser) {
+    openAuthModal();
+    return;
+  }
+  unlockAdminUi(auth.currentUser);
+  if (adminConfigPanel) {
+    adminConfigPanel.hidden = false;
+    adminConfigPanel.removeAttribute("hidden");
+    adminConfigPanel.style.display = "";
+    adminConfigPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+async function handleAdminLogout() {
+  try {
+    await signOut(auth);
+    lockAdminUi();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (err) {
+    console.error("Error al cerrar sesión:", err);
+    alert("No se pudo cerrar sesión. Intente nuevamente.");
+  }
+}
+
 if (openAdminModalBtn) {
   openAdminModalBtn.addEventListener("click", () => {
     if (auth.currentUser && adminDashboard) {
+      unlockAdminUi(auth.currentUser);
       adminDashboard.scrollIntoView({ behavior: "smooth" });
     } else {
       openAuthModal();
@@ -641,9 +742,10 @@ if (adminLoginForm) {
 
     try {
       if (adminAuthError) adminAuthError.hidden = true;
-      await signInWithEmailAndPassword(auth, email, pass);
+      const cred = await signInWithEmailAndPassword(auth, email, pass);
       adminLoginForm.reset();
       closeAuthModal();
+      unlockAdminUi(cred.user);
     } catch (err) {
       console.error("Error de autenticación:", err);
       if (adminAuthError) {
@@ -654,16 +756,22 @@ if (adminLoginForm) {
   });
 }
 
-if (adminLogoutBtn) {
-  adminLogoutBtn.addEventListener("click", async () => {
-    await signOut(auth);
-  });
-}
-
 if (toggleConfigBtn && adminConfigPanel) {
   toggleConfigBtn.addEventListener("click", () => {
     adminConfigPanel.hidden = !adminConfigPanel.hidden;
   });
+}
+
+if (headerToggleConfigBtn) {
+  headerToggleConfigBtn.addEventListener("click", handleToggleConfigPanel);
+}
+
+if (headerLogoutBtn) {
+  headerLogoutBtn.addEventListener("click", handleAdminLogout);
+}
+
+if (adminLogoutBtn) {
+  adminLogoutBtn.addEventListener("click", handleAdminLogout);
 }
 
 if (saveCloudConfigBtn) {
@@ -724,146 +832,38 @@ if (deleteLastInvoiceBtn) {
   deleteLastInvoiceBtn.addEventListener("click", deleteLastInvoiceFromCloud);
 }
 
-// Actualizar encabezado del recibo en tiempo real al escribir
 [invDateInput, invClientName, invClientAddress, invClientPhone, invClientId, invDeliveryNum, invSeller, invShippingFee].forEach(
   (el) => {
     if (el) el.addEventListener("input", renderReceiptPreview);
   }
 );
 
-// Inicializar fecha actual por defecto
 if (invDateInput && !invDateInput.value) {
   const today = new Date();
   invDateInput.value = today.toISOString().split("T")[0];
 }
 
-// Observador de sesión de Firebase Auth
-onAuthStateChanged(auth, async (user) => {
-  if (user) {
-    if (adminDashboard) adminDashboard.hidden = false;
-    if (adminCurrentUserEmail) adminCurrentUserEmail.textContent = user.email || "Administrador";
-    if (openAdminModalBtn) openAdminModalBtn.textContent = "⚙️ Panel Admin";
-
-    await loadCloudConfig();
-    await loadClientsFromCloud();
-    await loadRecentInvoices();
-    renderReceiptPreview();
-  } else {
-    if (adminDashboard) adminDashboard.hidden = true;
-    if (openAdminModalBtn) openAdminModalBtn.textContent = "🔒 Admin";
-    // Cargar precios guardados también para visitantes públicos
-    await loadCloudConfig();
-    // =========================================================
-// BLOQUEO / DESBLOQUEO VISUAL DE LA UI ADMINISTRATIVA
-// =========================================================
-function lockAdminUi() {
-  document.body.classList.remove("admin-authenticated");
-  if (adminDashboard) {
-    adminDashboard.hidden = true;
-    adminDashboard.style.display = "none";
-  }
-  if (headerAdminLoggedMenu) {
-    headerAdminLoggedMenu.hidden = true;
-  }
-  if (adminCurrentUserEmail) {
-    adminCurrentUserEmail.textContent = "—";
-  }
-  if (openAdminModalBtn) {
-    openAdminModalBtn.hidden = false;
-    openAdminModalBtn.textContent = "🔒 Admin";
-  }
-  if (recentInvoicesList) {
-    recentInvoicesList.innerHTML = `<p class="card-text">Inicie sesión para visualizar el historial sincronizado.</p>`;
-  }
-  invoiceLines = [];
-}
-
-function unlockAdminUi(user) {
-  document.body.classList.add("admin-authenticated");
-  if (adminDashboard) {
-    adminDashboard.hidden = false;
-    adminDashboard.style.display = "block";
-  }
-  if (headerAdminLoggedMenu) {
-    headerAdminLoggedMenu.hidden = false;
-  }
-  if (adminCurrentUserEmail) {
-    adminCurrentUserEmail.textContent = user.email || "Administrador";
-  }
-  if (openAdminModalBtn) {
-    openAdminModalBtn.hidden = true;
-  }
-}
-// Bloqueo inmediato al cargar el script antes de verificar sesión
+// Bloqueo inicial antes de verificar sesión
 lockAdminUi();
 
-if (adminLogoutBtn) {
-  adminLogoutBtn.addEventListener("click", async () => {
-    try {
-      await signOut(auth);
-      lockAdminUi();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err) {
-      console.error("Error al cerrar sesión:", err);
-      alert("No se pudo cerrar sesión. Intente nuevamente.");
-    }
-  });
-}
-
-// Observador de sesión de Firebase Auth
+// Observador único de sesión de Firebase Auth
 onAuthStateChanged(auth, async (user) => {
   if (user) {
     unlockAdminUi(user);
-    await loadCloudConfig();
-    await loadClientsFromCloud();
-    await loadRecentInvoices();
-    renderReceiptPreview();
+    try {
+      await loadCloudConfig();
+      await loadClientsFromCloud();
+      await loadRecentInvoices();
+      renderReceiptPreview();
+    } catch (err) {
+      console.error("Error cargando datos del administrador:", err);
+    }
   } else {
     lockAdminUi();
-    await loadCloudConfig();
+    try {
+      await loadCloudConfig();
+    } catch (err) {
+      console.error("Error cargando configuración pública:", err);
+    }
   }
 });
-// Referencias de los controles en el Header
-const headerAdminLoggedMenu = document.getElementById("headerAdminLoggedMenu");
-const headerToggleConfigBtn = document.getElementById("headerToggleConfigBtn");
-const headerLogoutBtn = document.getElementById("headerLogoutBtn");
-
-// Función reutilizable para abrir/cerrar Tasas y Precios y hacer scroll suave
-function handleToggleConfigPanel() {
-  if (adminDashboard) {
-    adminDashboard.hidden = false;
-    adminDashboard.style.display = "block";
-  }
-  if (adminConfigPanel) {
-    adminConfigPanel.hidden = false;
-    adminConfigPanel.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-}
-
-// Función reutilizable para cerrar sesión
-async function handleAdminLogout() {
-  try {
-    await signOut(auth);
-    lockAdminUi();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  } catch (err) {
-    console.error("Error al cerrar sesión:", err);
-    alert("No se pudo cerrar sesión. Intente nuevamente.");
-  }
-}
-
-if (headerToggleConfigBtn) {
-  headerToggleConfigBtn.addEventListener("click", handleToggleConfigPanel);
-}
-
-if (headerLogoutBtn) {
-  headerLogoutBtn.addEventListener("click", handleAdminLogout);
-}
-
-if (adminLogoutBtn) {
-  adminLogoutBtn.addEventListener("click", handleAdminLogout);
-}
-    
-  }
-});
-
