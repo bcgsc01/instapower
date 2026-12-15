@@ -2109,8 +2109,49 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
    IMPRESIÓN LIMPIA EN PDF (SOLO EL RECIBO)
 ========================================================= */
 @media print {
-  body * {
-    visibility: hidden !important;
+  @page {
+    size: auto;
+    margin: 8mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  /* Ocultar todo lo que no sea el recibo ni ancestros del recibo */
+  body > *:not(#printableReceiptArea):not(:has(#printableReceiptArea)) {
+    display: none !important;
+  }
+
+  /* Ocultar hermanos del recibo y de sus contenedores padres */
+  #printableReceiptArea ~ * {
+    display: none !important;
+  }
+
+  #adminDashboard > *:not(.container),
+  #adminDashboard .container > *:not(.billing-workspace),
+  .billing-workspace > *:not(.billing-right-col),
+  .billing-right-col > *:not(#printableReceiptArea) {
+    display: none !important;
+  }
+
+  #printableReceiptArea {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 6mm !important;
+    border: 2px solid #000000 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   #printableReceiptArea,
@@ -2118,16 +2159,11 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
     visibility: visible !important;
   }
 
-  #printableReceiptArea {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    max-width: 100%;
-    border: 2px solid #000000;
-    padding: 12mm;
-    background: #ffffff !important;
-    color: #000000 !important;
-    box-shadow: none !important;
+  .green-cell {
+    background: #386624 !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }
 
