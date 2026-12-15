@@ -2118,25 +2118,55 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
   body {
     height: auto !important;
     min-height: 0 !important;
+    max-height: none !important;
     overflow: visible !important;
     background: #ffffff !important;
   }
 
-  /* Ocultar todo lo que no sea el recibo ni ancestros del recibo */
+  /* Ocultar explícitamente secciones y elementos de la página que usan !important global */
+  .site-header,
+  .hero,
+  .section,
+  .section-alt,
+  .site-footer,
+  .whatsapp-float,
+  .lightbox,
+  .admin-auth-modal,
+  .admin-topbar,
+  .admin-config-panel,
+  .admin-history-card,
+  .sheet-form-card,
+  .receipt-side-buttons,
+  .billing-workspace > *:not(.billing-right-col),
+  .billing-right-col > *:not(#printableReceiptArea),
   body > *:not(#printableReceiptArea):not(:has(#printableReceiptArea)) {
     display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
   }
 
-  /* Ocultar hermanos del recibo y de sus contenedores padres */
-  #printableReceiptArea ~ * {
-    display: none !important;
+  /* Asegurar que el panel padre del recibo no añada altura extra ni corte */
+  #adminDashboard,
+  #adminDashboard .container,
+  .billing-workspace,
+  .billing-right-col {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
   }
 
-  #adminDashboard > *:not(.container),
-  #adminDashboard .container > *:not(.billing-workspace),
-  .billing-workspace > *:not(.billing-right-col),
-  .billing-right-col > *:not(#printableReceiptArea) {
-    display: none !important;
+  #printableReceiptArea,
+  #printableReceiptArea * {
+    visibility: visible !important;
   }
 
   #printableReceiptArea {
@@ -2154,55 +2184,10 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
     page-break-inside: avoid;
   }
 
-  #printableReceiptArea,
-  #printableReceiptArea * {
-    visibility: visible !important;
-  }
-
   .green-cell {
     background: #386624 !important;
     color: #ffffff !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
-}
-
-/* =========================================================
-   BLOQUEO VISUAL ESTRICTO DEL PANEL ADMINISTRATIVO
-========================================================= */
-body:not(.admin-authenticated) #adminDashboard,
-body:not(.admin-authenticated) #printableReceiptArea {
-  display: none !important;
-}
-
-body.admin-authenticated #adminDashboard {
-  display: block !important;
-}
-
-/* =========================================================
-   CONTROLES DE ADMINISTRACIÓN EN EL HEADER
-========================================================= */
-.header-admin-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.header-admin-logged {
-  display: none;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-body.admin-authenticated #headerAdminLoggedMenu {
-  display: inline-flex !important;
-}
-
-body:not(.admin-authenticated) #headerAdminLoggedMenu {
-  display: none !important;
-}
-
-.btn-logout-header:hover {
-  border-color: rgba(239, 68, 68, 0.55);
-  color: #fca5a5;
 }
