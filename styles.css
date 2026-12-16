@@ -2191,3 +2191,7 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
     print-color-adjust: exact !important;
   }
 }
+.history-seller {
+  color: red;
+  font-weight: 700;
+}

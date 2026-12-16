@@ -504,6 +504,15 @@ async function registerClientInCloud() {
   }
 }
 
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 async function loadRecentInvoices() {
   if (!recentInvoicesList) return;
   try {
@@ -518,9 +527,17 @@ async function loadRecentInvoices() {
     recentInvoicesList.innerHTML = snapshot.docs
       .map((d) => {
         const inv = d.data();
+        const seller = escapeHtml(inv.seller || "InstaPower");
+        const clientName = escapeHtml(inv.clientName || "Cliente");
+        const deliveryNumber = escapeHtml(inv.deliveryNumber || "—");
+        const date = escapeHtml(inv.date || "");
+
         return `
           <div class="history-item-row">
-            <span><strong>Entrega #${inv.deliveryNumber || "—"}</strong> · ${inv.date || ""} · ${inv.getVendedores || "Cliente"}</span>
+            <span>
+              <strong>Entrega #${deliveryNumber}</strong> · ${date} ·
+              <span class="history-seller">[${seller}]</span> ${clientName}
+            </span>
             <span class="text-accent strong">${formatMoney(inv.total, inv.currency)}</span>
           </div>
         `;
@@ -530,7 +547,6 @@ async function loadRecentInvoices() {
     console.error("Error cargando historial:", err);
   }
 }
-
 async function saveInvoiceAndExportPdf() {
   const clientName = invClientName?.value.trim();
   if (!clientName) {
