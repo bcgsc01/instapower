@@ -108,7 +108,9 @@ const invClientAddress = document.getElementById("invClientAddress");
 const invClientPhone = document.getElementById("invClientPhone");
 const invClientId = document.getElementById("invClientId");
 const invDeliveryNum = document.getElementById("invDeliveryNum");
-const invSeller = document.getElementById("invSeller");
+const invSeller =
+  document.getElementById("vendedorSelect") ||
+  document.getElementById("invSeller");
 const invCurrencySelect = document.getElementById("invCurrencySelect");
 const invProductSelect = document.getElementById("invProductSelect");
 const invItemQty = document.getElementById("invItemQty");
@@ -345,13 +347,16 @@ function formatDisplayDate(isoDate) {
 function renderReceiptPreview() {
   const currency = invCurrencySelect ? invCurrencySelect.value : "USD";
   const shipping = Math.max(0, Number(invShippingFee?.value) || 0);
+  const sellerSelectEl =
+    document.getElementById("vendedorSelect") ||
+    document.getElementById("invSeller");
 
   if (recDateCell) recDateCell.textContent = formatDisplayDate(invDateInput?.value);
   if (recDeliveryCell) recDeliveryCell.textContent = invDeliveryNum?.value.trim() || "—";
   if (recNameCell) recNameCell.textContent = invClientName?.value.trim() || "—";
   if (recAddressCell) recAddressCell.textContent = invClientAddress?.value.trim() || "—";
   if (recPhoneCell) recPhoneCell.textContent = invClientPhone?.value.trim() || "—";
-  if (recSellerCell) recSellerCell.textContent = invSeller?.value.trim() || "InstaPower";
+  if (recSellerCell) recSellerCell.textContent = sellerSelectEl?.value.trim() || "InstaPower";
   if (recIdCell) recIdCell.textContent = invClientId?.value.trim() || "—";
 
   let subtotal = 0;
@@ -543,6 +548,9 @@ async function saveInvoiceAndExportPdf() {
   const total = subtotal + shipping;
   const deliveryNumber = invDeliveryNum?.value.trim() || String((Number(appConfig.lastDeliveryNumber) || 0) + 1).padStart(4, "0");
   const numericCorrelative = parseInt(deliveryNumber, 10) || (Number(appConfig.lastDeliveryNumber) || 0) + 1;
+  const sellerSelectEl =
+    document.getElementById("vendedorSelect") ||
+    document.getElementById("invSeller");
 
   try {
     await addDoc(collection(db, "facturas"), {
@@ -553,7 +561,7 @@ async function saveInvoiceAndExportPdf() {
       clientAddress: invClientAddress?.value.trim() || "",
       clientPhone: invClientPhone?.value.trim() || "",
       clientId: invClientId?.value.trim() || "",
-      seller: invSeller?.value.trim() || "InstaPower",
+      seller: sellerSelectEl?.value.trim() || "InstaPower",
       currency,
       lines: invoiceLines,
       subtotal,
@@ -866,99 +874,141 @@ onAuthStateChanged(auth, async (user) => {
       console.error("Error cargando configuración pública:", err);
     }
   }
-  const STORAGE_VENDEDORES_KEY = "instapower_vendedores_v1";
-const VENDEDORES_POR_DEFECTO = ["Brandon", "InstaPower"];
+});
 
-function obtenerVendedores() {
-  try {
-    const guardados = JSON.parse(localStorage.getItem(STORAGE_VENDEDORES_KEY));
-    if (Array.isArray(guardados) && guardados.length > 0) {
-      return guardados;
+// =========================================================
+// GESTIÓN DE VENDEDORES (LISTA DESPLEGABLE + ALTA/BAJA)
+// =========================================================
+(() => {
+  const STORAGE_KEY = "instapower_vendedores_v1";
+  const DEFAULT_VENDEDORES = ["Brandon", "InstaPower"];
+
+  function getSellerSelect() {
+    return (
+      document.getElementById("vendedorSelect") ||
+      document.getElementById("invSeller")
+    );
+  }
+
+  function getVendedores() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (Array.isArray(data) && data.length > 0) return data;
+    } catch (_) {}
+    return [...DEFAULT_VENDEDORES];
+  }
+
+  function saveVendedores(lista) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(lista));
+  }
+
+  function syncVendedorEnRecibo(valor) {
+    if (recSellerCell) {
+      recSellerCell.textContent = valor || "InstaPower";
     }
-  } catch (e) {
-    // Si hay error de parseo, usa los valores por defecto
-  }
-  return [...VENDEDORES_POR_DEFECTO];
-}
-
-function guardarVendedores(lista) {
-  localStorage.setItem(STORAGE_VENDEDORES_KEY, JSON.stringify(lista));
-}
-
-function renderizarVendedores(vendedorSeleccionado = "") {
-  const vendedores = obtenerVendedores();
-  const selectEl = document.getElementById("vendedorSelect");
-  const listaAdminEl = document.getElementById("listaVendedoresAdmin");
-
-  if (selectEl) {
-    selectEl.innerHTML = '<option value="">Selecciona un vendedor...</option>';
-    vendedores.forEach((nombre) => {
-      const opt = document.createElement("option");
-      opt.value = nombre;
-      opt.textContent = nombre;
-      if (nombre === vendedorSeleccionado) {
-        opt.selected = true;
-      }
-      selectEl.appendChild(opt);
-    });
+    const destino =
+      document.getElementById("reciboVendedor") ||
+      document.querySelector("[data-receipt-vendedor]");
+    if (destino) {
+      destino.textContent = valor || "InstaPower";
+    }
   }
 
-  if (listaAdminEl) {
-    listaAdminEl.innerHTML = "";
-    vendedores.forEach((nombre, index) => {
-      const li = document.createElement("li");
-      li.textContent = nombre + " ";
+  function renderVendedores(seleccionado = "") {
+    const lista = getVendedores();
+    const select = getSellerSelect();
+    const ulAdmin = document.getElementById("listaVendedoresAdmin");
 
-      const btnEliminar = document.createElement("button");
-      btnEliminar.type = "button";
-      btnEliminar.textContent = "Eliminar";
-      btnEliminar.addEventListener("click", () => {
-        const actualizada = obtenerVendedores().filter((_, i) => i !== index);
-        guardarVendedores(actualizada);
-        renderizarVendedores(selectEl ? selectEl.value : "");
+    if (select && select.tagName === "SELECT") {
+      const actual = seleccionado || select.value;
+      select.innerHTML = '<option value="">Selecciona un vendedor...</option>';
+      lista.forEach((nombre) => {
+        const opt = document.createElement("option");
+        opt.value = nombre;
+        opt.textContent = nombre;
+        if (nombre === actual) opt.selected = true;
+        select.appendChild(opt);
       });
+      syncVendedorEnRecibo(select.value);
+    }
 
-      li.appendChild(btnEliminar);
-      listaAdminEl.appendChild(li);
-    });
-  }
-}
+    if (ulAdmin) {
+      ulAdmin.innerHTML = "";
+      lista.forEach((nombre, idx) => {
+        const li = document.createElement("li");
+        li.textContent = nombre + " ";
 
-document.addEventListener("DOMContentLoaded", () => {
-  renderizarVendedores();
+        const btnDel = document.createElement("button");
+        btnDel.type = "button";
+        btnDel.textContent = "×";
+        btnDel.title = "Eliminar vendedor";
+        btnDel.dataset.removeVendorIndex = String(idx);
 
-  const agregarBtn = document.getElementById("agregarVendedorBtn");
-  const nuevoInput = document.getElementById("nuevoVendedorInput");
-  const selectEl = document.getElementById("vendedorSelect");
-
-  if (agregarBtn && nuevoInput) {
-    agregarBtn.addEventListener("click", () => {
-      const nombre = nuevoInput.value.trim();
-      if (!nombre) return;
-
-      const actual = obtenerVendedores();
-      if (!actual.includes(nombre)) {
-        actual.push(nombre);
-        guardarVendedores(actual);
-      }
-      nuevoInput.value = "";
-      renderizarVendedores(nombre);
-      actualizarReciboVendedor(nombre);
-    });
+        li.appendChild(btnDel);
+        ulAdmin.appendChild(li);
+      });
+    }
   }
 
-  if (selectEl) {
-    selectEl.addEventListener("change", (e) => {
-      actualizarReciboVendedor(e.target.value);
-    });
-  }
-});
+  function agregarVendedor() {
+    const input = document.getElementById("nuevoVendedorInput");
+    if (!input) return;
 
-function actualizarReciboVendedor(nombre) {
-  // Ajusta este selector al id o celda donde muestras el vendedor en #printableReceiptArea
-  const celdaRecibo = document.getElementById("reciboVendedor");
-  if (celdaRecibo) {
-    celdaRecibo.textContent = nombre;
+    const nombre = input.value.trim();
+    if (!nombre) {
+      input.focus();
+      return;
+    }
+
+    const lista = getVendedores();
+    if (!lista.some((v) => v.toLowerCase() === nombre.toLowerCase())) {
+      lista.push(nombre);
+      saveVendedores(lista);
+    }
+
+    input.value = "";
+    renderVendedores(nombre);
+
+    const select = getSellerSelect();
+    if (select) {
+      select.value = nombre;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    syncVendedorEnRecibo(nombre);
   }
-}
-});
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#agregarVendedorBtn")) {
+      e.preventDefault();
+      agregarVendedor();
+      return;
+    }
+
+    const delBtn = e.target.closest("[data-remove-vendor-index]");
+    if (delBtn) {
+      const idx = Number(delBtn.dataset.removeVendorIndex);
+      const lista = getVendedores().filter((_, i) => i !== idx);
+      saveVendedores(lista.length ? lista : [...DEFAULT_VENDEDORES]);
+      renderVendedores();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target && e.target.id === "nuevoVendedorInput") {
+      e.preventDefault();
+      agregarVendedor();
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    if (e.target && (e.target.id === "vendedorSelect" || e.target.id === "invSeller")) {
+      syncVendedorEnRecibo(e.target.value);
+    }
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => renderVendedores());
+  } else {
+    renderVendedores();
+  }
+})();
