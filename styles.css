@@ -2118,101 +2118,12 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
   body {
     height: auto !important;
     min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-    background: #ffffff !important;
-  }
-
-  /* Ocultar explícitamente secciones y elementos de la página que usan !important global */
-  .site-header,
-  .hero,
-  .section,
-  .section-alt,
-  .site-footer,
-  .whatsapp-float,
-  .lightbox,
-  .admin-auth-modal,
-  .admin-topbar,
-  .admin-config-panel,
-  .admin-history-card,
-  .sheet-form-card,
-  .receipt-side-buttons,
-  .billing-workspace > *:not(.billing-right-col),
-  .billing-right-col > *:not(#printableReceiptArea),
-  body > *:not(#printableReceiptArea):not(:has(#printableReceiptArea)) {
-    display: none !important;
-    height: 0 !important;
-    min-height: 0 !important;
-    max-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-  }
-
-  /* Asegurar que el panel padre del recibo no añada altura extra ni corte */
-  #adminDashboard,
-  #adminDashboard .container,
-  .billing-workspace,
-  .billing-right-col {
-    display: block !important;
-    height: auto !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  #printableReceiptArea,
-  #printableReceiptArea * {
-    visibility: visible !important;
-  }
-
-  #printableReceiptArea {
-    display: block !important;
-    position: static !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 6mm !important;
-    border: 2px solid #000000 !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    box-shadow: none !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .green-cell {
-    background: #386624 !important;
-    color: #ffffff !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-}
-.history-seller {
-  color: red;
-  font-weight: 700;
-}
-@media print {
-  @page {
-    size: auto;
-    margin: 8mm;
-  }
-
-  html,
-  body {
-    height: auto !important;
-    min-height: 0 !important;
     overflow: visible !important;
     background: #ffffff !important;
   }
 
   .site-header,
   .hero,
-  .section,
-  .section-alt,
   .site-footer,
   .whatsapp-float,
   .lightbox,
@@ -2225,7 +2136,15 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
     display: none !important;
   }
 
+  body > section:not(#adminDashboard),
+  body > .section:not(#adminDashboard),
+  body > .section-alt:not(#adminDashboard) {
+    display: none !important;
+  }
+
   #adminDashboard,
+  #adminDashboard.section,
+  #adminDashboard.section-alt,
   #adminDashboard .container,
   .billing-workspace,
   .billing-right-col {
