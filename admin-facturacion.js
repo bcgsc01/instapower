@@ -520,7 +520,7 @@ async function loadRecentInvoices() {
         const inv = d.data();
         return `
           <div class="history-item-row">
-            <span><strong>Entrega #${inv.deliveryNumber || "—"}</strong> · ${inv.date || ""} · ${inv.clientName || "Cliente"}</span>
+            <span><strong>Entrega #${inv.deliveryNumber || "—"}</strong> · ${inv.date || ""} · ${inv.getVendedores || "Cliente"}</span>
             <span class="text-accent strong">${formatMoney(inv.total, inv.currency)}</span>
           </div>
         `;
