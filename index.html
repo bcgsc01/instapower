@@ -1170,10 +1170,6 @@
                 <input type="text" id="invDeliveryNum" placeholder="0001" />
               </label>
               <label class="sheet-row-input">
-                <span class="sheet-lbl">Vendedor</span>
-                <input type="text" id="invSeller" value="InstaPower" />
-              </label>
-              <label class="sheet-row-input">
                 <span class="sheet-lbl">Moneda</span>
                 <select id="invCurrencySelect">
                   <option value="USD">USD ($ Divisas)</option>
@@ -1207,6 +1203,25 @@
                 <span class="sheet-lbl">Flete</span>
                 <input type="number" step="0.01" id="invShippingFee" value="0.00" />
               </label>
+              <div class="sheet-row-input">
+                <label for="vendedorSelect" class="sheet-lbl">VENDEDOR</label>
+                <select id="vendedorSelect" name="vendedor">
+                  <option value="">Selecciona un vendedor...</option>
+                </select>
+              </div>
+
+              <!-- Opcional: gestión rápida dentro del panel admin -->
+              <div class="vendor-manager">
+                <input
+                  type="text"
+                  id="nuevoVendedorInput"
+                  placeholder="Nombre del nuevo vendedor"
+                />
+                <button type="button" id="agregarVendedorBtn" class="btn btn-sm btn-secondary">
+                  Agregar vendedor
+                </button>
+                <ul id="listaVendedoresAdmin"></ul>
+              </div>
             </div>
 
             <div class="sheet-left-actions">

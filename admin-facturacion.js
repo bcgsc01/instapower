@@ -866,4 +866,99 @@ onAuthStateChanged(auth, async (user) => {
       console.error("Error cargando configuración pública:", err);
     }
   }
+  const STORAGE_VENDEDORES_KEY = "instapower_vendedores_v1";
+const VENDEDORES_POR_DEFECTO = ["Brandon", "InstaPower"];
+
+function obtenerVendedores() {
+  try {
+    const guardados = JSON.parse(localStorage.getItem(STORAGE_VENDEDORES_KEY));
+    if (Array.isArray(guardados) && guardados.length > 0) {
+      return guardados;
+    }
+  } catch (e) {
+    // Si hay error de parseo, usa los valores por defecto
+  }
+  return [...VENDEDORES_POR_DEFECTO];
+}
+
+function guardarVendedores(lista) {
+  localStorage.setItem(STORAGE_VENDEDORES_KEY, JSON.stringify(lista));
+}
+
+function renderizarVendedores(vendedorSeleccionado = "") {
+  const vendedores = obtenerVendedores();
+  const selectEl = document.getElementById("vendedorSelect");
+  const listaAdminEl = document.getElementById("listaVendedoresAdmin");
+
+  if (selectEl) {
+    selectEl.innerHTML = '<option value="">Selecciona un vendedor...</option>';
+    vendedores.forEach((nombre) => {
+      const opt = document.createElement("option");
+      opt.value = nombre;
+      opt.textContent = nombre;
+      if (nombre === vendedorSeleccionado) {
+        opt.selected = true;
+      }
+      selectEl.appendChild(opt);
+    });
+  }
+
+  if (listaAdminEl) {
+    listaAdminEl.innerHTML = "";
+    vendedores.forEach((nombre, index) => {
+      const li = document.createElement("li");
+      li.textContent = nombre + " ";
+
+      const btnEliminar = document.createElement("button");
+      btnEliminar.type = "button";
+      btnEliminar.textContent = "Eliminar";
+      btnEliminar.addEventListener("click", () => {
+        const actualizada = obtenerVendedores().filter((_, i) => i !== index);
+        guardarVendedores(actualizada);
+        renderizarVendedores(selectEl ? selectEl.value : "");
+      });
+
+      li.appendChild(btnEliminar);
+      listaAdminEl.appendChild(li);
+    });
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderizarVendedores();
+
+  const agregarBtn = document.getElementById("agregarVendedorBtn");
+  const nuevoInput = document.getElementById("nuevoVendedorInput");
+  const selectEl = document.getElementById("vendedorSelect");
+
+  if (agregarBtn && nuevoInput) {
+    agregarBtn.addEventListener("click", () => {
+      const nombre = nuevoInput.value.trim();
+      if (!nombre) return;
+
+      const actual = obtenerVendedores();
+      if (!actual.includes(nombre)) {
+        actual.push(nombre);
+        guardarVendedores(actual);
+      }
+      nuevoInput.value = "";
+      renderizarVendedores(nombre);
+      actualizarReciboVendedor(nombre);
+    });
+  }
+
+  if (selectEl) {
+    selectEl.addEventListener("change", (e) => {
+      actualizarReciboVendedor(e.target.value);
+    });
+  }
+});
+
+function actualizarReciboVendedor(nombre) {
+  // Ajusta este selector al id o celda donde muestras el vendedor en #printableReceiptArea
+  const celdaRecibo = document.getElementById("reciboVendedor");
+  if (celdaRecibo) {
+    celdaRecibo.textContent = nombre;
+  }
+}
 });
