@@ -1,1 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>InstaPower · Admin</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="./admin-tabs.css" />
+</head>
+<body>
+  <header class="admin-topbar">
+    <strong>InstaPower Admin</strong>
+    <nav class="admin-tabs" role="navigation" aria-label="Secciones administrativas">
+      <a class="admin-tab" data-tab="facturacion" href="?tab=facturacion" target="_blank" rel="noopener">Facturación</a>
+      <a class="admin-tab" data-tab="clientes" href="?tab=clientes" target="_blank" rel="noopener">Clientes</a>
+      <a class="admin-tab" data-tab="vendedores" href="?tab=vendedores" target="_blank" rel="noopener">Vendedores</a>
+      <a class="admin-tab" data-tab="precios" href="?tab=precios" target="_blank" rel="noopener">Tasas y Precios</a>
+      <a class="admin-tab" data-tab="analitica" href="?tab=analitica" target="_blank" rel="noopener">Analítica</a>
+    </nav>
+  </header>
 
+  <main class="container">
+    <section data-tab-panel="facturacion" hidden>
+      <h2>Facturación y Recibo</h2>
+      <p>Conecta aquí tu formulario de recibo y vista previa imprimible.</p>
+    </section>
+
+    <section data-tab-panel="clientes" hidden>
+      <h2>Clientes</h2>
+      <p>Alta, búsqueda y selección desde Firestore.</p>
+    </section>
+
+    <section data-tab-panel="vendedores" hidden>
+      <h2>Vendedores</h2>
+      <p>Gestión del equipo de ventas.</p>
+    </section>
+
+    <section data-tab-panel="precios" hidden>
+      <h2>Tasas y Precios</h2>
+      <p>Configuración de Bs, COP y precios de Mini UPS / TWS 895B.</p>
+    </section>
+
+    <section data-tab-panel="analitica" hidden>
+      <h2>Analítica e Historial</h2>
+      <p>Ventas del día, filtros por rango y totales por moneda.</p>
+    </section>
+  </main>
+
+  <script type="module" src="./admin-tabs.js"></script>
+</body>
+</html>
