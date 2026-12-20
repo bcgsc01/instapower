@@ -18,7 +18,6 @@ import {
   doc,
   getDoc,
   setDoc,
-  addDoc,
   getDocs,
   deleteDoc,
   query,
@@ -41,6 +40,80 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+
+async function saveInvoiceAndExportPdf() {
+  const clientName = invClientName?.value.trim();
+  if (!clientName) {
+    alert("Ingrese el nombre del cliente antes de generar la factura.");
+    return;
+  }
+  if (invoiceLines.length === 0) {
+    alert("Añada al menos un producto al recibo antes de guardar el PDF.");
+    return;
+  }
+
+  const { code: currency, label: paymentMethod } = getSelectedCurrencyMeta();
+  const shipping = Math.max(0, Number(invShippingFee?.value) || 0);
+  const subtotal = invoiceLines.reduce((acc, item) => acc + item.qty * item.unitPrice, 0);
+  const total = subtotal + shipping;
+  const deliveryNumber =
+    invDeliveryNum?.value.trim() ||
+    String((Number(appConfig.lastDeliveryNumber) || 0) + 1).padStart(4, "0");
+  const numericCorrelative =
+    parseInt(deliveryNumber, 10) || (Number(appConfig.lastDeliveryNumber) || 0) + 1;
+  const sellerSelectEl =
+    document.getElementById("vendedorSelect") ||
+    document.getElementById("invSeller");
+
+  try {
+    await addDoc(collection(db, "facturas"), {
+      deliveryNumber,
+      correlative: numericCorrelative,
+      date: invDateInput?.value || "",
+      clientName,
+      clientAddress: invClientAddress?.value.trim() || "",
+      clientPhone: invClientPhone?.value.trim() || "",
+      clientId: invClientId?.value.trim() || "",
+      seller: sellerSelectEl?.value.trim() || "InstaPower",
+      currency,       // "USD" | "BS" | "COP" -> se usa en las gráficas
+      paymentMethod,  // Ej: "Zelle", "Depósito Banco", "USD ($ Divisas)"
+      lines: invoiceLines,
+      subtotal,
+      shipping,
+      total,
+      amountInWords: montoALetras(total, currency),
+      createdBy: auth.currentUser?.email || "admin",
+      createdAt: serverTimestamp()
+    });
+
+    appConfig.lastDeliveryNumber = numericCorrelative;
+    await setDoc(
+      doc(db, "configuracion", "general"),
+      { lastDeliveryNumber: numericCorrelative },
+      { merge: true }
+    );
+
+    renderReceiptPreview();
+    await loadRecentInvoices();
+    if (typeof loadAnalyticsInvoicesFromCloud === "function") {
+      await loadAnalyticsInvoicesFromCloud();
+    }
+
+    const originalTitle = document.title;
+    document.title = `InstaPower recept invoice #${deliveryNumber}`;
+    window.print();
+    setTimeout(() => {
+      document.title = originalTitle;
+    }, 300);
+
+    if (invDeliveryNum) {
+      invDeliveryNum.value = String(numericCorrelative + 1).padStart(4, "0");
+    }
+  } catch (err) {
+    console.error("Error guardando factura:", err);
+    alert("Error al guardar la factura en la nube.");
+  }
+}
 
 // =========================================================
 // ESTADO GLOBAL DE CONFIGURACIÓN, CLIENTES Y RECIBO
@@ -226,6 +299,24 @@ function formatMoney(amount, currency) {
   if (currency === "BS") return `Bs. ${formatted}`;
   if (currency === "COP") return `COP ${formatted}`;
   return `USD ${formatted}`;
+  function getSelectedCurrencyMeta() {
+  if (!invCurrencySelect) {
+    return { code: "USD", label: "USD ($ Divisas)" };
+  }
+  const opt = invCurrencySelect.options[invCurrencySelect.selectedIndex];
+  const code = invCurrencySelect.value || "USD";
+  const label = opt?.dataset?.label || opt?.textContent?.trim() || code;
+  return { code, label };
+  function getSelectedCurrencyMeta() {
+  if (!invCurrencySelect) {
+    return { code: "USD", label: "USD ($ Divisas)" };
+  }
+  const opt = invCurrencySelect.options[invCurrencySelect.selectedIndex];
+  const code = invCurrencySelect.value || "USD";
+  const label = opt?.dataset?.label || opt?.textContent?.trim() || code;
+  return { code, label };
+}
+}
 }
 
 function getUnitPriceForProduct(productCode, currency) {
@@ -347,6 +438,8 @@ function formatDisplayDate(isoDate) {
 function renderReceiptPreview() {
   const currency = invCurrencySelect ? invCurrencySelect.value : "USD";
   const shipping = Math.max(0, Number(invShippingFee?.value) || 0);
+  const sellerName = sellerSelectEl?.value.trim() || "InstaPower";
+  const { label: paymentLabel } = getSelectedCurrencyMeta();
   const sellerSelectEl =
     document.getElementById("vendedorSelect") ||
     document.getElementById("invSeller");
@@ -356,7 +449,7 @@ function renderReceiptPreview() {
   if (recNameCell) recNameCell.textContent = invClientName?.value.trim() || "—";
   if (recAddressCell) recAddressCell.textContent = invClientAddress?.value.trim() || "—";
   if (recPhoneCell) recPhoneCell.textContent = invClientPhone?.value.trim() || "—";
-  if (recSellerCell) recSellerCell.textContent = sellerSelectEl?.value.trim() || "InstaPower";
+  if (recSellerCell) {  recSellerCell.textContent = `${sellerName} · ${paymentLabel}`;}
   if (recIdCell) recIdCell.textContent = invClientId?.value.trim() || "—";
 
   let subtotal = 0;
@@ -1035,7 +1128,7 @@ function renderBarRows(container, rows, formatter) {
 function renderAnalyticsCharts(allInvoices) {
   const now = new Date();
 
-  // 1) Ventas del día por persona (según createdAt, base 1 USD)
+  // 1) Ventas del día por vendedor (según createdAt, base 1 USD)
   const dailyMap = new Map();
   let todaySalesCount = 0;
   let todayDeliveriesCount = 0;

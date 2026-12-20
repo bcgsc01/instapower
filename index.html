@@ -1189,6 +1189,16 @@
                 </select>
               </label>
               <label class="sheet-row-input">
+                <span class="sheet-lbl">Moneda</span>
+                <select id="invCurrencySelect">
+                  <option value="USD" data-label="USD ($ Divisas)">USD ($ Divisas)</option>
+                  <option value="USD" data-label="Zelle">Zelle ($ Divisas)</option>
+                  <option value="USD" data-label="Depósito Banco">Deposito Banco ($ Divisas)</option>
+                  <option value="BS" data-label="BS (BCV Euro)">BS (Bolívares BCV Euro)</option>
+                  <option value="COP" data-label="COP (Pesos)">COP (Pesos)</option>
+                </select>
+              </label>
+              <label class="sheet-row-input">
                 <span class="sheet-lbl">Cantidad</span>
                 <input type="number" id="invItemQty" min="1" value="1" />
               </label>
@@ -1307,6 +1317,7 @@
             <button type="button" id="clearReceiptLinesBtn" class="btn btn-secondary btn-sm">Limpiar líneas</button>
             <button type="button" id="deleteLastInvoiceBtn" class="btn-excel-red">BORRAR ÚLTIMA FACTURA</button>
             <button type="button" id="savePdfInvoiceBtn" class="btn-excel-green">GUARDAR PDF</button>
+            <button type="button" id="downloadNamedReceiptBtn" class="btn btn-secondary">⬇️ Descargar recibo</button>
           </div>
         </div>
       </div>
