@@ -1,51 +1,1400 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>InstaPower · Admin</title>
-  <link rel="stylesheet" href="../styles.css" />
-  <link rel="stylesheet" href="./admin-tabs.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InstaPower | Mini UPS TTN 10.400 mAh / 18W – San Cristóbal</title>
+  <meta name="description" content="¡Que no le detenga el apagón! Mantenga su router y módem ONT encendidos hasta 4-5 horas sin luz con el Mini UPS TTN 10.400 mAh / 18W en San Cristóbal, Táchira." />
+
+  <!-- Fuente Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Hoja de estilos CSS separada -->
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <header class="admin-topbar">
-    <strong>InstaPower Admin</strong>
-    <nav class="admin-tabs" role="navigation" aria-label="Secciones administrativas">
-      <a class="admin-tab" data-tab="facturacion" href="?tab=facturacion" target="_blank" rel="noopener">Facturación</a>
-      <a class="admin-tab" data-tab="clientes" href="?tab=clientes" target="_blank" rel="noopener">Clientes</a>
-      <a class="admin-tab" data-tab="vendedores" href="?tab=vendedores" target="_blank" rel="noopener">Vendedores</a>
-      <a class="admin-tab" data-tab="precios" href="?tab=precios" target="_blank" rel="noopener">Tasas y Precios</a>
-      <a class="admin-tab" data-tab="analitica" href="?tab=analitica" target="_blank" rel="noopener">Analítica</a>
-    </nav>
+
+  <!-- =========================================================
+       BARRA DE NAVEGACIÓN SUPERIOR
+  ========================================================== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <!-- Logo SVG Circular Verde IP + InstaPower -->
+      <a href="#" class="brand-logo" aria-label="Inicio InstaPower">
+        <svg class="brand-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="ipGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#00e676"/>
+              <stop offset="100%" stop-color="#00e5ff"/>
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="29" fill="#0d1520" stroke="url(#ipGrad)" stroke-width="3.5"/>
+          <circle cx="32" cy="32" r="23" stroke="#00e676" stroke-opacity="0.25" stroke-width="1"/>
+          <text x="32" y="40" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="900" font-size="23" letter-spacing="-1">IP</text>
+          <circle cx="52" cy="14" r="4" fill="#00e676"/>
+        </svg>
+        <div class="brand-text">
+          <span class="brand-name">Insta<span class="text-accent">Power</span></span>
+          <span class="brand-sub">San Cristóbal · Táchira</span>
+        </div>
+      </a>
+
+      <!-- Enlaces de navegación (Desktop) -->
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="#catalogo">Catálogo</a>
+        <a href="#beneficios">Beneficios</a>
+        <a href="#especificaciones">Especificaciones</a>
+        <a href="#precios">Precios</a>
+        <a href="#pagos-entregas">Pagos y Entregas</a>
+        <a href="#condiciones">Condiciones</a>
+      </nav>
+
+      <!--Enlace desde la web pública (abre el panel admin en una pestaña nueva)-->
+      <a href="./admin.html?tab=facturacion" target="_blank" rel="noopener noreferrer" class="btn-admin">
+  🔒 Admin
+      </a>
+
+      <!-- Acciones de Administración en Header -->
+      <!--<div class="header-admin-controls">
+        <button type="button" id="openAdminModalBtn" class="btn btn-secondary btn-sm" aria-label="Acceso administradores">
+          🔒 Admin
+        </button>*-->
+
+        <div id="headerAdminLoggedMenu" class="header-admin-logged" hidden>
+          <button type="button" id="headerToggleConfigBtn" class="btn btn-secondary btn-sm">
+            ⚙️ Tasas y Precios
+          </button>
+          <button type="button" id="headerLogoutBtn" class="btn btn-secondary btn-sm btn-logout-header">
+            🚪 Cerrar sesión
+          </button>
+        </div>
+      </div>
+
+      <!-- Botón CTA WhatsApp en Header -->
+      <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20informaci%C3%B3n%20para%20adquirir%20el%20Mini%20UPS%20TTN."
+         target="_blank" rel="noopener noreferrer"
+         class="btn btn-primary btn-sm">
+        <svg class="icon-wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1 1 0 001.254 1.254l3.032-.892A9.957 9.957 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
+        <span class="hide-mobile">0422-1236799</span>
+        <span class="show-mobile">Pedir</span>
+      </a>
+    </div>
   </header>
 
-  <main class="container">
-    <section data-tab-panel="facturacion" hidden>
-      <h2>Facturación y Recibo</h2>
-      <p>Conecta aquí tu formulario de recibo y vista previa imprimible.</p>
-    </section>
+  <!-- =========================================================
+       HERO SECTION
+  ========================================================== -->
+  <section class="hero">
+    <div class="glow glow-green" aria-hidden="true"></div>
+    <div class="glow glow-cyan" aria-hidden="true"></div>
 
-    <section data-tab-panel="clientes" hidden>
-      <h2>Clientes</h2>
-      <p>Alta, búsqueda y selección desde Firestore.</p>
-    </section>
+    <div class="container hero-grid">
 
-    <section data-tab-panel="vendedores" hidden>
-      <h2>Vendedores</h2>
-      <p>Gestión del equipo de ventas.</p>
-    </section>
+      <!-- Columna Izquierda: Gancho y Propuesta de Valor -->
+      <div class="hero-content">
+        <div class="status-badge">
+          <span class="pulse-dot"></span>
+          Entrega inmediata en San Cristóbal y envíos nacionales
+        </div>
 
-    <section data-tab-panel="precios" hidden>
-      <h2>Tasas y Precios</h2>
-      <p>Configuración de Bs, COP y precios de Mini UPS / TWS 895B.</p>
-    </section>
+        <h1 class="hero-title">
+          ¡Que no le detenga el apagón!
+          <span class="gradient-text">Su internet sigue activo</span>
+        </h1>
 
-    <section data-tab-panel="analitica" hidden>
-      <h2>Analítica e Historial</h2>
-      <p>Ventas del día, filtros por rango y totales por moneda.</p>
-    </section>
-  </main>
+        <p class="hero-desc">
+          Mantenga su <strong>router y módem ONT de fibra óptica encendidos al mismo tiempo</strong> entre <strong class="text-accent">4 y 5 horas sin electricidad</strong> con el <strong>Mini UPS TTN DC1018P (10.400 mAh / 18W)</strong>. Cambio automático sin cortes para que siga trabajando, estudiando o conectado.
+        </p>
 
-  <script type="module" src="./admin-tabs.js"></script>
+        <!-- Precio Destacado -->
+        <div class="hero-price-box">
+          <div class="price-main">
+            <span class="price-label">Precio Promocional (Divisas)</span>
+            <div class="price-amount-row">
+              <span class="price-value">$35</span>
+              <span class="price-unit">c/u · Precio Bs: <strong>€55 BCV (Euro)</strong></span>
+            </div>
+          </div>
+          <div class="price-divider"></div>
+          <div class="price-wholesale">
+            <span class="wholesale-q">¿Compra al mayor?</span>
+            <span class="wholesale-val">consultar precio a partir de 20 unidades</span>
+          </div>
+        </div>
+
+        <!-- Botones Directos WhatsApp e Instagram -->
+        <div class="hero-actions">
+          <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20quiero%20pedir%20el%20Mini%20UPS%20TTN%20de%2010.400%20mAh%20(%2435%20divisas%20/%20%E2%82%AC55%20BCV)."
+             target="_blank" rel="noopener noreferrer"
+             class="btn btn-primary btn-lg">
+            <svg class="icon-wa-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1 1 0 001.254 1.254l3.032-.892A9.957 9.957 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
+            Comprar por WhatsApp
+          </a>
+
+          <a href="https://instagram.com/Instapowersc"
+             target="_blank" rel="noopener noreferrer"
+             class="btn btn-secondary btn-lg">
+            <svg class="icon-ig" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            @Instapowersc
+          </a>
+        </div>
+      </div>
+
+      <!-- Columna Derecha: Galería Interactiva del Mini UPS TTN -->
+      <div class="hero-media">
+        <div class="gallery-main">
+          <button type="button" class="gallery-arrow prev" id="prevPhotoBtn" aria-label="Imagen anterior">‹</button>
+
+          <button type="button" class="gallery-zoom-trigger" id="zoomOpenBtn" aria-label="Ver imagen ampliada a detalle">
+            <img
+              id="mainGalleryImg"
+              src="./mini-ups-ttn.png"
+              alt="Mini UPS TTN con cable de corriente AC y cables de conexión DC"
+              class="product-photo"
+            />
+            <span class="zoom-badge">🔍 Ver a detalle</span>
+          </button>
+
+          <button type="button" class="gallery-arrow next" id="nextPhotoBtn" aria-label="Imagen siguiente">›</button>
+        </div>
+
+        <div class="gallery-thumbs" role="tablist" aria-label="Vistas del Mini UPS TTN">
+          <button
+            type="button"
+            class="thumb-btn active"
+            data-src="./mini-ups-ttn.png"
+            data-alt="Mini UPS TTN con cable de corriente AC y cables de conexión DC"
+            data-caption="Equipo completo con cable AC y cables DC"
+            aria-selected="true"
+          >
+            <img src="./mini-ups-ttn.png" alt="Miniatura 1: equipo y cables" />
+          </button>
+
+          <button
+            type="button"
+            class="thumb-btn"
+            data-src="./mini-ups-ttn1.png"
+            data-alt="Vista en ángulo superior del Mini UPS TTN negro con botón verde de encendido y LEDs"
+            data-caption="Vista superior: acabado negro, botón verde y LEDs"
+            aria-selected="false"
+          >
+            <img src="./mini-ups-ttn1.png" alt="Miniatura 2: vista superior" />
+          </button>
+
+          <button
+            type="button"
+            class="thumb-btn"
+            data-src="./mini-ups-ttn2.png"
+            data-alt="Panel trasero del Mini UPS TTN con puertos POE, LAN, selector 15V/24V, USB, 5V, 12V, 9V y entrada 100-240Vac"
+            data-caption="Panel de puertos: POE, LAN, selector 15V/24V, USB, 5V, 12V, 9V y 100-240Vac"
+            aria-selected="false"
+          >
+            <img src="./mini-ups-ttn2.png" alt="Miniatura 3: puertos y selector" />
+          </button>
+        </div>
+
+        <p class="showcase-caption" id="galleryCaption">
+          Equipo completo con cable AC y cables DC · Haz clic en la foto para ampliar.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal / Lightbox para ver a detalle -->
+  <div class="lightbox" id="photoLightbox" aria-hidden="true">
+    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+    <div class="lightbox-dialog" role="dialog" aria-modal="true" aria-label="Vista ampliada del producto">
+      <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Cerrar vista ampliada">✕</button>
+      <button type="button" class="lightbox-nav prev" id="lbPrevBtn" aria-label="Imagen anterior">‹</button>
+      <img id="lightboxImg" src="./mini-ups-ttn.png" alt="" class="lightbox-img" />
+      <button type="button" class="lightbox-nav next" id="lbNextBtn" aria-label="Imagen siguiente">›</button>
+      <p class="lightbox-caption" id="lightboxCaption"></p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       CATÁLOGO DE PRODUCTOS INSTAPOWER (DEBAJO DEL HERO)
+  ========================================================== -->
+  <section id="catalogo" class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <span class="eyebrow">Catálogo disponible · Entrega inmediata</span>
+        <h2 class="section-title">Nuestros Productos en San Cristóbal</h2>
+        <p class="section-subtitle">
+          Precios promocionales válidos en <strong>Efectivo USD, Pesos COP, Zelle, USDT y Nequi</strong>. Pagos en bolívares (Pago Móvil / Transferencia) calculados a <strong>tasa Euro BCV</strong>.
+        </p>
+      </div>
+
+      <div class="catalog-grid">
+        <!-- TARJETA 1: Mini UPS TTN (Negro $35 promo / €55 BCV Euro | Blanco $50 promo / €72 BCV Euro) -->
+        <article class="catalog-card" id="miniUpsCard">
+          <div class="catalog-media">
+            <span class="catalog-badge accent" id="upsBadge">10.400 mAh</span>
+            <img id="upsPreviewImg" src="./mini-ups-ttn1.png" alt="Mini UPS TTN color Negro" class="catalog-img" />
+          </div>
+          <div class="catalog-body">
+            <span class="catalog-tag" id="upsSubtag">10.400 mAh / 18W · Color Negro</span>
+            <h3 class="catalog-title">Mini UPS TTN</h3>
+            <p class="catalog-desc" id="upsDesc">
+              Mantiene router y módem ONT encendidos de 4 a 5 horas sin luz. Incluye cable AC y cable divisor en Y.
+            </p>
+
+            <div class="color-picker-wrap">
+              <span class="color-label">Color: <strong id="upsColorName" class="text-accent">Negro</strong></span>
+              <div class="color-swatches" role="group" aria-label="Seleccionar color del Mini UPS TTN">
+                <button
+                  type="button"
+                  class="swatch ups-swatch active"
+                  data-color="Negro"
+                  data-src="./mini-ups-ttn1.png"
+                  data-subtag="10.400 mAh / 18W · Color Negro"
+                  data-badge="10.400 mAh"
+                  data-badge-type="accent"
+                  data-desc="Mantiene router y módem ONT encendidos de 4 a 5 horas sin luz. Incluye cable AC y cable divisor en Y."
+                  data-price="$35"
+                  data-bs-price="€55 BCV (Tasa Euro)"
+                  data-wholesale="consultar"
+                  data-wholesale-label="Mayor x Caja (20 uds.)"
+                  data-msg="Hola InstaPower, deseo pedir el Mini UPS TTN 10.400 mAh color Negro (Promo $35 divisas / €55 BCV tasa Euro en Bs)."
+                  data-btn="Pedir Mini UPS Negro ($35 / €55 BCV)"
+                  style="background: #1e293b;"
+                  aria-label="Negro"
+                ></button>
+
+                <button
+                  type="button"
+                  class="swatch ups-swatch"
+                  data-color="Blanco"
+                  data-src="./mini-ups-white.png"
+                  data-subtag="20.000 mAh · Color Blanco"
+                  data-badge="20.000 mAh"
+                  data-badge-type="cyan"
+                  data-desc="Versión de 20.000 mAh en color blanco para mayor autonomía en cortes eléctricos prolongados. Incluye cables de conexión."
+                  data-price="$50"
+                  data-bs-price="€72 BCV (Tasa Euro)"
+                  data-wholesale="consultar"
+                  data-wholesale-label="Mayorista"
+                  data-msg="Hola InstaPower, deseo pedir el Mini UPS TTN 20.000 mAh color Blanco (Promo $50 divisas / €72 BCV tasa Euro en Bs)."
+                  data-btn="Pedir Mini UPS Blanco ($50 / €72 BCV)"
+                  style="background: #f8fafc;"
+                  aria-label="Blanco"
+                ></button>
+              </div>
+            </div>
+
+            <div class="catalog-prices" id="upsPricesBox">
+              <div class="cat-price-item">
+                <span class="cat-price-label" id="upsPriceLabel">Promo Divisas (Detal)</span>
+                <span class="cat-price-val text-accent" id="upsPriceVal">$35</span>
+                <span class="cat-price-bs" id="upsBsPriceVal">En Bs: €55 BCV (Tasa Euro)</span>
+              </div>
+              <div class="cat-price-item" id="upsWholesaleBox">
+                <span class="cat-price-label" id="upsWholesaleLabel">Mayor x Caja (20 uds.)</span>
+                <span class="cat-price-val text-cyan" id="upsWholesaleVal">consultar</span>
+                <span class="cat-price-bs">Solo divisas</span>
+              </div>
+            </div>
+
+            <a
+              id="upsWhatsappBtn"
+              href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20el%20Mini%20UPS%20TTN%2010.400%20mAh%20color%20Negro%20(Promo%20%2435%20divisas%20/%20%E2%82%AC55%20BCV%20tasa%20Euro%20en%20Bs)."
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-block cat-btn"
+            >
+              Pedir Mini UPS Negro ($35 / €55 BCV)
+            </a>
+          </div>
+        </article>
+
+        <!-- TARJETA 2: Audífonos TWS 895B (4 Colores) -->
+        <article class="catalog-card" id="twsCard">
+          <div class="catalog-media">
+            <span class="catalog-badge accent">4 Colores</span>
+            <img id="twsPreviewImg" src="./tws-black.png" alt="Audífonos TWS 895B color Negro / Amarillo" class="catalog-img" />
+          </div>
+          <div class="catalog-body">
+            <span class="catalog-tag">Bluetooth · Pantalla LED Digital</span>
+            <h3 class="catalog-title">Audífonos Inalámbricos TWS 895B</h3>
+            <p class="catalog-desc">Pantalla LED con porcentaje de carga y nivel L/R. Incluye cable USB-C y gomas de repuesto.</p>
+
+            <div class="color-picker-wrap">
+              <span class="color-label">Color: <strong id="twsColorName" class="text-accent">Negro / Amarillo</strong></span>
+              <div class="color-swatches" role="group" aria-label="Seleccionar color de audífonos TWS 895B">
+                <button type="button" class="swatch tws-swatch active" data-color="Negro / Amarillo" data-src="./tws-black.png" style="background: linear-gradient(135deg, #111827 50%, #facc15 50%);" aria-label="Negro con amarillo"></button>
+                <button type="button" class="swatch tws-swatch" data-color="Blanco" data-src="./tws-white.png" style="background: #f8fafc;" aria-label="Blanco"></button>
+                <button type="button" class="swatch tws-swatch" data-color="Azul" data-src="./tws-blue.png" style="background: linear-gradient(135deg, #0f172a 50%, #0ea5e9 50%);" aria-label="Azul"></button>
+                <button type="button" class="swatch tws-swatch" data-color="Rojo" data-src="./tws-red.png" style="background: linear-gradient(135deg, #111827 50%, #ef4444 50%);" aria-label="Rojo"></button>
+              </div>
+            </div>
+
+            <div class="catalog-prices">
+              <div class="cat-price-item">
+                <span class="cat-price-label">Promo Divisas (1 ud.)</span>
+                <span class="cat-price-val text-accent">$8</span>
+                <span class="cat-price-bs">En Bs: €12 BCV (Tasa Euro)</span>
+              </div>
+              <div class="cat-price-item">
+                <span class="cat-price-label">Mayor (50+ uds.)</span>
+                <span class="cat-price-val text-cyan">$6</span>
+                <span class="cat-price-bs">Solo divisas</span>
+              </div>
+            </div>
+
+            <a
+              id="twsWhatsappBtn"
+              href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20los%20Aud%C3%ADfonos%20TWS%20895B%20en%20color%20Negro%20/%20Amarillo%20(Promo%20%248%20divisas%20/%20%E2%82%AC12%20BCV%20tasa%20Euro%20en%20Bs)."
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-block cat-btn"
+            >
+              Pedir TWS 895B ($8 / €12 BCV)
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       BENEFICIOS CLAVE
+  ========================================================== -->
+  <section id="beneficios" class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="eyebrow">Respaldo sin interrupciones</span>
+        <h2 class="section-title">¿Por qué elegir el Mini UPS TTN?</h2>
+        <p class="section-subtitle">Además de ser una marca muy eficaz y reconocida, está pensado para hogares, oficinas y comercios que no pueden perder conexión ante fallas eléctricas.</p>
+      </div>
+
+      <div class="grid-4">
+        <article class="card card-hover">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <h3 class="card-title">4 a 5 Horas de Respaldo</h3>
+          <p class="card-text">Sus 4 celdas internas de litio (10.400 mAh) brindan horas continuas de autonomía según el consumo de sus equipos.</p>
+        </article>
+
+        <article class="card card-hover">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
+          </div>
+          <h3 class="card-title">Router y ONT a la Vez</h3>
+          <p class="card-text">Con el cable divisor en Y incluido puede conectar simultáneamente su módem de fibra óptica y su router Wi-Fi.</p>
+        </article>
+
+        <article class="card card-hover">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </div>
+          <h3 class="card-title">Conmutación Instantánea</h3>
+          <p class="card-text">Permanece conectado directo a la toma de corriente y activa la batería automáticamente al irse la luz sin reiniciar su red.</p>
+        </article>
+
+        <article class="card card-hover">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          </div>
+          <h3 class="card-title">Función Power Bank USB</h3>
+          <p class="card-text">Incluye salida USB de 5V / 2A para recargar teléfonos móviles, además de puertos DC de 5V, 9V, 12V y PoE.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TABLA DE ESPECIFICACIONES TÉCNICAS DINÁMICA
+  ========================================================== -->
+  <section id="especificaciones" class="section section-alt">
+    <div class="container container-narrow">
+      <div class="section-header">
+        <span class="eyebrow">Ficha técnica</span>
+        <h2 class="section-title" id="specsTitle">Especificaciones — Mini UPS TTN 10.400 mAh</h2>
+        <p class="section-subtitle" id="specsSubtitle">
+          Seleccione un equipo o variante para consultar sus características técnicas y accesorios.
+        </p>
+
+        <!-- Selector rápido de ficha técnica -->
+        <div class="spec-tabs" role="tablist" aria-label="Seleccionar ficha técnica por producto">
+          <button type="button" class="spec-tab active" data-spec-key="ups-10400" role="tab" aria-selected="true">
+            Mini UPS 10.400 mAh
+          </button>
+          <button type="button" class="spec-tab" data-spec-key="ups-20000" role="tab" aria-selected="false">
+            Mini UPS 20.000 mAh (Blanco)
+          </button>
+          <button type="button" class="spec-tab" data-spec-key="tws-895b" role="tab" aria-selected="false">
+            Audífonos TWS 895B
+          </button>
+        </div>
+      </div>
+
+      <!-- Resumen rápido de autonomía, potencia y accesorios -->
+      <div class="spec-summary-grid" id="specsSummaryGrid"></div>
+
+      <!-- Tabla detallada -->
+      <div class="specs-table" id="specsTableBody" role="tabpanel"></div>
+
+      <!-- Botón directo por ficha técnica -->
+      <div class="spec-cta-row">
+        <a
+          id="specsWhatsappBtn"
+          href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20el%20Mini%20UPS%20TTN%2010.400%20mAh%20color%20Negro%20(%2435%20divisas%20/%20%E2%82%AC55%20BCV)."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary btn-lg"
+        >
+          Pedir Mini UPS 10.400 mAh ($35 / €55 BCV)
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       TARJETAS DE PRECIOS (DETAL Y MAYOR)
+  ========================================================== -->
+  <section id="precios" class="section">
+    <div class="container container-medium">
+      <div class="section-header">
+        <span class="eyebrow">Inversión directa</span>
+        <h2 class="section-title">Precios al Detal y al Mayor</h2>
+        <p class="section-subtitle">Adquiera una unidad para su hogar o abastezca su negocio con tarifa preferencial por volumen.</p>
+      </div>
+
+      <div class="grid-2">
+        <!-- Plan Detal -->
+        <div class="pricing-card featured">
+          <div class="ribbon">Más solicitado</div>
+          <div>
+            <h3 class="pricing-title">Compra al Detal</h3>
+            <p class="pricing-sub">De 1 a 19 unidades</p>
+            <div class="pricing-figure">
+              <span class="amount">$35</span>
+              <span class="per">por unidad</span>
+            </div>
+            <ul class="check-list">
+              <li><span class="check accent">✓</span> Mini UPS TTN 10.400 mAh / 18W nuevo en caja</li>
+              <li><span class="check accent">✓</span> Cable de corriente AC + cable divisor DC en Y</li>
+              <li><span class="check accent">✓</span> Prueba completa de funcionamiento al entregar</li>
+              <li><span class="check accent">✓</span> Delivery GRATIS en el casco de la ciudad San Cristóbal</li>
+            </ul>
+          </div>
+          <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20comprar%20al%20detal%20el%20Mini%20UPS%20TTN%20en%20%2435%20divisas%20o%20%E2%82%AC55%20BCV."
+             target="_blank" rel="noopener noreferrer"
+             class="btn btn-primary btn-block">
+            Solicitar al Detal ($35 / €55 BCV)
+          </a>
+        </div>
+
+        <!-- Plan Mayorista -->
+        <div class="pricing-card">
+          <div>
+            <h3 class="pricing-title">Compra al Mayor</h3>
+            <p class="pricing-sub">A partir de 20 unidades</p>
+            <div class="pricing-figure">
+              <span class="amount text-cyan">consultar</span>
+              <span class="per">por unidad</span>
+            </div>
+            <ul class="check-list">
+              <li><span class="check cyan">✓</span> Ahorro directo por cada equipo</li>
+              <li><span class="check cyan">✓</span> Ideal para revendedores, oficinas e ISP locales</li>
+              <li><span class="check cyan">✓</span> Equipos verificados y sellados de fábrica</li>
+              <li><span class="check cyan">✓</span> Despacho en San Cristóbal o encomienda nacional</li>
+            </ul>
+          </div>
+          <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20cotizar%20un%20pedido%20al%20mayor%20(20%2B%20unidades)%20del%20Mini%20UPS%20TTN."
+             target="_blank" rel="noopener noreferrer"
+             class="btn btn-secondary btn-block">
+            Consultar Pedido al Mayor 1 caja (+20 unds.)
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       ENTREGAS, HORARIOS Y MÉTODOS DE PAGO
+  ========================================================== -->
+  <section id="pagos-entregas" class="section section-alt">
+    <div class="container container-medium">
+      <div class="section-header">
+        <span class="eyebrow">Logística y facturación</span>
+        <h2 class="section-title">Entregas, Horarios y Métodos de Pago</h2>
+      </div>
+
+      <div class="logistics-stack">
+        <!-- Fila 1: Entregas + Horarios -->
+        <div class="grid-2">
+          <!-- Modalidades de Entrega -->
+          <div class="card">
+            <div class="card-header-inline">
+              <div class="icon-box sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </div>
+              <h3 class="card-title">Modalidades de Entrega</h3>
+            </div>
+
+            <ul class="info-list">
+              <li>
+                <strong>🛵 Delivery en San Cristóbal</strong>
+                <span>Cobertura el casco de la ciudad <span class="text-accent strong">SIN NINGÚN COSTO ADICIONAL</span>.</span>
+              </li>
+              <li>
+                <strong>🏢 Retiro en Almacén (Sin tienda física)</strong>
+                <span>Tienda 100% online. Retiro <strong>únicamente con previo aviso</strong> en el Centro de San Cristóbal, 5ta Avenida entre calles 12 y 13.</span>
+              </li>
+              <li>
+                <strong>📦 Envíos Nacionales</strong>
+                <span>Por <strong>MRW, Zoom y Tealca</strong> según disponibilidad de agencia y bajo modalidad cobro a destino.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Horarios de Atención -->
+          <div class="card">
+            <div class="card-header-inline">
+              <div class="icon-box sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <h3 class="card-title">Horarios de Atención</h3>
+            </div>
+
+            <div class="schedule-stack">
+              <div class="schedule-box">
+                <span class="schedule-tag text-accent">Delivery GRATIS y Retiros en Almacén</span>
+                <p class="schedule-main">Lunes a Lunes (Todos los días)</p>
+                <p class="schedule-detail">De <strong>9:00 a.m. a 6:00 p.m.</strong></p>
+              </div>
+              <div class="schedule-box">
+                <span class="schedule-tag text-cyan">Atención vía WhatsApp</span>
+                <p class="schedule-main">Casi las 24 horas</p>
+                <p class="schedule-note">Escríbanos en cualquier momento para consultas o agendar su despacho.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fila 2: Métodos de Pago (panel horizontal dividido) -->
+        <div class="card payment-panel">
+          <div class="payment-panel-left">
+            <div class="card-header-inline">
+              <div class="icon-box sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+              </div>
+              <h3 class="card-title">Métodos de Pago Aceptados</h3>
+            </div>
+
+            <div class="payment-pills">
+              <span class="pill pill-accent">Efectivo USD ($)</span>
+              <span class="pill pill-accent">Pesos COP Efectivo</span>
+              <span class="pill pill-accent">Zelle</span>
+              <span class="pill pill-accent">USDT</span>
+              <span class="pill pill-accent">Nequi</span>
+              <span class="pill">Pago Móvil (Bs.)</span>
+              <span class="pill">Transferencia Bancaria (Bs.)</span>
+            </div>
+
+            <p class="payment-note">
+              Todo pago digital (<strong>Zelle, Nequi, USDT, Pago Móvil o transferencia</strong>) se valida directamente en nuestras cuentas antes de despachar o entregar (no validamos únicamente capturas de pantalla). Si paga desde una cuenta o Zelle de tercero, debe indicar el nombre del titular antes de transferir.
+            </p>
+          </div>
+
+          <div class="payment-panel-right">
+            <div class="alert-info-bs">
+              <strong>Condición de precios según moneda:</strong>
+              <ul>
+                <li><strong>Precio Promocional (USD):</strong> Aplica pagando en efectivo USD, pesos COP, Zelle, USDT o Nequi.</li>
+                <li><strong>Pagos en Bolívares (Pago Móvil y transferencia bancaria):</strong> Aplican únicamente al detal a <strong>precio regular calculado a tasa Euro BCV</strong>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       CONDICIONES DE COMPRA Y ADVERTENCIAS TÉCNICAS
+  ========================================================== -->
+  <section id="condiciones" class="section">
+    <div class="container container-medium">
+      <div class="section-header">
+        <span class="eyebrow">Transparencia y cuidado del equipo</span>
+        <h2 class="section-title">Condiciones de Compra y Uso</h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="card-title mb-4">🛡️ Políticas de Compra y Prueba</h3>
+          <ul class="bullet-list">
+            <li><span class="bullet accent">•</span><span><strong>Apartado del mismo día:</strong> Los equipos se reservan únicamente para el mismo día una vez confirmado su pedido.</span></li>
+            <li><span class="bullet accent">•</span><span><strong>Pago previo al despacho:</strong> Para entregas en zonas alejadas del centro de San Cristóbal o envíos nacionales fuera de la ciudad, el pago debe realizarse antes de despachar el pedido.</span></li>
+            <li><span class="bullet accent">•</span><span><strong>Prueba al momento de la entrega:</strong> Por tratarse de ventas sin garantía extendida, realizamos prueba completa de funcionamiento delante de usted al entregar (y verificación previa en envíos nacionales).</span></li>
+          </ul>
+        </div>
+
+        <div class="card card-warning">
+          <h3 class="card-title mb-4">⚠️ Advertencias Importantes de Uso</h3>
+          <ul class="bullet-list">
+            <li><span class="bullet warn">1.</span><span><strong>Límite máximo de 18W:</strong> No conecte equipos cuya suma de consumo supere los 18W; si se excede, el Mini UPS se apagará automáticamente por protección.</span></li>
+            <li><span class="bullet warn">2.</span><span><strong>Puerto PoE (15V / 24V):</strong> No conecte cables de red al puerto PoE ni mueva el selector lateral salvo que su equipo sea compatible con PoE pasivo.</span></li>
+            <li><span class="bullet warn">3.</span><span><strong>Sello de seguridad:</strong> Cada unidad cuenta con un sello de control interno. De ser removido, roto o alterado, no se aceptarán revisiones ni reclamos.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       FOOTER
+  ========================================================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">
+          <span class="footer-badge">IP</span>
+          <span class="brand-name sm">Insta<span class="text-accent">Power</span></span>
+        </div>
+        <p class="footer-address">
+          Almacén para retiros previo aviso: Centro de San Cristóbal, 5ta Av. entre calles 12 y 13, Táchira.
+        </p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-socials">
+          <a href="https://wa.me/584221236799" target="_blank" rel="noopener noreferrer">WhatsApp: 0422-1236799</a>
+          <span>•</span>
+          <a href="https://instagram.com/Instapowersc" target="_blank" rel="noopener noreferrer">Instagram: @Instapowersc</a>
+        </div>
+        <p class="copyright">© 2026 InstaPower. Todos los derechos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       BOTÓN FLOTANTE DE WHATSAPP
+  ========================================================== -->
+  <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20me%20interesa%20el%20Mini%20UPS%20TTN%2010.400%20mAh."
+     target="_blank" rel="noopener noreferrer"
+     aria-label="Contactar a InstaPower por WhatsApp"
+     class="whatsapp-float">
+    <svg class="icon-wa-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1 1 0 001.254 1.254l3.032-.892A9.957 9.957 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
+    <span>Chatear ahora</span>
+  </a>
+
+  <!-- =========================================================
+       SCRIPTS (GALERÍA, SELECTORES DE COLOR Y FICHA TÉCNICA)
+  ========================================================== -->
+  <script>
+    (function () {
+      // Galería del Hero + Lightbox
+      const thumbs = Array.from(document.querySelectorAll('.thumb-btn'));
+      const mainImg = document.getElementById('mainGalleryImg');
+      const captionEl = document.getElementById('galleryCaption');
+      const prevBtn = document.getElementById('prevPhotoBtn');
+      const nextBtn = document.getElementById('nextPhotoBtn');
+
+      const zoomOpenBtn = document.getElementById('zoomOpenBtn');
+      const lightbox = document.getElementById('photoLightbox');
+      const lightboxBackdrop = document.getElementById('lightboxBackdrop');
+      const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxCaption = document.getElementById('lightboxCaption');
+      const lbPrevBtn = document.getElementById('lbPrevBtn');
+      const lbNextBtn = document.getElementById('lbNextBtn');
+
+      let currentIndex = 0;
+
+      function selectPhoto(index) {
+        if (!thumbs.length || !mainImg) return;
+        currentIndex = (index + thumbs.length) % thumbs.length;
+        const activeThumb = thumbs[currentIndex];
+        const src = activeThumb.dataset.src;
+        const alt = activeThumb.dataset.alt;
+        const cap = activeThumb.dataset.caption;
+
+        mainImg.src = src;
+        mainImg.alt = alt;
+        if (captionEl) captionEl.textContent = cap + ' · Haz clic en la foto para ampliar.';
+
+        if (lightboxImg) {
+          lightboxImg.src = src;
+          lightboxImg.alt = alt;
+        }
+        if (lightboxCaption) lightboxCaption.textContent = cap;
+
+        thumbs.forEach((btn, idx) => {
+          const isSelected = idx === currentIndex;
+          btn.classList.toggle('active', isSelected);
+          btn.setAttribute('aria-selected', String(isSelected));
+        });
+      }
+
+      thumbs.forEach((btn, idx) => {
+        btn.addEventListener('click', () => selectPhoto(idx));
+      });
+
+      if (prevBtn) prevBtn.addEventListener('click', () => selectPhoto(currentIndex - 1));
+      if (nextBtn) nextBtn.addEventListener('click', () => selectPhoto(currentIndex + 1));
+      if (lbPrevBtn) lbPrevBtn.addEventListener('click', () => selectPhoto(currentIndex - 1));
+      if (lbNextBtn) lbNextBtn.addEventListener('click', () => selectPhoto(currentIndex + 1));
+
+      function openLightbox() {
+        if (!lightbox) return;
+        selectPhoto(currentIndex);
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.classList.remove('open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      if (zoomOpenBtn) zoomOpenBtn.addEventListener('click', openLightbox);
+      if (lightboxBackdrop) lightboxBackdrop.addEventListener('click', closeLightbox);
+      if (lightboxCloseBtn) lightboxCloseBtn.addEventListener('click', closeLightbox);
+
+      document.addEventListener('keydown', (e) => {
+        if (!lightbox || !lightbox.classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') selectPhoto(currentIndex - 1);
+        if (e.key === 'ArrowRight') selectPhoto(currentIndex + 1);
+      });
+
+      // Selector Mini UPS TTN (Negro $35 promo / €55 BCV Euro | Blanco 20.000 mAh $50 promo / €72 BCV Euro)
+      const upsSwatches = document.querySelectorAll('.ups-swatch');
+      const upsImg = document.getElementById('upsPreviewImg');
+      const upsBadge = document.getElementById('upsBadge');
+      const upsSubtag = document.getElementById('upsSubtag');
+      const upsDesc = document.getElementById('upsDesc');
+      const upsColorName = document.getElementById('upsColorName');
+      const upsPriceVal = document.getElementById('upsPriceVal');
+      const upsBsPriceVal = document.getElementById('upsBsPriceVal');
+      const upsWholesaleLabel = document.getElementById('upsWholesaleLabel');
+      const upsWholesaleVal = document.getElementById('upsWholesaleVal');
+      const upsWaBtn = document.getElementById('upsWhatsappBtn');
+
+      upsSwatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const {
+            color,
+            src,
+            subtag,
+            badge,
+            badgeType,
+            desc,
+            price,
+            bsPrice,
+            wholesale,
+            wholesaleLabel,
+            msg,
+            btn: btnText
+          } = btn.dataset;
+
+          if (upsImg) {
+            upsImg.src = src;
+            upsImg.alt = 'Mini UPS TTN color ' + color;
+          }
+          if (upsBadge) {
+            upsBadge.textContent = badge;
+            upsBadge.className = 'catalog-badge ' + (badgeType || 'accent');
+          }
+          if (upsSubtag) upsSubtag.textContent = subtag;
+          if (upsDesc) upsDesc.textContent = desc;
+          if (upsColorName) upsColorName.textContent = color;
+          if (upsPriceVal) upsPriceVal.textContent = price;
+          if (upsBsPriceVal && bsPrice) upsBsPriceVal.textContent = 'En Bs: ' + bsPrice;
+          if (upsWholesaleLabel && wholesaleLabel) upsWholesaleLabel.textContent = wholesaleLabel;
+          if (upsWholesaleVal && wholesale) upsWholesaleVal.textContent = wholesale;
+
+          if (upsWaBtn) {
+            upsWaBtn.textContent = btnText;
+            upsWaBtn.href = 'https://wa.me/584221236799?text=' + encodeURIComponent(msg);
+          }
+
+          upsSwatches.forEach((s) => s.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      // Selector Audífonos TWS 895B (4 Colores)
+      const twsSwatches = document.querySelectorAll('.tws-swatch');
+      const twsImg = document.getElementById('twsPreviewImg');
+      const twsColorName = document.getElementById('twsColorName');
+      const twsWaBtn = document.getElementById('twsWhatsappBtn');
+
+      twsSwatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const { color, src } = btn.dataset;
+          if (twsImg) {
+            twsImg.src = src;
+            twsImg.alt = 'Audífonos TWS 895B color ' + color;
+          }
+          if (twsColorName) twsColorName.textContent = color;
+          if (twsWaBtn) {
+            twsWaBtn.href =
+              'https://wa.me/584221236799?text=' +
+              encodeURIComponent(
+                'Hola InstaPower, deseo pedir los Audífonos TWS 895B en color ' +
+                  color +
+                  ' (Promo $8 divisas / €12 BCV tasa Euro en Bs).'
+              );
+          }
+
+          twsSwatches.forEach((s) => s.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      // Ficha técnica dinámica con precios promocionales en divisas y precios reales en Bs (tasa Euro BCV)
+      const specsData = {
+        'ups-10400': {
+          title: 'Especificaciones — Mini UPS TTN 10.400 mAh',
+          subtitle: 'Respaldo continuo de 4 a 5 horas para router y módem ONT de fibra óptica.',
+          summary: [
+            { label: 'Batería', value: '10.400 mAh (4x 2600mAh)' },
+            { label: 'Promo Divisas', value: '$35 detal · mayor (consultar)' },
+            { label: 'Precio Real Bs.', value: '€55 BCV (Tasa Euro)' },
+            { label: 'Caja', value: 'Cable AC + DC + Y' }
+          ],
+          rows: [
+            { key: 'Marca y Modelo', val: 'TTN DC1018P', strong: true },
+            { key: 'Color y Capacidad', val: 'Negro · 10.400 mAh (4 celdas de litio 2600mAh internas)', accent: true, strong: true },
+            { key: 'Potencia Máxima Total', val: '18W máx. compartidos entre todas las salidas', strong: true },
+            { key: 'Entrada de Corriente', val: '100–240V AC (50/60 Hz) directa con fuente interna' },
+            { key: 'Salidas DC (Barril)', val: '5V / 9V / 12V DC (hasta completar 18W totales)' },
+            { key: 'Salida USB-A', val: '5V / 2A (carga de dispositivos móviles)' },
+            { key: 'Puertos de Red y PoE', val: '1 puerto LAN + 1 salida PoE seleccionable entre <strong>15V y 24V</strong> (0,6A)' },
+            { key: 'Precio Promocional (Divisas)', val: '$35 al detal · consultar al mayor x caja (20 uds.) — Efectivo USD, COP, Zelle, USDT o Nequi', accent: true, strong: true },
+            { key: 'Precio Real en Bolívares', val: '€55 BCV (Tasa Euro) al detal — Pago Móvil y transferencia bancaria', strong: true },
+            { key: 'Contenido de la Caja', val: 'Mini UPS TTN, manual de usuario, cable de alimentación AC, cable DC sencillo y cable divisor DC en Y' }
+          ],
+          btnText: 'Pedir Mini UPS 10.400 mAh ($35 / €55 BCV)',
+          msg: 'Hola InstaPower, deseo pedir el Mini UPS TTN 10.400 mAh color Negro (Promo $35 divisas / €55 BCV tasa Euro en Bs).'
+        },
+        'ups-20000': {
+          title: 'Especificaciones — Mini UPS TTN 20.000 mAh (Blanco)',
+          subtitle: 'Mayor capacidad de batería en color blanco con salidas multipuerto y PoE 15V/24V.',
+          summary: [
+            { label: 'Batería', value: '20.000 mAh · Blanco' },
+            { label: 'Promo Divisas', value: '$50 detal · consultar al mayor' },
+            { label: 'Precio Real Bs.', value: '€72 BCV (Tasa Euro)' },
+            { label: 'Salidas', value: '5V/9V/12V · PoE · USB' }
+          ],
+          rows: [
+            { key: 'Marca y Modelo', val: 'TTN DC1018P · Color Blanco', strong: true },
+            { key: 'Capacidad de Batería', val: '20.000 mAh en acabado blanco', accent: true, strong: true },
+            { key: 'Potencia Máxima Total', val: '18W máx. compartidos entre todas las salidas', strong: true },
+            { key: 'Salidas y Puertos', val: '5V / 9V / 12V DC, salida USB 5V, 1 LAN y PoE seleccionable 15V / 24V' },
+            { key: 'Precio Promocional (Divisas)', val: '$50 c/u al detal · consultar al mayor — Efectivo USD, COP, Zelle, USDT o Nequi', accent: true, strong: true },
+            { key: 'Precio Real en Bolívares', val: '€72 BCV (Tasa Euro) al detal — Pago Móvil y transferencia bancaria', strong: true },
+            { key: 'Contenido de la Caja', val: 'Mini UPS TTN 20.000 mAh blanco, manual de usuario, cable AC, cable DC sencillo y cable divisor DC en Y' }
+          ],
+          btnText: 'Pedir Mini UPS 20.000 mAh ($50 / €72 BCV)',
+          msg: 'Hola InstaPower, deseo pedir el Mini UPS TTN 20.000 mAh color Blanco (Promo $50 divisas / €72 BCV tasa Euro en Bs).'
+        },
+        'tws-895b': {
+          title: 'Especificaciones — Audífonos Inalámbricos TWS 895B',
+          subtitle: 'Auriculares intraurales Bluetooth 5.4 con pantalla LED digital y estuche en 4 colores.',
+          summary: [
+            { label: 'Batería / Carga', value: '~4 h uso · 1,5 h carga' },
+            { label: 'Promo Divisas', value: '$8 detal · $6 (50+ uds.)' },
+            { label: 'Precio Real Bs.', value: '€12 BCV (Tasa Euro)' },
+            { label: 'Driver / Control', value: '14,2 mm · Táctil' }
+          ],
+          rows: [
+            { key: 'Marca y Modelo', val: 'Generic · Modelo 895 / 895B Earbuds (Ref. G21)', strong: true },
+            { key: 'Colores Disponibles', val: 'Negro / Amarillo, Blanco, Azul y Rojo', accent: true, strong: true },
+            { key: 'Pantalla y Diseño', val: 'Pantalla LED con indicador L/R · Intraurales tipo tapón en ABS · A prueba de agua' },
+            { key: 'Conectividad y Alcance', val: 'Bluetooth 5.4 inalámbrico hasta 15 metros · Interfaz de carga USB-C' },
+            { key: 'Audio y Controles', val: 'Controlador dinámico de 14,2 mm · Aislamiento de ruido · Controles táctiles (llamadas, volumen y multimedia)' },
+            { key: 'Batería y Carga', val: 'Duración media de 4 horas · Tiempo de carga aproximado de 1,5 horas · Carga rápida' },
+            { key: 'Precio Promocional (Divisas)', val: '$8 al detal (1 ud.) · $6 al mayor (50+ uds.) — Efectivo USD, COP, Zelle, USDT o Nequi', accent: true, strong: true },
+            { key: 'Precio Real en Bolívares', val: '€12 BCV (Tasa Euro) al detal — Pago Móvil y transferencia bancaria', strong: true },
+            { key: 'Contenido de la Caja', val: '2 auriculares inalámbricos (L/R), 1 funda de carga, 1 cable USB-C, 3 pares de tapones (S/M/L) y manual de usuario' }
+          ],
+          btnText: 'Pedir TWS 895B ($8 / €12 BCV)',
+          msg: 'Hola InstaPower, deseo pedir los Audífonos TWS 895B (Promo $8 divisas / €12 BCV tasa Euro en Bs).'
+        }
+      };
+
+      const specTabs = Array.from(document.querySelectorAll('.spec-tab'));
+      const specsTitleEl = document.getElementById('specsTitle');
+      const specsSubtitleEl = document.getElementById('specsSubtitle');
+      const specsSummaryGridEl = document.getElementById('specsSummaryGrid');
+      const specsTableBodyEl = document.getElementById('specsTableBody');
+      const specsWhatsappBtnEl = document.getElementById('specsWhatsappBtn');
+
+      function renderSpecs(key, customMsg, customBtnText) {
+        const data = specsData[key] || specsData['ups-10400'];
+        if (specsTitleEl) specsTitleEl.textContent = data.title;
+        if (specsSubtitleEl) specsSubtitleEl.textContent = data.subtitle;
+
+        if (specsSummaryGridEl && Array.isArray(data.summary)) {
+          specsSummaryGridEl.innerHTML = data.summary
+            .map(
+              (item) =>
+                `<div class="spec-summary-card"><span class="spec-summary-label">${item.label}</span><span class="spec-summary-val">${item.value}</span></div>`
+            )
+            .join('');
+          specsSummaryGridEl.classList.remove('spec-anim');
+          void specsSummaryGridEl.offsetWidth;
+          specsSummaryGridEl.classList.add('spec-anim');
+        }
+
+        if (specsTableBodyEl) {
+          specsTableBodyEl.innerHTML = data.rows
+            .map((row, idx) => {
+              const rowClass = idx % 2 === 1 ? 'spec-row alt' : 'spec-row';
+              const valClasses = [
+                'spec-val',
+                row.accent ? 'text-accent' : '',
+                row.strong ? 'strong' : ''
+              ]
+                .filter(Boolean)
+                .join(' ');
+              return `<div class="${rowClass}"><span class="spec-key">${row.key}</span><span class="${valClasses}">${row.val}</span></div>`;
+            })
+            .join('');
+          specsTableBodyEl.classList.remove('spec-anim');
+          void specsTableBodyEl.offsetWidth;
+          specsTableBodyEl.classList.add('spec-anim');
+        }
+
+        if (specsWhatsappBtnEl) {
+          const finalBtnText = customBtnText || data.btnText;
+          const finalMsg = customMsg || data.msg;
+          specsWhatsappBtnEl.textContent = finalBtnText;
+          specsWhatsappBtnEl.href = 'https://wa.me/584221236799?text=' + encodeURIComponent(finalMsg);
+        }
+
+        specTabs.forEach((tab) => {
+          const isActive = tab.dataset.specKey === key;
+          tab.classList.toggle('active', isActive);
+          tab.setAttribute('aria-selected', String(isActive));
+        });
+      }
+
+      specTabs.forEach((tab) => {
+        tab.addEventListener('click', () => renderSpecs(tab.dataset.specKey));
+      });
+
+      upsSwatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const isWhite = btn.dataset.color === 'Blanco';
+          renderSpecs(isWhite ? 'ups-20000' : 'ups-10400', btn.dataset.msg, btn.dataset.btn);
+        });
+      });
+
+      twsSwatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const color = btn.dataset.color;
+          renderSpecs(
+            'tws-895b',
+            'Hola InstaPower, deseo pedir los Audífonos TWS 895B en color ' +
+              color +
+              ' (Promo $8 divisas / €12 BCV tasa Euro en Bs).',
+            'Pedir TWS 895B — ' + color + ' ($8 / €12 BCV)'
+          );
+        });
+      });
+
+      renderSpecs('ups-10400');
+    })();
+  </script>
+
+  <!-- =========================================================
+       MODAL DE ACCESO ADMINISTRATIVO (FIREBASE AUTH)
+  ========================================================== -->
+  <div class="admin-auth-modal" id="adminAuthModal" aria-hidden="true">
+    <div class="admin-auth-backdrop" id="adminAuthBackdrop"></div>
+    <div class="admin-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="adminAuthTitle">
+      <button type="button" class="admin-close-btn" id="closeAdminAuthBtn" aria-label="Cerrar">✕</button>
+      <span class="eyebrow">Área Restringida</span>
+      <h2 class="admin-auth-title" id="adminAuthTitle">Acceso Administradores</h2>
+      <p class="admin-auth-sub">Inicie sesión con su correo autorizado en InstaPower para gestionar clientes, tasas y facturación.</p>
+
+      <form id="adminLoginForm" class="admin-login-form">
+        <label class="admin-field">
+          <span>Correo electrónico</span>
+          <input type="email" id="adminEmailInput" required placeholder="admin@instapower.com" autocomplete="email" />
+        </label>
+        <label class="admin-field">
+          <span>Contraseña</span>
+          <input type="password" id="adminPasswordInput" required placeholder="••••••••" autocomplete="current-password" />
+        </label>
+        <p class="admin-auth-error" id="adminAuthError" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block" id="adminLoginSubmitBtn">Ingresar al Panel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PANEL DE ADMINISTRACIÓN EN LA NUBE (SOLO AUTENTICADOS)
+  ========================================================== -->
+  <section id="adminDashboard" class="section admin-dashboard" hidden>
+    <div class="container">
+      <!-- Barra superior del panel -->
+      <div class="admin-topbar">
+        <div>
+          <span class="eyebrow">Sincronizado con Firebase Cloud</span>
+          <h2 class="section-title">Panel de Facturación y Clientes</h2>
+          <p class="admin-user-tag">Sesión activa: <strong id="adminCurrentUserEmail">—</strong></p>
+        </div>
+        <div class="admin-topbar-actions">
+          <button type="button" id="toggleConfigBtn" class="btn btn-secondary btn-sm">⚙️ Tasas y Precios</button>
+          <button type="button" id="adminLogoutBtn" class="btn btn-secondary btn-sm">🚪 Logout</button>
+          <button type="button" id="clearInvoiceFormBtn" class="btn btn-secondary">Limpiar datos</button>
+        </div>
+      </div>
+
+      <!-- APARTADO CENTRAL DE TASAS (USD BASE) Y PRECIOS EDITABLES -->
+      <div class="card admin-config-panel" id="adminConfigPanel">
+        <div class="admin-config-header">
+          <div>
+            <h3 class="card-title">💱 Tasas de Cambio (Base: 1 USD) y Precios del Catálogo</h3>
+            <p class="card-text">Edite las tasas y precios base; se guardan en la nube y actualizan el recibo y la web.</p>
+          </div>
+          <button type="button" id="saveCloudConfigBtn" class="btn btn-primary btn-sm">💾 Guardar en la Nube</button>
+        </div>
+
+        <div class="admin-config-grid">
+          <div class="admin-config-box">
+            <span class="config-box-title">Tasas respecto a 1 USD</span>
+            <label class="admin-mini-field">
+              <span>Clave Primaria (USD)</span>
+              <input type="number" value="1" disabled />
+            </label>
+            <label class="admin-mini-field">
+              <span>Tasa Bolívares (Bs. / Euro BCV)</span>
+              <input type="number" step="0.01" id="cfgRateBs" value="65.00" />
+            </label>
+            <label class="admin-mini-field">
+              <span>Tasa Pesos Colombianos (COP)</span>
+              <input type="number" step="1" id="cfgRateCop" value="4200" />
+            </label>
+          </div>
+
+          <div class="admin-config-box">
+            <span class="config-box-title">Mini UPS 10.400 mAh (Negro)</span>
+            <label class="admin-mini-field">
+              <span>Promo Divisas (USD)</span>
+              <input type="number" step="0.01" id="cfgUps10Usd" value="35" />
+            </label>
+            <label class="admin-mini-field">
+              <span>Ref. Euro BCV (Bs.)</span>
+              <input type="number" step="0.01" id="cfgUps10Eur" value="55" />
+            </label>
+            <label class="admin-mini-field">
+              <span>Mayorista (texto/monto)</span>
+              <input type="text" id="cfgUps10May" value="consultar" />
+            </label>
+          </div>
+
+          <div class="admin-config-box">
+            <span class="config-box-title">Mini UPS 20.000 mAh (Blanco)</span>
+            <label class="admin-mini-field">
+              <span>Promo Divisas (USD)</span>
+              <input type="number" step="0.01" id="cfgUps20Usd" value="50" />
+            </label>
+            <label class="admin-mini-field">
+              <span>Ref. Euro BCV (Bs.)</span>
+              <input type="number" step="0.01" id="cfgUps20Eur" value="72" />
+            </label>
+            <label class="admin-mini-field">
+              <span>Mayorista (texto/monto)</span>
+              <input type="text" id="cfgUps20May" value="consultar" />
+            </label>
+          </div>
+
+          <div class="admin-config-box">
+            <span class="config-box-title">Audífonos TWS 895B</span>
+            <label class="admin-mini-field">
+              <span>Promo Divisas (USD)</span>
+              <input type="number" step="0.01" id="cfgTwsUsd" value="8" />
+            </label>
+            <label class="admin-mini-field">
+              <span>Ref. Euro BCV (Bs.)</span>
+              <input type="number" step="0.01" id="cfgTwsEur" value="12" />
+            </label>
+            <label class="admin-mini-field">
+              <span>Mayorista 50+ (USD)</span>
+              <input type="number" step="0.01" id="cfgTwsMay" value="6" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERFAZ DE FACTURACIÓN TIPO PLANILLA (IZQUIERDA CAPTURA / DERECHA RECIBO) -->
+      <div class="billing-workspace">
+        <!-- COLUMNA IZQUIERDA: DATOS FACTURACIÓN Y CLIENTES -->
+        <div class="billing-left-col">
+          <div class="sheet-form-card">
+            <div class="sheet-form-header">DATOS FACTURACIÓN</div>
+
+            <!-- Buscador / selector rápido de clientes guardados en Firestore -->
+            <div class="sheet-client-lookup">
+              <label for="savedClientSelect">Cliente registrado en la nube:</label>
+              <select id="savedClientSelect">
+                <option value="">-- Nuevo cliente o seleccionar --</option>
+              </select>
+            </div>
+
+            <div class="sheet-form-grid">
+              <label class="sheet-row-input">
+                <span class="sheet-lbl">Fecha</span>
+                <input type="date" id="invDateInput" />
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl">Nombres</span>
+                <input type="text" id="invClientName" placeholder="Nombre y Apellido / Razón Social" />
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl">Dirección</span>
+                <input type="text" id="invClientAddress" placeholder="Sector / Ciudad" />
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl"># Celular</span>
+                <input type="text" id="invClientPhone" placeholder="04XX-XXXXXXX" />
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl">C.I/RIF</span>
+                <input type="text" id="invClientId" placeholder="V-00000000" />
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl"># de Entrega</span>
+                <input type="text" id="invDeliveryNum" placeholder="0001" />
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl">Moneda</span>
+                <select id="invCurrencySelect">
+                  <option value="USD">USD ($ Divisas)</option>
+                  <option value="BS">BS (Bolívares BCV Euro)</option>
+                  <option value="COP">COP (Pesos)</option>
+                </select>
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl">Producto</span>
+                <select id="invProductSelect">
+                  <option value="">-- Seleccione producto --</option>
+                  <option value="MiniUps1">MiniUps1 (10.400 mAh Negro)</option>
+                  <option value="MiniUps2">MiniUps2 (20.000 mAh Blanco)</option>
+                  <option value="TWS895B">TWS895B (Audífonos TWS)</option>
+                  <option value="Custom">Otro / Personalizado</option>
+                </select>
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl">Cantidad</span>
+                <input type="number" id="invItemQty" min="1" value="1" />
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl">Descripción</span>
+                <input type="text" id="invItemDesc" placeholder="Ej: Mini Ups 10,400mAh barras: 55661" />
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl">Precio/Und</span>
+                <input type="number" step="0.01" id="invItemPrice" value="0.00" />
+              </label>
+              <label class="sheet-row-input">
+                <span class="sheet-lbl">Flete</span>
+                <input type="number" step="0.01" id="invShippingFee" value="0.00" />
+              </label>
+              <div class="sheet-row-input">
+                <label for="vendedorSelect" class="sheet-lbl">VENDEDOR</label>
+                <select id="vendedorSelect" name="vendedor">
+                  <option value="">Selecciona un vendedor...</option>
+                </select>
+              </div>
+
+              <!-- Opcional: gestión rápida dentro del panel admin -->
+              <div class="vendor-manager">
+                <input
+                  type="text"
+                  id="nuevoVendedorInput"
+                  placeholder="Nombre del nuevo vendedor"
+                />
+                <button type="button" id="agregarVendedorBtn" class="btn btn-sm btn-secondary">
+                  Agregar vendedor
+                </button>
+                <ul id="listaVendedoresAdmin"></ul>
+              </div>
+            </div>
+
+            <div class="sheet-left-actions">
+              <button type="button" id="addInvoiceLineBtn" class="btn btn-primary btn-sm">+ Añadir Línea al Recibo</button>
+              <button type="button" id="registerClientBtn" class="btn-excel-green">REGISTRAR CLIENTE</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: VISTA PREVIA DEL RECIBO + BOTONES DE ACCIÓN -->
+        <div class="billing-right-col">
+          <!-- HOJA IMPRIMIBLE DEL RECIBO -->
+          <div class="receipt-sheet" id="printableReceiptArea">
+            <div class="receipt-brand-bar">
+              <div>
+                <strong>INSTAPOWER</strong> · San Cristóbal, Táchira
+              </div>
+              <div>WhatsApp: 0422-1236799 · @Instapowersc</div>
+            </div>
+
+            <table class="receipt-meta-table">
+              <tr>
+                <th class="green-cell">FECHA</th>
+                <td id="recDateCell">—</td>
+                <th class="green-cell">N° de entrega</th>
+                <td id="recDeliveryCell" class="strong">—</td>
+              </tr>
+              <tr>
+                <th class="green-cell">NOMBRE</th>
+                <td colspan="3" id="recNameCell">—</td>
+              </tr>
+              <tr>
+                <th class="green-cell">DIRECCIÓN</th>
+                <td colspan="3" id="recAddressCell">—</td>
+              </tr>
+              <tr>
+                <th class="green-cell">TELÉFONO</th>
+                <td id="recPhoneCell">—</td>
+                <th class="green-cell">VENDEDOR</th>
+                <td id="recSellerCell">InstaPower</td>
+              </tr>
+              <tr>
+                <th class="green-cell">C.I</th>
+                <td colspan="3" id="recIdCell">—</td>
+              </tr>
+            </table>
+
+            <table class="receipt-items-table">
+              <thead>
+                <tr>
+                  <th class="green-cell">PRODUCTO</th>
+                  <th class="green-cell">CANTIDAD</th>
+                  <th class="green-cell">DESCRIPCIÓN</th>
+                  <th class="green-cell">P. UNIDAD</th>
+                  <th class="green-cell">P. TOTAL</th>
+                </tr>
+              </thead>
+              <tbody id="receiptItemsBody">
+                <!-- Se rellena dinámicamente con mínimo 6 filas como la plantilla -->
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="3" class="green-cell">VALOR IMPORTE EN LETRAS</th>
+                  <th class="green-cell">SUBTOTAL</th>
+                  <td id="recSubtotalCell" class="num-cell">USD 0,00</td>
+                </tr>
+                <tr>
+                  <td colspan="3" rowspan="2" id="recAmountWordsCell" class="words-cell">CERO DOLARES AMERICANOS</td>
+                  <th class="green-cell">ENVÍO</th>
+                  <td id="recShippingCell" class="num-cell">USD 0,00</td>
+                </tr>
+                <tr>
+                  <th class="green-cell">TOTAL</th>
+                  <td id="recTotalCell" class="num-cell strong">USD 0,00</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- BOTONES DERECHOS DE LA PLANTILLA + LIMPIAR LÍNEAS -->
+          <div class="receipt-side-buttons">
+            <button type="button" id="clearReceiptLinesBtn" class="btn btn-secondary btn-sm">Limpiar líneas</button>
+            <button type="button" id="deleteLastInvoiceBtn" class="btn-excel-red">BORRAR ÚLTIMA FACTURA</button>
+            <button type="button" id="savePdfInvoiceBtn" class="btn-excel-green">GUARDAR PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORIAL BREVE DE FACTURAS RECIENTES EN LA NUBE -->
+      <div class="card admin-history-card">
+        <h3 class="card-title mb-4">📄 Últimas Facturas Guardadas en Firebase</h3>
+        <div class="admin-history-list" id="recentInvoicesList">
+          <p class="card-text">Inicie sesión para visualizar el historial sincronizado.</p>
+        </div>
+      </div>
+    </div>
+    <!-- GRAFICAS ANALITICAS COLAPSABLES -->
+    <div class="card admin-analytics-card" id="adminAnalyticsSection">
+  <div class="analytics-header">
+    <div>
+      <h3 class="card-title">📊 Analítica y Gráficas de Ventas</h3>
+      <p class="card-text">Ventas del día por vendedor (base 1 USD) y totales por moneda (redondeo hacia arriba).</p>
+    </div>
+    <button
+      type="button"
+      id="toggleAnalyticsBtn"
+      class="btn btn-secondary btn-sm"
+      aria-expanded="false"
+      aria-controls="analyticsCollapsibleBody"
+    >
+      Mostrar gráficas
+    </button>
+  </div>
+
+  <div id="analyticsCollapsibleBody" class="analytics-body" hidden>
+    <div class="analytics-toolbar">
+      <label class="admin-mini-field">
+        Rango para totales por moneda
+        <select id="analyticsRangeMode" class="analytics-select">
+          <option value="all">Todo el historial</option>
+          <option value="lastN">Últimas N facturas</option>
+          <option value="dateRange">Por rango de fecha</option>
+        </select>
+      </label>
+
+      <label id="analyticsLastNWrap" class="admin-mini-field" hidden>
+        Últimas N
+        <input type="number" id="analyticsLastNInput" min="1" max="500" value="20" />
+      </label>
+
+      <label id="analyticsFromWrap" class="admin-mini-field" hidden>
+        Desde
+        <input type="date" id="analyticsFromDate" />
+      </label>
+
+      <label id="analyticsToWrap" class="admin-mini-field" hidden>
+        Hasta
+        <input type="date" id="analyticsToDate" />
+      </label>
+
+      <button type="button" id="refreshAnalyticsBtn" class="btn btn-primary btn-sm">
+        Actualizar
+      </button>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="analytics-panel">
+        <div class="analytics-panel-top">
+          <h4 class="config-box-title">Ventas del día por persona (USD)</h4>
+          <span id="todaySalesSummaryTag" class="analytics-pill">0 ventas · 0 entregas</span>
+        </div>
+        <div id="dailySellerChart" class="bar-chart-list"></div>
+      </div>
+
+      <div class="analytics-panel">
+        <div class="analytics-panel-top">
+          <h4 class="config-box-title">Ventas totales por moneda (Math.ceil)</h4>
+          <span id="currencyTotalsCountTag" class="analytics-pill">0 facturas</span>
+        </div>
+        <div id="currencyTotalsChart" class="bar-chart-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+  </section>
+
+  <!-- Módulo JavaScript de Firebase Auth, Firestore y Facturación -->
+  <script type="module" src="./admin-facturacion.js"></script>
 </body>
 </html>
