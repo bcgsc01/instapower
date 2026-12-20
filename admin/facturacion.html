@@ -6,6 +6,7 @@
     <title>Facturación · InstaPower Admin</title>
     <link rel="stylesheet" href="../styles.css" />
     <link rel="stylesheet" href="./admin-mpa.css" />
+    <link rel="icon" href="../assets/instapower-logo.png" />
   </head>
   <body class="admin-locked">
     <header class="admin-topbar">
@@ -82,9 +83,158 @@
       </form>
     </section>
 
-   <main id="adminProtectedShell" class="admin-shell" data-admin-page="Facturacion" hidden>
-      <!-- Aquí va el contenido específico de cada vista (facturación, clientes, etc.) -->
-    </main>
+   <main id="adminProtectedShell" class="admin-shell ip-invoice-shell" data-admin-page="facturacion" hidden>
+  <div class="ip-invoice-layout">
+    <aside class="ip-panel" aria-label="Datos de facturación">
+      <div class="ip-panel-header">DATOS FACTURACIÓN</div>
+
+      <div class="ip-cloud-box">
+        <label for="cloudClientSelect">Cliente registrado en la nube:</label>
+        <select id="cloudClientSelect" class="ip-control">
+          <option value="">-- Nuevo cliente o seleccionar --</option>
+        </select>
+      </div>
+
+      <div class="ip-form-grid">
+        <label class="ip-lbl" for="invFecha">Fecha</label>
+        <input id="invFecha" type="date" class="ip-control" />
+
+        <label class="ip-lbl" for="invNombre">Nombres</label>
+        <input id="invNombre" type="text" class="ip-control" placeholder="Nombre y Apellido / Razón Social" />
+
+        <label class="ip-lbl" for="invDireccion">Dirección</label>
+        <input id="invDireccion" type="text" class="ip-control" placeholder="Sector / Ciudad" />
+
+        <label class="ip-lbl" for="invTelefono"># Celular</label>
+        <input id="invTelefono" type="tel" class="ip-control" placeholder="04XX-XXXXXXX" />
+
+        <label class="ip-lbl" for="invCedula">C.I/RIF</label>
+        <input id="invCedula" type="text" class="ip-control" placeholder="V-00000000" />
+
+        <label class="ip-lbl" for="invNroEntrega"># de Entrega</label>
+        <input id="invNroEntrega" type="text" class="ip-control" value="0004" />
+
+        <label class="ip-lbl" for="invMoneda">Moneda</label>
+        <select id="invMoneda" class="ip-control">
+          <option value="USD">USD ($ Divisas)</option>
+          <option value="VES">VES (Bs.)</option>
+        </select>
+
+        <label class="ip-lbl" for="invProducto">Producto</label>
+        <select id="invProducto" class="ip-control">
+          <option value="">-- Seleccione producto --</option>
+          <option value="Mini UPS TTN">Mini UPS TTN</option>
+          <option value="Audífonos TWS 895B">Audífonos TWS 895B</option>
+        </select>
+
+        <label class="ip-lbl" for="invCantidad">Cantidad</label>
+        <input id="invCantidad" type="number" min="1" step="1" value="1" class="ip-control" />
+
+        <label class="ip-lbl" for="invDescripcion">Descripción</label>
+        <input id="invDescripcion" type="text" class="ip-control" placeholder="Ej: Mini UPS 10,400mAh..." />
+
+        <label class="ip-lbl" for="invPrecioUnd">Precio/Und</label>
+        <input id="invPrecioUnd" type="number" min="0" step="0.01" value="0.00" class="ip-control" />
+
+        <label class="ip-lbl" for="invFlete">Flete</label>
+        <input id="invFlete" type="number" min="0" step="0.01" value="0.00" class="ip-control" />
+
+        <label class="ip-lbl" for="invVendedor">VENDEDOR</label>
+        <select id="invVendedor" class="ip-control">
+          <option value="InstaPower">InstaPower</option>
+        </select>
+      </div>
+
+      <div class="ip-seller-add">
+        <input id="newSellerInput" type="text" class="ip-control" placeholder="Nombre del nuevo vendedor" />
+        <button id="addSellerBtn" type="button" class="ip-btn-dark">Agregar vendedor</button>
+      </div>
+
+      <ul id="sellerChipsList" class="ip-seller-chips" aria-label="Vendedores registrados"></ul>
+
+      <div class="ip-panel-actions">
+        <button id="addLineBtn" type="button" class="ip-btn-neon">+ Añadir Línea al Recibo</button>
+        <button id="saveClientBtn" type="button" class="ip-btn-olive">REGISTRAR CLIENTE</button>
+      </div>
+    </aside>
+
+    <section class="ip-sheet-column" aria-label="Vista previa de recibo">
+      <article id="invoiceSheet" class="ip-sheet">
+        <header class="ip-sheet-head">
+          <div><strong>INSTAPOWER</strong> · San Cristóbal, Táchira</div>
+          <div>WhatsApp: 0422-1236799 · @Instapowersc</div>
+        </header>
+
+        <table class="ip-meta-table">
+          <tbody>
+            <tr>
+              <th>FECHA</th>
+              <td id="sheetFecha">20/12/2026</td>
+              <th>Nº de entrega</th>
+              <td id="sheetNro">0004</td>
+            </tr>
+            <tr>
+              <th>NOMBRE</th>
+              <td id="sheetNombre" colspan="3">—</td>
+            </tr>
+            <tr>
+              <th>DIRECCIÓN</th>
+              <td id="sheetDireccion" colspan="3">—</td>
+            </tr>
+            <tr>
+              <th>TELÉFONO</th>
+              <td id="sheetTelefono">—</td>
+              <th>VENDEDOR</th>
+              <td id="sheetVendedor">InstaPower</td>
+            </tr>
+            <tr>
+              <th>C.I</th>
+              <td id="sheetCedula" colspan="3">—</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <table class="ip-items-table">
+          <thead>
+            <tr>
+              <th>PRODUCTO</th>
+              <th>CANTIDAD</th>
+              <th>DESCRIPCIÓN</th>
+              <th>P. UNIDAD</th>
+              <th>P. TOTAL</th>
+            </tr>
+          </thead>
+          <tbody id="sheetItemsBody">
+            <tr><td></td><td></td><td></td><td></td><td>USD 0,00</td></tr>
+            <tr><td></td><td></td><td></td><td></td><td>USD 0,00</td></tr>
+            <tr><td></td><td></td><td></td><td></td><td>USD 0,00</td></tr>
+            <tr><td></td><td></td><td></td><td></td><td>USD 0,00</td></tr>
+            <tr><td></td><td></td><td></td><td></td><td>USD 0,00</td></tr>
+            <tr><td></td><td></td><td></td><td></td><td>USD 0,00</td></tr>
+          </tbody>
+        </table>
+
+        <div class="ip-totals-grid">
+          <div class="ip-words-box">
+            <div class="ip-words-head">VALOR IMPORTE EN LETRAS</div>
+            <div id="sheetWords" class="ip-words-body">CERO DOLARES AMERICANOS</div>
+          </div>
+          <div class="ip-totals-table">
+            <div><span>SUBTOTAL</span><strong id="sheetSubtotal">USD 0,00</strong></div>
+            <div><span>ENVÍO</span><strong id="sheetShipping">USD 0,00</strong></div>
+            <div class="is-grand"><span>TOTAL</span><strong id="sheetTotal">USD 0,00</strong></div>
+          </div>
+        </div>
+      </article>
+
+      <div class="ip-sheet-actions">
+        <button id="clearLinesBtn" type="button" class="ip-btn-ghost">Limpiar líneas</button>
+        <button id="deleteLastInvoiceBtn" type="button" class="ip-btn-danger">BORRAR ÚLTIMA FACTURA</button>
+        <button id="savePdfBtn" type="button" class="ip-btn-success">GUARDAR PDF</button>
+      </div>
+    </section>
+  </div>
+</main>
 
     <script type="module" src="./admin-mpa.js"></script>
   </body>
