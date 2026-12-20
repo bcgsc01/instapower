@@ -13,10 +13,26 @@ import {
   doc,
   getDoc,
   getDocs,
+  setDoc,
+  onSnapshot,
+  addDoc,
+  serverTimestamp,
   limit,
   orderBy,
   query
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+let unsubscribeConfig = null;
+
+function subscribeConfiguracion(onUpdate) {
+  if (unsubscribeConfig) unsubscribeConfig();
+  const ref = doc(db, "configuracion", "general");
+  unsubscribeConfig = onSnapshot(ref, (snap) => {
+    const data = snap.exists() ? snap.data() : null;
+    invoiceState.config = data;
+    onUpdate?.(data);
+  });
+}
 
 const firebaseConfig = {
   apiKey: "AIzaSyDan4N4jjptFaf9J5Srt0GqBsEO5BDpZo4",
@@ -130,6 +146,7 @@ async function loadFacturas(maxDocs = 250) {
 }
 
 async function loadPageData(page) {
+  subscribeConfiguracion((config) => { renderConfigForm(config); renderInvoiceTotals(); })
   switch (page) {
     case "facturacion": {
       const [config, clientes, vendedores] = await Promise.all([
@@ -152,10 +169,25 @@ async function loadPageData(page) {
       window.renderSellersList?.(vendedores);
       break;
     }
-    case "precios": {
-      const config = await loadConfiguracion();
-      window.renderConfigForm?.(config);
-      break;
+        // 1. Función helper fuera del switch para poder reutilizarla
+      async function isAuthorizedAdmin(user) {
+        if (!user) return false;
+        const snap = await getDoc(doc(db, "admins", user.uid));
+        return snap.exists() && snap.data()?.role === "owner";
+      }
+
+      // ... dentro de tu switch (debe estar dentro de una función async por los await)
+      case "precios": {
+        const autorizado = await isAuthorizedAdmin(currentUser);
+        if (!autorizado) {
+          console.warn("Acceso denegado a precios");
+          break;
+        }
+
+        const config = await loadConfiguracion();
+        window.renderConfigForm?.(config);
+        break;
+
     }
     case "analitica": {
       const [config, facturas] = await Promise.all([
@@ -192,4 +224,380 @@ onAuthStateChanged(auth, async (user) => {
   } catch (err) {
     console.error(`Error cargando datos para "${page}":`, err);
   }
+  const invoiceState = {
+  clientes: [],
+  vendedores: [],
+  productos: [
+    {
+      id: "mini-ups-ttn-1",
+      nombre: "Mini UPS TTN",
+      descripcion: "Mini UPS 10,400mAh respaldo continuo",
+      precioUsd: 35
+    },
+    {
+      id: "mini-ups-ttn-2",
+      nombre: "Mini UPS TTN",
+      descripcion: "Mini UPS 20.000mAh respaldo continuo",
+      precioUsd: 45
+    },
+    {
+      id: "tws-895b",
+      nombre: "Audífonos TWS 895B",
+      descripcion: "Audífonos inalámbricos TWS 895B",
+      precioUsd: 6
+    }
+  ],
+  lines: []
+};
+function formatMoney(val, currency = "USD") {
+  const num = Number(val) || 0;
+  const formatted = num.toLocaleString("es-VE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  return currency === "VES" ? `Bs ${formatted}` : `USD ${formatted}`;
+}
+
+function renderInvoiceTotals() {
+  const currency = document.getElementById("invMoneda")?.value || "USD";
+  const shipping = parseFloat(document.getElementById("invFlete")?.value) || 0;
+  const subtotal = invoiceState.lines.reduce((sum, l) => sum + l.cantidad * l.precio, 0);
+  const total = subtotal + shipping;
+
+  const tbody = document.getElementById("sheetItemsBody");
+  if (tbody) {
+    tbody.innerHTML = "";
+    const minRows = 6;
+    const rowsToRender = Math.max(minRows, invoiceState.lines.length);
+    for (let i = 0; i < rowsToRender; i++) {
+      const line = invoiceState.lines[i];
+      const tr = document.createElement("tr");
+      if (line) {
+        tr.innerHTML = `
+          <td>${line.producto}</td>
+          <td>${line.cantidad}</td>
+          <td>${line.descripcion || "—"}</td>
+          <td>${formatMoney(line.precio, currency)}</td>
+          <td>${formatMoney(line.cantidad * line.precio, currency)}</td>
+        `;
+      } else {
+        tr.innerHTML = `<td></td><td></td><td></td><td></td><td>${formatMoney(0, currency)}</td>`;
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  const subEl = document.getElementById("sheetSubtotal");
+  const envEl = document.getElementById("sheetEnvio");
+  const totEl = document.getElementById("sheetTotal");
+  const wordsEl = document.getElementById("sheetTotalWords");
+
+  if (subEl) subEl.textContent = formatMoney(subtotal, currency);
+  if (envEl) envEl.textContent = formatMoney(shipping, currency);
+  if (totEl) totEl.textContent = formatMoney(total, currency);
+  if (wordsEl) wordsEl.textContent = formatAmountInWords(total, currency);
+}
+
+function bindInvoiceActions() {
+  // Autocompletar descripción y precio al elegir producto
+  document.getElementById("invProducto")?.addEventListener("change", (e) => {
+    const opt = e.target.selectedOptions?.[0];
+    if (!opt) return;
+    const descInput = document.getElementById("invDescripcion");
+    const priceInput = document.getElementById("invPrecio");
+    if (descInput && opt.dataset.descripcion) descInput.value = opt.dataset.descripcion;
+    if (priceInput && opt.dataset.precioUsd != null) priceInput.value = opt.dataset.precioUsd;
+  });
+
+  // + Añadir Línea al Recibo
+  document.getElementById("addLineBtn")?.addEventListener("click", () => {
+    const producto = document.getElementById("invProducto")?.value?.trim() || "";
+    const cantidad = parseFloat(document.getElementById("invCantidad")?.value) || 1;
+    const descripcion = document.getElementById("invDescripcion")?.value?.trim() || "";
+    const precio = parseFloat(document.getElementById("invPrecio")?.value) || 0;
+    if (!producto) return alert("Selecciona un producto primero.");
+
+    invoiceState.lines.push({ producto, cantidad, descripcion, precio });
+    renderInvoiceTotals();
+  });
+
+  // Recalcular al cambiar flete o moneda
+  document.getElementById("invFlete")?.addEventListener("input", renderInvoiceTotals);
+  document.getElementById("invMoneda")?.addEventListener("change", renderInvoiceTotals);
+
+  // Limpiar líneas
+  document.getElementById("clearLinesBtn")?.addEventListener("click", () => {
+    invoiceState.lines = [];
+    renderInvoiceTotals();
+  });
+
+  // REGISTRAR CLIENTE en Firestore
+  document.getElementById("registerClientBtn")?.addEventListener("click", async () => {
+    const nombre = document.getElementById("invNombre")?.value?.trim() || "";
+    const direccion = document.getElementById("invDireccion")?.value?.trim() || "";
+    const telefono = document.getElementById("invTelefono")?.value?.trim() || "";
+    const cedula = document.getElementById("invCedula")?.value?.trim() || "";
+    if (!nombre) return alert("Escribe el nombre o razón social del cliente.");
+
+    try {
+      await addDoc(collection(db, "clientes"), {
+        nombre,
+        direccion,
+        telefono,
+        cedula,
+        createdAt: serverTimestamp()
+      });
+      const clientes = await loadClientes();
+      renderClientSelector(clientes);
+      alert("Cliente registrado en la nube.");
+    } catch (err) {
+      console.error("Error registrando cliente:", err);
+      alert("No se pudo registrar el cliente. Revisa permisos en Firestore.");
+    }
+  });
+
+  // GUARDAR PDF (guarda en Firestore + lanza impresión/PDF)
+  document.getElementById("savePdfBtn")?.addEventListener("click", async () => {
+    const currency = document.getElementById("invMoneda")?.value || "USD";
+    const shipping = parseFloat(document.getElementById("invFlete")?.value) || 0;
+    const subtotal = invoiceState.lines.reduce((sum, l) => sum + l.cantidad * l.precio, 0);
+    const total = subtotal + shipping;
+
+    const payload = {
+      numero: document.getElementById("invNumero")?.value?.trim() || "",
+      fecha: document.getElementById("invFecha")?.value || "",
+      clienteNombre: document.getElementById("invNombre")?.value?.trim() || "",
+      clienteDireccion: document.getElementById("invDireccion")?.value?.trim() || "",
+      clienteTelefono: document.getElementById("invTelefono")?.value?.trim() || "",
+      clienteCedula: document.getElementById("invCedula")?.value?.trim() || "",
+      vendedor: document.getElementById("invVendedor")?.value || "InstaPower",
+      moneda: currency,
+      flete: shipping,
+      subtotal,
+      total,
+      totalEnLetras: formatAmountInWords(total, currency),
+      lineas: invoiceState.lines,
+      createdAt: serverTimestamp()
+    };
+
+    try {
+      await addDoc(collection(db, "facturas"), payload);
+    } catch (err) {
+      console.error("Error guardando factura:", err);
+    }
+    window.print();
+  });
+
+  renderInvoiceTotals();
+}
+
+function fillClientFields(client) {
+  const nameInput = document.getElementById("invNombre");
+  const addressInput = document.getElementById("invDireccion");
+  const phoneInput = document.getElementById("invTelefono");
+  const idInput = document.getElementById("invCedula");
+
+  const name = client?.nombre || client?.razonSocial || "";
+  const address = client?.direccion || client?.address || "";
+  const phone = client?.telefono || client?.celular || client?.phone || "";
+  const idDoc = client?.cedula || client?.ci || client?.rif || client?.dni || "";
+
+  if (nameInput) nameInput.value = name;
+  if (addressInput) addressInput.value = address;
+  if (phoneInput) phoneInput.value = phone;
+  if (idInput) idInput.value = idDoc;
+
+  const sheetName = document.getElementById("sheetNombre");
+  const sheetAddress = document.getElementById("sheetDireccion");
+  const sheetPhone = document.getElementById("sheetTelefono");
+  const sheetId = document.getElementById("sheetCedula");
+
+  if (sheetName) sheetName.textContent = name || "—";
+  if (sheetAddress) sheetAddress.textContent = address || "—";
+  if (sheetPhone) sheetPhone.textContent = phone || "—";
+  if (sheetId) sheetId.textContent = idDoc || "—";
+}
+
+function bindClientSelector() {
+  const select = document.getElementById("cloudClientSelect");
+  if (!select || select.dataset.bound === "true") return;
+  select.dataset.bound = "true";
+
+  select.addEventListener("change", () => {
+    const selectedId = select.value;
+    if (!selectedId) {
+      fillClientFields(null);
+      return;
+    }
+    const client = invoiceState.clientes.find((c) => c.id === selectedId) || null;
+    fillClientFields(client);
+  });
+}
+function numberToWordsEs(num) {
+  const n = Math.floor(Math.abs(Number(num) || 0));
+  if (n === 0) return "CERO";
+
+  const units = ["", "UNO", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE"];
+  const teens = ["DIEZ", "ONCE", "DOCE", "TRECE", "CATORCE", "QUINCE", "DIECISEIS", "DIECISIETE", "DIECIOCHO", "DIECINUEVE"];
+  const tens = ["", "", "VEINTE", "TREINTA", "CUARENTA", "CINCUENTA", "SESENTA", "SETENTA", "OCHENTA", "NOVENTA"];
+  const hundreds = ["", "CIENTO", "DOCIENTOS", "TRESCIENTOS", "CUATROCIENTOS", "QUINIENTOS", "SEISCIENTOS", "SETECIENTOS", "OCHOCIENTOS", "NOVECIENTOS"];
+
+  const section = (val) => {
+    if (val === 0) return "";
+    if (val === 100) return "CIEN";
+    const h = Math.floor(val / 100);
+    const t = val % 100;
+    let out = h ? `${hundreds[h]} ` : "";
+    if (t < 10) out += units[t];
+    else if (t < 20) out += teens[t - 10];
+    else if (t < 30 && t > 20) out += `VEINTI${units[t - 20]}`;
+    else {
+      out += tens[Math.floor(t / 10)];
+      if (t % 10) out += ` Y ${units[t % 10]}`;
+    }
+    return out.trim();
+  };
+
+  const millions = Math.floor(n / 1_000_000);
+  const thousands = Math.floor((n % 1_000_000) / 1000);
+  const rest = n % 1000;
+
+  const parts = [];
+  if (millions) parts.push(millions === 1 ? "UN MILLON" : `${section(millions)} MILLONES`);
+  if (thousands) parts.push(thousands === 1 ? "MIL" : `${section(thousands)} MIL`);
+  if (rest) parts.push(section(rest));
+  return parts.join(" ").trim();
+}
+
+function formatAmountInWords(amount, currency = "USD") {
+  const integer = Math.floor(Math.abs(amount));
+  const cents = Math.round((Math.abs(amount) - integer) * 100);
+  const label = currency === "Bs" ? "BOLIVARES" : "DOLARES AMERICANOS";
+  const centsText = cents > 0 ? ` CON ${String(cents).padStart(2, "0")}/100` : "";
+  return `${numberToWordsEs(integer)} ${label}${centsText}`;
+}
+const CURRENCY_META = {
+  USD: {
+    prefix: "USD",
+    locale: "es-VE",
+    wordsLabel: "DOLARES AMERICANOS",
+    rateKey: null
+  },
+  VES: {
+    prefix: "Bs",
+    locale: "es-VE",
+    wordsLabel: "BOLIVARES",
+    rateKey: "tasaBcv"
+  },
+  COP: {
+    prefix: "COP",
+    locale: "es-CO",
+    wordsLabel: "PESOS COLOMBIANOS",
+    rateKey: "tasaCop"
+  },
+  NEQUI: {
+    prefix: "Nequi",
+    locale: "es-CO",
+    wordsLabel: "PESOS NEQUI",
+    rateKey: "tasaNequi"
+  },
+  DEPOSITO: {
+    prefix: "Dep.",
+    locale: "es-VE",
+    wordsLabel: "DEPOSITO BANCARIO",
+    rateKey: "tasaDeposito"
+  },
+  USDT: {
+    prefix: "USDT",
+    locale: "en-US",
+    wordsLabel: "DOLARES USDT",
+    rateKey: "tasaUsdt"
+  }
+};
+
+function formatMoney(val, currency = "USD") {
+  const meta = CURRENCY_META[currency] || CURRENCY_META.USD;
+  const num = Number(val) || 0;
+  const formatted = num.toLocaleString(meta.locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  return `${meta.prefix} ${formatted}`;
+}
+
+function formatAmountInWords(amount, currency = "USD") {
+  const meta = CURRENCY_META[currency] || CURRENCY_META.USD;
+  const integer = Math.floor(Math.abs(Number(amount) || 0));
+  const cents = Math.round((Math.abs(Number(amount) || 0) - integer) * 100);
+  const centsText = cents > 0 ? ` CON ${String(cents).padStart(2, "0")}/100` : "";
+  return `${numberToWordsEs(integer)} ${meta.wordsLabel}${centsText}`;
+}
+
+function renderClientSelector(clientes = []) {
+  invoiceState.clientes = clientes;
+  const select = document.getElementById("cloudClientSelect");
+  if (!select) return;
+
+  select.innerHTML = `<option value="">-- Nuevo cliente o seleccionar (${clientes.length}) --</option>`;
+  for (const c of clientes) {
+    const opt = document.createElement("option");
+    opt.value = c.id;
+    opt.textContent = c.nombre || c.razonSocial || c.id;
+    select.appendChild(opt);
+  }
+  bindClientSelector();
+}
+
+function renderSellerSelector(vendedores = []) {
+  const normalized = vendedores.map((v) =>
+    typeof v === "string" ? { id: v, nombre: v } : { id: v.id, nombre: v.nombre || v.name || v.id }
+  );
+
+  const select = document.getElementById("invVendedor");
+  const chipsList = document.getElementById("sellerChipsList");
+
+  if (select) {
+    const current = select.value;
+    select.innerHTML = `<option value="InstaPower">InstaPower</option>`;
+    for (const v of normalized) {
+      const opt = document.createElement("option");
+      opt.value = v.nombre;
+      opt.textContent = v.nombre;
+      select.appendChild(opt);
+    }
+    if (current) select.value = current;
+  }
+
+  if (chipsList) {
+    chipsList.innerHTML = "";
+    for (const v of normalized) {
+      const li = document.createElement("li");
+      li.className = "ip-seller-chip";
+      li.innerHTML = `<span>${v.nombre}</span><button type="button" data-seller-id="${v.id}" aria-label="Quitar ${v.nombre}">×</button>`;
+      chipsList.appendChild(li);
+    }
+  }
+}
+
+function renderConfigForm(config) {
+  if (!config) return;
+  const rateInput = document.getElementById("invoiceRate");
+  if (rateInput && config.tasaBcv != null) rateInput.value = config.tasaBcv;
+
+  if (Array.isArray(config.productos) && config.productos.length) {
+    invoiceState.productos = config.productos;
+    const prodSelect = document.getElementById("invProducto");
+    if (prodSelect) {
+      prodSelect.innerHTML = `<option value="">-- Seleccione producto --</option>`;
+      for (const p of config.productos) {
+        const opt = document.createElement("option");
+        opt.value = p.nombre || p.id;
+        opt.textContent = p.nombre || p.id;
+        opt.dataset.descripcion = p.descripcion || "";
+        opt.dataset.precioUsd = p.precioUsd ?? p.precio ?? 0;
+        prodSelect.appendChild(opt);
+      }
+    }
+  }
+}
 });
