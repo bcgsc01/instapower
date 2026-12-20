@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap");
 html, body {
   background-color: var(--bg-main, #060b11);
   color: var(--text-primary, #f8fafc);
@@ -52,7 +53,6 @@ body.admin-authorized #adminLoginGate {
   color: var(--accent, #00e676);
   border-color: var(--accent, #00e676);
 }
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap");
 
 :root {
   --ip-bg: #0d0d0d;
@@ -143,10 +143,19 @@ body.admin-authorized #adminLoginGate {
 }
 
 .admin-login-logo {
-  height: 54px;
+  height: 200px; /* antes 54px; prueba entre 76px y 96px */
   width: auto;
-  margin: 0 auto 0.9rem;
+  max-width: 100%;
+  margin: 0 auto 1.1rem;
   display: block;
+  object-fit: contain;
+}
+
+.admin-brand-logo {
+  height: 64px; /* opcional: un poco más presente en la cabecera */
+  width: auto;
+  display: block;
+  object-fit: contain;
 }
 
 .admin-login-card h1 {
