@@ -1049,6 +1049,7 @@
         <div class="admin-topbar-actions">
           <button type="button" id="toggleConfigBtn" class="btn btn-secondary btn-sm">⚙️ Tasas y Precios</button>
           <button type="button" id="adminLogoutBtn" class="btn btn-secondary btn-sm">🚪 Logout</button>
+          <button type="button" id="clearInvoiceFormBtn" class="btn btn-secondary">Limpiar datos</button>
         </div>
       </div>
 
@@ -1318,6 +1319,74 @@
         </div>
       </div>
     </div>
+    <!-- GRAFICAS ANALITICAS COLAPSABLES -->
+    <div class="card admin-analytics-card" id="adminAnalyticsSection">
+  <div class="analytics-header">
+    <div>
+      <h3 class="card-title">📊 Analítica y Gráficas de Ventas</h3>
+      <p class="card-text">Ventas del día por vendedor (base 1 USD) y totales por moneda (redondeo hacia arriba).</p>
+    </div>
+    <button
+      type="button"
+      id="toggleAnalyticsBtn"
+      class="btn btn-secondary btn-sm"
+      aria-expanded="false"
+      aria-controls="analyticsCollapsibleBody"
+    >
+      Mostrar gráficas
+    </button>
+  </div>
+
+  <div id="analyticsCollapsibleBody" class="analytics-body" hidden>
+    <div class="analytics-toolbar">
+      <label class="admin-mini-field">
+        Rango para totales por moneda
+        <select id="analyticsRangeMode" class="analytics-select">
+          <option value="all">Todo el historial</option>
+          <option value="lastN">Últimas N facturas</option>
+          <option value="dateRange">Por rango de fecha</option>
+        </select>
+      </label>
+
+      <label id="analyticsLastNWrap" class="admin-mini-field" hidden>
+        Últimas N
+        <input type="number" id="analyticsLastNInput" min="1" max="500" value="20" />
+      </label>
+
+      <label id="analyticsFromWrap" class="admin-mini-field" hidden>
+        Desde
+        <input type="date" id="analyticsFromDate" />
+      </label>
+
+      <label id="analyticsToWrap" class="admin-mini-field" hidden>
+        Hasta
+        <input type="date" id="analyticsToDate" />
+      </label>
+
+      <button type="button" id="refreshAnalyticsBtn" class="btn btn-primary btn-sm">
+        Actualizar
+      </button>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="analytics-panel">
+        <div class="analytics-panel-top">
+          <h4 class="config-box-title">Ventas del día por persona (USD)</h4>
+          <span id="todaySalesSummaryTag" class="analytics-pill">0 ventas · 0 entregas</span>
+        </div>
+        <div id="dailySellerChart" class="bar-chart-list"></div>
+      </div>
+
+      <div class="analytics-panel">
+        <div class="analytics-panel-top">
+          <h4 class="config-box-title">Ventas totales por moneda (Math.ceil)</h4>
+          <span id="currencyTotalsCountTag" class="analytics-pill">0 facturas</span>
+        </div>
+        <div id="currencyTotalsChart" class="bar-chart-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
   </section>
 
   <!-- Módulo JavaScript de Firebase Auth, Firestore y Facturación -->

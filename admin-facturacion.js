@@ -597,6 +597,7 @@ async function saveInvoiceAndExportPdf() {
 
     renderReceiptPreview();
     await loadRecentInvoices();
+    await loadAnalyticsInvoicesFromCloud();
 
     const originalTitle = document.title;
     document.title = `Recibo_InstaPower_${deliveryNumber}_${clientName.replace(/\s+/g, "_")}`;
@@ -644,11 +645,18 @@ async function deleteLastInvoiceFromCloud() {
     }
     renderReceiptPreview();
     await loadRecentInvoices();
+    await loadAnalyticsInvoicesFromCloud();
     alert("Última factura eliminada y correlativo restaurado.");
   } catch (err) {
     console.error("Error borrando última factura:", err);
     alert("No se pudo eliminar la última factura.");
   }
+  async function refreshAnalyticsIfOpen() {
+  const isOpen = analyticsCollapsibleBody && !analyticsCollapsibleBody.hidden;
+  if (isOpen || cachedInvoicesForAnalytics.length > 0) {
+    await loadAnalyticsInvoicesFromCloud();
+  }
+}
 }
 
 // =========================================================
@@ -878,6 +886,7 @@ onAuthStateChanged(auth, async (user) => {
       await loadCloudConfig();
       await loadClientsFromCloud();
       await loadRecentInvoices();
+      await loadAnalyticsInvoicesFromCloud();
       renderReceiptPreview();
     } catch (err) {
       console.error("Error cargando datos del administrador:", err);
@@ -891,6 +900,256 @@ onAuthStateChanged(auth, async (user) => {
     }
   }
 });
+// Referencias adicionales GRÁFICAS ANALÍTICAS
+const clearInvoiceFormBtn = document.getElementById("clearInvoiceFormBtn");
+const toggleAnalyticsBtn = document.getElementById("toggleAnalyticsBtn");
+const analyticsCollapsibleBody = document.getElementById("analyticsCollapsibleBody");
+const analyticsRangeMode = document.getElementById("analyticsRangeMode");
+const analyticsLastNWrap = document.getElementById("analyticsLastNWrap");
+const analyticsLastNInput = document.getElementById("analyticsLastNInput");
+const analyticsFromWrap = document.getElementById("analyticsFromWrap");
+const analyticsFromDate = document.getElementById("analyticsFromDate");
+const analyticsToWrap = document.getElementById("analyticsToWrap");
+const analyticsToDate = document.getElementById("analyticsToDate");
+const refreshAnalyticsBtn = document.getElementById("refreshAnalyticsBtn");
+const dailySellerChart = document.getElementById("dailySellerChart");
+const currencyTotalsChart = document.getElementById("currencyTotalsChart");
+const todaySalesSummaryTag = document.getElementById("todaySalesSummaryTag");
+const currencyTotalsCountTag = document.getElementById("currencyTotalsCountTag");
+
+let cachedInvoicesForAnalytics = [];
+
+function clearInvoiceFormOnly() {
+  if (savedClientSelect) savedClientSelect.value = "";
+  if (invDateInput) {
+    invDateInput.value = new Date().toISOString().split("T")[0];
+  }
+  if (invClientName) invClientName.value = "";
+  if (invClientAddress) invClientAddress.value = "";
+  if (invClientPhone) invClientPhone.value = "";
+  if (invClientId) invClientId.value = "";
+  if (invItemQty) invItemQty.value = "1";
+  if (invItemDesc) invItemDesc.value = "";
+  if (invItemPrice) invItemPrice.value = "0.00";
+  if (invShippingFee) invShippingFee.value = "0.00";
+
+  const sellerEl =
+    document.getElementById("vendedorSelect") ||
+    document.getElementById("invSeller");
+  if (sellerEl) sellerEl.value = "";
+
+  // Conserva # de entrega en el siguiente correlativo automático
+  const nextNum = (Number(appConfig.lastDeliveryNumber) || 0) + 1;
+  if (invDeliveryNum) {
+    invDeliveryNum.value = String(nextNum).padStart(4, "0");
+  }
+
+  renderReceiptPreview();
+}
+
+if (clearInvoiceFormBtn) {
+  clearInvoiceFormBtn.addEventListener("click", clearInvoiceFormOnly);
+}
+
+// Conversión relativa a base 1 USD usando tasas de appConfig
+function convertToUsdBase(amount, currency) {
+  const val = Number(amount) || 0;
+  const rateBs = Number(appConfig.rateBs) || 1;
+  const rateCop = Number(appConfig.rateCop) || 1;
+
+  if (currency === "BS") return val / rateBs;
+  if (currency === "COP") return val / rateCop;
+  return val;
+}
+
+function isSameLocalDay(dateObj, refDate = new Date()) {
+  if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return false;
+  return (
+    dateObj.getFullYear() === refDate.getFullYear() &&
+    dateObj.getMonth() === refDate.getMonth() &&
+    dateObj.getDate() === refDate.getDate()
+  );
+}
+
+function extractCreatedAtDate(inv) {
+  const ts = inv?.createdAt;
+  if (!ts) return null;
+  if (typeof ts.toDate === "function") return ts.toDate();
+  if (typeof ts.seconds === "number") return new Date(ts.seconds * 1000);
+  const parsed = new Date(ts);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function filterInvoicesByRange(docsData) {
+  const mode = analyticsRangeMode?.value || "all";
+
+  if (mode === "lastN") {
+    const n = Math.max(1, parseInt(analyticsLastNInput?.value, 10) || 20);
+    return docsData.slice(0, n);
+  }
+
+  if (mode === "dateRange") {
+    const fromStr = analyticsFromDate?.value || "";
+    const toStr = analyticsToDate?.value || "";
+    const fromTime = fromStr ? new Date(`${fromStr}T00:00:00`).getTime() : -Infinity;
+    const toTime = toStr ? new Date(`${toStr}T23:59:59.999`).getTime() : Infinity;
+
+    return docsData.filter((inv) => {
+      const dt = extractCreatedAtDate(inv) || (inv.date ? new Date(`${inv.date}T12:00:00`) : null);
+      if (!dt || Number.isNaN(dt.getTime())) return false;
+      const t = dt.getTime();
+      return t >= fromTime && t <= toTime;
+    });
+  }
+
+  return docsData;
+}
+
+function renderBarRows(container, rows, formatter) {
+  if (!container) return;
+  if (!rows.length) {
+    container.innerHTML = `<p class="card-text">Sin datos para mostrar en este criterio.</p>`;
+    return;
+  }
+
+  const maxVal = Math.max(...rows.map((r) => r.value), 1);
+  container.innerHTML = rows
+    .map((r) => {
+      const pct = Math.max(4, Math.min(100, (r.value / maxVal) * 100));
+      return `
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span class="bar-label">${escapeHtml(r.label)}</span>
+            <span class="bar-value">${formatter(r.value, r)}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: ${pct.toFixed(1)}%"></div>
+          </div>
+          ${r.sub ? `<span class="bar-sub">${escapeHtml(r.sub)}</span>` : ""}
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function renderAnalyticsCharts(allInvoices) {
+  const now = new Date();
+
+  // 1) Ventas del día por persona (según createdAt, base 1 USD)
+  const dailyMap = new Map();
+  let todaySalesCount = 0;
+  let todayDeliveriesCount = 0;
+
+  allInvoices.forEach((inv) => {
+    const createdDate = extractCreatedAtDate(inv);
+    if (!createdDate || !isSameLocalDay(createdDate, now)) return;
+
+    const seller = (inv.seller || "InstaPower").trim() || "InstaPower";
+    const usdAmount = convertToUsdBase(inv.total, inv.currency);
+    const itemsQty = Array.isArray(inv.lines)
+      ? inv.lines.reduce((sum, l) => sum + (Number(l.qty) || 0), 0)
+      : 0;
+
+    const prev = dailyMap.get(seller) || { usdTotal: 0, salesCount: 0, deliveriesCount: 0 };
+    prev.usdTotal += usdAmount;
+    prev.salesCount += 1;
+    prev.deliveriesCount += Math.max(1, itemsQty ? 1 : 0);
+    dailyMap.set(seller, prev);
+
+    todaySalesCount += 1;
+    todayDeliveriesCount += 1;
+  });
+
+  if (todaySalesSummaryTag) {
+    todaySalesSummaryTag.textContent = `${todaySalesCount} ventas · ${todayDeliveriesCount} entregas`;
+  }
+
+  const dailyRows = Array.from(dailyMap.entries())
+    .map(([seller, stats]) => ({
+      label: seller,
+      value: stats.usdTotal,
+      sub: `${stats.salesCount} ventas · ${stats.deliveriesCount} entregas`
+    }))
+    .sort((a, b) => b.value - a.value);
+
+  renderBarRows(
+    dailySellerChart,
+    dailyRows,
+    (v) => `USD ${v.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  );
+
+  // 2) Ventas totales por moneda (rango elegible + redondeo hacia arriba Math.ceil)
+  const filtered = filterInvoicesByRange(allInvoices);
+  const currencyMap = { USD: 0, BS: 0, COP: 0 };
+
+  filtered.forEach((inv) => {
+    const cur = (inv.currency || "USD").toUpperCase();
+    const amt = Number(inv.total) || 0;
+    if (currencyMap[cur] === undefined) currencyMap[cur] = 0;
+    currencyMap[cur] += amt;
+  });
+
+  if (currencyTotalsCountTag) {
+    currencyTotalsCountTag.textContent = `${filtered.length} facturas`;
+  }
+
+  const currencyRows = Object.entries(currencyMap).map(([cur, total]) => ({
+    label: cur,
+    value: Math.ceil(total)
+  }));
+
+  renderBarRows(
+    currencyTotalsChart,
+    currencyRows,
+    (v, row) => `${row.label} ${v.toLocaleString("es-VE")}`
+  );
+}
+
+// Dentro de loadRecentInvoices(), tras pintar recentInvoicesList:
+async function loadAnalyticsInvoicesFromCloud() {
+  try {
+    const q = query(collection(db, "facturas"), orderBy("createdAt", "desc"), limit(1000));
+    const snap = await getDocs(q);
+    cachedInvoicesForAnalytics = snap.docs.map((d) => d.data());
+    renderAnalyticsCharts(cachedInvoicesForAnalytics);
+  } catch (err) {
+    console.error("Error cargando facturas para analítica:", err);
+  }
+}
+
+function syncAnalyticsRangeInputs() {
+  const mode = analyticsRangeMode?.value || "all";
+  if (analyticsLastNWrap) analyticsLastNWrap.hidden = mode !== "lastN";
+  const showDates = mode !== "dateRange";
+  if (analyticsFromWrap) analyticsFromWrap.hidden = showDates;
+  if (analyticsToWrap) analyticsToWrap.hidden = showDates;
+}
+
+if (analyticsRangeMode) {
+  analyticsRangeMode.addEventListener("change", () => {
+    syncAnalyticsRangeInputs();
+    renderAnalyticsCharts(cachedInvoicesForAnalytics);
+  });
+}
+
+if (refreshAnalyticsBtn) {
+  refreshAnalyticsBtn.addEventListener("click", () => {
+    loadAnalyticsInvoicesFromCloud();
+  });
+}
+
+if (toggleAnalyticsBtn && analyticsCollapsibleBody) {
+  toggleAnalyticsBtn.addEventListener("click", async () => {
+    const willOpen = analyticsCollapsibleBody.hidden;
+    analyticsCollapsibleBody.hidden = !willOpen;
+    toggleAnalyticsBtn.setAttribute("aria-expanded", String(willOpen));
+    toggleAnalyticsBtn.textContent = willOpen ? "Ocultar gráficas" : "Mostrar gráficas";
+
+    if (willOpen && cachedInvoicesForAnalytics.length === 0) {
+      await loadAnalyticsInvoicesFromCloud();
+    }
+  });
+}
 
 // =========================================================
 // GESTIÓN DE VENDEDORES (LISTA DESPLEGABLE + ALTA/BAJA)
