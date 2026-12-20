@@ -546,3 +546,290 @@ body.admin-authorized #adminLoginGate {
     grid-template-columns: 1fr;
   }
 }
+/* Layout principal de Facturación (dos columnas reales) */
+#adminProtectedShell.ip-invoice-shell {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+#adminProtectedShell .ip-invoice-layout {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+/* Panel izquierdo: DATOS FACTURACIÓN */
+#adminProtectedShell .ip-panel {
+  background: #12161d;
+  border: 1.5px solid #2e5928;
+  border-radius: 12px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+#adminProtectedShell .ip-panel-header {
+  background: #2e5928;
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 0.65rem;
+  text-align: center;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+#adminProtectedShell .ip-cloud-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+#adminProtectedShell .ip-form-grid {
+  display: grid;
+  grid-template-columns: 115px minmax(0, 1fr);
+  background: #2b303a;
+  border: 1px solid #2b303a;
+  border-radius: 8px;
+  overflow: hidden;
+  gap: 1px;
+}
+
+#adminProtectedShell .ip-lbl {
+  background: #244729;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.5rem 0.6rem;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+#adminProtectedShell .ip-control {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 0;
+  background: #0d1117;
+  color: #ffffff;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.85rem;
+  outline: none;
+}
+
+#adminProtectedShell .ip-cloud-box .ip-control,
+#adminProtectedShell .ip-seller-add .ip-control {
+  border: 1px solid #2b303a;
+  border-radius: 8px;
+}
+
+#adminProtectedShell .ip-seller-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+}
+
+#adminProtectedShell .ip-panel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+#adminProtectedShell .ip-btn-neon {
+  background: #00e676;
+  color: #07130c;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#adminProtectedShell .ip-btn-olive {
+  background: #5d8f52;
+  color: #ffffff;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Columna derecha: recibo imprimible */
+#adminProtectedShell .ip-sheet-column {
+  min-width: 0;
+}
+
+#adminProtectedShell .ip-sheet {
+  background: #ffffff;
+  color: #0d0d0d;
+  border-radius: 6px;
+  padding: 1.25rem 1.4rem;
+  border: 2px solid #2e5928;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+#adminProtectedShell .ip-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 2px solid #2e5928;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+#adminProtectedShell .ip-meta-table,
+#adminProtectedShell .ip-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.84rem;
+}
+
+#adminProtectedShell .ip-meta-table th,
+#adminProtectedShell .ip-meta-table td,
+#adminProtectedShell .ip-items-table th,
+#adminProtectedShell .ip-items-table td {
+  border: 1px solid #2b303a;
+  padding: 0.45rem 0.55rem;
+  word-break: break-word;
+}
+
+#adminProtectedShell .ip-meta-table th,
+#adminProtectedShell .ip-items-table th,
+#adminProtectedShell .ip-words-head {
+  background: #2e5928;
+  color: #ffffff;
+  font-weight: 700;
+  text-align: center;
+}
+
+#adminProtectedShell .ip-items-table {
+  margin-top: 0.85rem;
+}
+
+#adminProtectedShell .ip-items-table tbody tr {
+  height: 30px;
+}
+
+#adminProtectedShell .ip-items-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+#adminProtectedShell .ip-totals-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr);
+  margin-top: 0.8rem;
+  border: 1px solid #2b303a;
+}
+
+#adminProtectedShell .ip-words-body {
+  min-height: 86px;
+  display: grid;
+  place-items: center;
+  padding: 0.65rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+#adminProtectedShell .ip-totals-table div {
+  display: grid;
+  grid-template-columns: 1fr 125px;
+  border-left: 1px solid #2b303a;
+  border-bottom: 1px solid #2b303a;
+}
+
+#adminProtectedShell .ip-totals-table div:last-child {
+  border-bottom: 0;
+}
+
+#adminProtectedShell .ip-totals-table span {
+  background: #2e5928;
+  color: #ffffff;
+  font-weight: 700;
+  padding: 0.5rem 0.6rem;
+  display: flex;
+  align-items: center;
+}
+
+#adminProtectedShell .ip-totals-table strong {
+  padding: 0.5rem 0.65rem;
+  text-align: right;
+  background: #ffffff;
+  color: #0d0d0d;
+}
+
+#adminProtectedShell .ip-totals-table .is-grand span,
+#adminProtectedShell .ip-totals-table .is-grand strong {
+  background: #1b3817;
+  color: #ffffff;
+}
+
+#adminProtectedShell .ip-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+}
+
+#adminProtectedShell .ip-btn-ghost {
+  background: #242b35;
+  color: #ffffff;
+  border: 1px solid #3c4554;
+  border-radius: 6px;
+  padding: 0.65rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#adminProtectedShell .ip-btn-danger {
+  background: #ff0000;
+  color: #ffffff;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.65rem 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#adminProtectedShell .ip-btn-success {
+  background: #55a64b;
+  color: #ffffff;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.65rem 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 1024px) {
+  #adminProtectedShell .ip-invoice-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .admin-topbar,
+  .ip-panel,
+  .ip-sheet-actions {
+    display: none !important;
+  }
+
+  #adminProtectedShell.ip-invoice-shell {
+    padding: 0;
+    max-width: none;
+  }
+
+  #adminProtectedShell .ip-sheet {
+    box-shadow: none;
+    border: 1px solid #2b303a;
+  }
+}
