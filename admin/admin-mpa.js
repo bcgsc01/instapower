@@ -176,4 +176,28 @@ togglePassBtn?.addEventListener("click", () => {
   passInput.type = isHidden ? "text" : "password";
   togglePassBtn.textContent = isHidden ? "Ocultar" : "Ver";
 });
+const passwordField = document.getElementById("adminPasswordField");
+const passwordInput = document.getElementById("adminPasswordInput");
+const authErrorEl = document.getElementById("adminAuthError");
+
+function clearPasswordError() {
+  passwordField?.classList.remove("is-error");
+  passwordInput?.removeAttribute("aria-invalid");
+  if (authErrorEl) {
+    authErrorEl.textContent = "";
+    authErrorEl.hidden = true;
+  }
+}
+
+function showPasswordError(message) {
+  passwordField?.classList.add("is-error");
+  passwordInput?.setAttribute("aria-invalid", "true");
+  if (authErrorEl) {
+    authErrorEl.textContent = message;
+    authErrorEl.hidden = false;
+  }
+  passwordInput?.focus();
+}
+
+passwordInput?.addEventListener("input", clearPasswordError);
 }
