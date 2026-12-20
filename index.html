@@ -1053,353 +1053,363 @@
         </div>
       </div>
 
-      <!-- APARTADO CENTRAL DE TASAS (USD BASE) Y PRECIOS EDITABLES -->
-      <div class="card admin-config-panel" id="adminConfigPanel">
-        <div class="admin-config-header">
-          <div>
-            <h3 class="card-title">💱 Tasas de Cambio (Base: 1 USD) y Precios del Catálogo</h3>
-            <p class="card-text">Edite las tasas y precios base; se guardan en la nube y actualizan el recibo y la web.</p>
-          </div>
-          <button type="button" id="saveCloudConfigBtn" class="btn btn-primary btn-sm">💾 Guardar en la Nube</button>
-        </div>
-
-        <div class="admin-config-grid">
-          <div class="admin-config-box">
-            <span class="config-box-title">Tasas respecto a 1 USD</span>
-            <label class="admin-mini-field">
-              <span>Clave Primaria (USD)</span>
-              <input type="number" value="1" disabled />
-            </label>
-            <label class="admin-mini-field">
-              <span>Tasa Bolívares (Bs. / Euro BCV)</span>
-              <input type="number" step="0.01" id="cfgRateBs" value="65.00" />
-            </label>
-            <label class="admin-mini-field">
-              <span>Tasa Pesos Colombianos (COP)</span>
-              <input type="number" step="1" id="cfgRateCop" value="4200" />
-            </label>
-          </div>
-
-          <div class="admin-config-box">
-            <span class="config-box-title">Mini UPS 10.400 mAh (Negro)</span>
-            <label class="admin-mini-field">
-              <span>Promo Divisas (USD)</span>
-              <input type="number" step="0.01" id="cfgUps10Usd" value="35" />
-            </label>
-            <label class="admin-mini-field">
-              <span>Ref. Euro BCV (Bs.)</span>
-              <input type="number" step="0.01" id="cfgUps10Eur" value="55" />
-            </label>
-            <label class="admin-mini-field">
-              <span>Mayorista (texto/monto)</span>
-              <input type="text" id="cfgUps10May" value="consultar" />
-            </label>
-          </div>
-
-          <div class="admin-config-box">
-            <span class="config-box-title">Mini UPS 20.000 mAh (Blanco)</span>
-            <label class="admin-mini-field">
-              <span>Promo Divisas (USD)</span>
-              <input type="number" step="0.01" id="cfgUps20Usd" value="50" />
-            </label>
-            <label class="admin-mini-field">
-              <span>Ref. Euro BCV (Bs.)</span>
-              <input type="number" step="0.01" id="cfgUps20Eur" value="72" />
-            </label>
-            <label class="admin-mini-field">
-              <span>Mayorista (texto/monto)</span>
-              <input type="text" id="cfgUps20May" value="consultar" />
-            </label>
-          </div>
-
-          <div class="admin-config-box">
-            <span class="config-box-title">Audífonos TWS 895B</span>
-            <label class="admin-mini-field">
-              <span>Promo Divisas (USD)</span>
-              <input type="number" step="0.01" id="cfgTwsUsd" value="8" />
-            </label>
-            <label class="admin-mini-field">
-              <span>Ref. Euro BCV (Bs.)</span>
-              <input type="number" step="0.01" id="cfgTwsEur" value="12" />
-            </label>
-            <label class="admin-mini-field">
-              <span>Mayorista 50+ (USD)</span>
-              <input type="number" step="0.01" id="cfgTwsMay" value="6" />
-            </label>
-          </div>
-        </div>
+      <!-- Barra de pestañas internas -->
+      <div class="admin-tabs-bar" role="tablist" aria-label="Secciones del panel">
+        <button type="button" class="admin-tab active" data-admin-tab="billing" role="tab" aria-selected="true">
+          Facturación
+        </button>
+        <button type="button" class="admin-tab" data-admin-tab="history" role="tab" aria-selected="false">
+          Historial
+        </button>
+        <button type="button" class="admin-tab" data-admin-tab="analytics" role="tab" aria-selected="false">
+          Gráficas
+        </button>
+        <button type="button" class="admin-tab" data-admin-tab="config" role="tab" aria-selected="false">
+          Tasas y Precios
+        </button>
       </div>
 
-      <!-- INTERFAZ DE FACTURACIÓN TIPO PLANILLA (IZQUIERDA CAPTURA / DERECHA RECIBO) -->
-      <div class="billing-workspace">
-        <!-- COLUMNA IZQUIERDA: DATOS FACTURACIÓN Y CLIENTES -->
-        <div class="billing-left-col">
-          <div class="sheet-form-card">
-            <div class="sheet-form-header">DATOS FACTURACIÓN</div>
+      <!-- PESTAÑA 1: FACTURACIÓN -->
+      <div data-admin-panel="billing">
+        <div class="billing-workspace">
+          <!-- COLUMNA IZQUIERDA: DATOS FACTURACIÓN Y CLIENTES -->
+          <div class="billing-left-col">
+            <div class="sheet-form-card">
+              <div class="sheet-form-header">DATOS FACTURACIÓN</div>
 
-            <!-- Buscador / selector rápido de clientes guardados en Firestore -->
-            <div class="sheet-client-lookup">
-              <label for="savedClientSelect">Cliente registrado en la nube:</label>
-              <select id="savedClientSelect">
-                <option value="">-- Nuevo cliente o seleccionar --</option>
-              </select>
-            </div>
-
-            <div class="sheet-form-grid">
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">Fecha</span>
-                <input type="date" id="invDateInput" />
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">Nombres</span>
-                <input type="text" id="invClientName" placeholder="Nombre y Apellido / Razón Social" />
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">Dirección</span>
-                <input type="text" id="invClientAddress" placeholder="Sector / Ciudad" />
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl"># Celular</span>
-                <input type="text" id="invClientPhone" placeholder="04XX-XXXXXXX" />
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">C.I/RIF</span>
-                <input type="text" id="invClientId" placeholder="V-00000000" />
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl"># de Entrega</span>
-                <input type="text" id="invDeliveryNum" placeholder="0001" />
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">Moneda</span>
-                <select id="invCurrencySelect">
-                  <option value="USD">USD ($ Divisas)</option>
-                  <option value="BS">BS (Bolívares BCV Euro)</option>
-                  <option value="COP">COP (Pesos)</option>
-                </select>
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">Producto</span>
-                <select id="invProductSelect">
-                  <option value="">-- Seleccione producto --</option>
-                  <option value="MiniUps1">MiniUps1 (10.400 mAh Negro)</option>
-                  <option value="MiniUps2">MiniUps2 (20.000 mAh Blanco)</option>
-                  <option value="TWS895B">TWS895B (Audífonos TWS)</option>
-                  <option value="Custom">Otro / Personalizado</option>
-                </select>
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">Moneda</span>
-                <select id="invCurrencySelect">
-                  <option value="USD" data-label="USD ($ Divisas)">USD ($ Divisas)</option>
-                  <option value="USD" data-label="Zelle">Zelle ($ Divisas)</option>
-                  <option value="USD" data-label="Depósito Banco">Deposito Banco ($ Divisas)</option>
-                  <option value="BS" data-label="BS (BCV Euro)">BS (Bolívares BCV Euro)</option>
-                  <option value="COP" data-label="COP (Pesos)">COP (Pesos)</option>
-                </select>
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">Cantidad</span>
-                <input type="number" id="invItemQty" min="1" value="1" />
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">Descripción</span>
-                <input type="text" id="invItemDesc" placeholder="Ej: Mini Ups 10,400mAh barras: 55661" />
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">Precio/Und</span>
-                <input type="number" step="0.01" id="invItemPrice" value="0.00" />
-              </label>
-              <label class="sheet-row-input">
-                <span class="sheet-lbl">Flete</span>
-                <input type="number" step="0.01" id="invShippingFee" value="0.00" />
-              </label>
-              <div class="sheet-row-input">
-                <label for="vendedorSelect" class="sheet-lbl">VENDEDOR</label>
-                <select id="vendedorSelect" name="vendedor">
-                  <option value="">Selecciona un vendedor...</option>
+              <div class="sheet-client-lookup">
+                <label for="savedClientSelect">Cliente registrado en la nube:</label>
+                <select id="savedClientSelect">
+                  <option value="">-- Nuevo cliente o seleccionar --</option>
                 </select>
               </div>
 
-              <!-- Opcional: gestión rápida dentro del panel admin -->
-              <div class="vendor-manager">
-                <input
-                  type="text"
-                  id="nuevoVendedorInput"
-                  placeholder="Nombre del nuevo vendedor"
-                />
-                <button type="button" id="agregarVendedorBtn" class="btn btn-sm btn-secondary">
-                  Agregar vendedor
-                </button>
-                <ul id="listaVendedoresAdmin"></ul>
+              <div class="sheet-form-grid">
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl">Fecha</span>
+                  <input type="date" id="invDateInput" />
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl">Nombres</span>
+                  <input type="text" id="invClientName" placeholder="Nombre y Apellido / Razón Social" />
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl">Dirección</span>
+                  <input type="text" id="invClientAddress" placeholder="Sector / Ciudad" />
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl"># Celular</span>
+                  <input type="text" id="invClientPhone" placeholder="04XX-XXXXXXX" />
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl">C.I/RIF</span>
+                  <input type="text" id="invClientId" placeholder="V-00000000" />
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl"># de Entrega</span>
+                  <input type="text" id="invDeliveryNum" placeholder="0001" />
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl">Producto</span>
+                  <select id="invProductSelect">
+                    <option value="">-- Seleccione producto --</option>
+                    <option value="MiniUps1">MiniUps1 (10.400 mAh Negro)</option>
+                    <option value="MiniUps2">MiniUps2 (20.000 mAh Blanco)</option>
+                    <option value="TWS895B">TWS895B (Audífonos TWS)</option>
+                    <option value="Custom">Otro / Personalizado</option>
+                  </select>
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl">Moneda / Pago</span>
+                  <select id="invCurrencySelect">
+                    <option value="USD" data-label="USD ($ Divisas)">USD ($ Divisas)</option>
+                    <option value="USD" data-label="Zelle">Zelle ($ Divisas)</option>
+                    <option value="USD" data-label="Depósito Banco">Depósito Banco ($ Divisas)</option>
+                    <option value="BS" data-label="BS (BCV Euro)">BS (Bolívares BCV Euro)</option>
+                    <option value="COP" data-label="COP (Pesos)">COP (Pesos)</option>
+                  </select>
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl">Cantidad</span>
+                  <input type="number" id="invItemQty" min="1" value="1" />
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl">Descripción</span>
+                  <input type="text" id="invItemDesc" placeholder="Ej: Mini Ups 10,400mAh barras: 55661" />
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl">Precio/Und</span>
+                  <input type="number" step="0.01" id="invItemPrice" value="0.00" />
+                </label>
+                <label class="sheet-row-input">
+                  <span class="sheet-lbl">Flete</span>
+                  <input type="number" step="0.01" id="invShippingFee" value="0.00" />
+                </label>
+                <div class="sheet-row-input">
+                  <label for="vendedorSelect" class="sheet-lbl">VENDEDOR</label>
+                  <select id="vendedorSelect" name="vendedor">
+                    <option value="">Selecciona un vendedor...</option>
+                  </select>
+                </div>
+
+                <div class="vendor-manager">
+                  <input
+                    type="text"
+                    id="nuevoVendedorInput"
+                    placeholder="Nombre del nuevo vendedor"
+                  />
+                  <button type="button" id="agregarVendedorBtn" class="btn btn-sm btn-secondary">
+                    Agregar vendedor
+                  </button>
+                  <ul id="listaVendedoresAdmin"></ul>
+                </div>
+              </div>
+
+              <div class="sheet-left-actions">
+                <button type="button" id="addInvoiceLineBtn" class="btn btn-primary btn-sm">+ Añadir Línea al Recibo</button>
+                <button type="button" id="registerClientBtn" class="btn-excel-green">REGISTRAR CLIENTE</button>
               </div>
             </div>
-
-            <div class="sheet-left-actions">
-              <button type="button" id="addInvoiceLineBtn" class="btn btn-primary btn-sm">+ Añadir Línea al Recibo</button>
-              <button type="button" id="registerClientBtn" class="btn-excel-green">REGISTRAR CLIENTE</button>
-            </div>
           </div>
-        </div>
 
-        <!-- COLUMNA DERECHA: VISTA PREVIA DEL RECIBO + BOTONES DE ACCIÓN -->
-        <div class="billing-right-col">
-          <!-- HOJA IMPRIMIBLE DEL RECIBO -->
-          <div class="receipt-sheet" id="printableReceiptArea">
-            <div class="receipt-brand-bar">
-              <div>
-                <strong>INSTAPOWER</strong> · San Cristóbal, Táchira
+          <!-- COLUMNA DERECHA: VISTA PREVIA DEL RECIBO + BOTONES DE ACCIÓN -->
+          <div class="billing-right-col">
+            <div class="receipt-sheet" id="printableReceiptArea">
+              <div class="receipt-brand-bar">
+                <div>
+                  <strong>INSTAPOWER</strong> · San Cristóbal, Táchira
+                </div>
+                <div>WhatsApp: 0422-1236799 · @Instapowersc</div>
               </div>
-              <div>WhatsApp: 0422-1236799 · @Instapowersc</div>
+
+              <table class="receipt-meta-table">
+                <tr>
+                  <th class="green-cell">FECHA</th>
+                  <td id="recDateCell">—</td>
+                  <th class="green-cell">N° de entrega</th>
+                  <td id="recDeliveryCell" class="strong">—</td>
+                </tr>
+                <tr>
+                  <th class="green-cell">NOMBRE</th>
+                  <td colspan="3" id="recNameCell">—</td>
+                </tr>
+                <tr>
+                  <th class="green-cell">DIRECCIÓN</th>
+                  <td colspan="3" id="recAddressCell">—</td>
+                </tr>
+                <tr>
+                  <th class="green-cell">TELÉFONO</th>
+                  <td id="recPhoneCell">—</td>
+                  <th class="green-cell">VENDEDOR</th>
+                  <td id="recSellerCell">InstaPower</td>
+                </tr>
+                <tr>
+                  <th class="green-cell">C.I</th>
+                  <td colspan="3" id="recIdCell">—</td>
+                </tr>
+              </table>
+
+              <table class="receipt-items-table">
+                <thead>
+                  <tr>
+                    <th class="green-cell">PRODUCTO</th>
+                    <th class="green-cell">CANTIDAD</th>
+                    <th class="green-cell">DESCRIPCIÓN</th>
+                    <th class="green-cell">P. UNIDAD</th>
+                    <th class="green-cell">P. TOTAL</th>
+                  </tr>
+                </thead>
+                <tbody id="receiptItemsBody"></tbody>
+                <tfoot>
+                  <tr>
+                    <th colspan="3" class="green-cell">VALOR IMPORTE EN LETRAS</th>
+                    <th class="green-cell">SUBTOTAL</th>
+                    <td id="recSubtotalCell" class="num-cell">USD 0,00</td>
+                  </tr>
+                  <tr>
+                    <td colspan="3" rowspan="2" id="recAmountWordsCell" class="words-cell">CERO DOLARES AMERICANOS</td>
+                    <th class="green-cell">ENVÍO</th>
+                    <td id="recShippingCell" class="num-cell">USD 0,00</td>
+                  </tr>
+                  <tr>
+                    <th class="green-cell">TOTAL</th>
+                    <td id="recTotalCell" class="num-cell strong">USD 0,00</td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
 
-            <table class="receipt-meta-table">
-              <tr>
-                <th class="green-cell">FECHA</th>
-                <td id="recDateCell">—</td>
-                <th class="green-cell">N° de entrega</th>
-                <td id="recDeliveryCell" class="strong">—</td>
-              </tr>
-              <tr>
-                <th class="green-cell">NOMBRE</th>
-                <td colspan="3" id="recNameCell">—</td>
-              </tr>
-              <tr>
-                <th class="green-cell">DIRECCIÓN</th>
-                <td colspan="3" id="recAddressCell">—</td>
-              </tr>
-              <tr>
-                <th class="green-cell">TELÉFONO</th>
-                <td id="recPhoneCell">—</td>
-                <th class="green-cell">VENDEDOR</th>
-                <td id="recSellerCell">InstaPower</td>
-              </tr>
-              <tr>
-                <th class="green-cell">C.I</th>
-                <td colspan="3" id="recIdCell">—</td>
-              </tr>
-            </table>
-
-            <table class="receipt-items-table">
-              <thead>
-                <tr>
-                  <th class="green-cell">PRODUCTO</th>
-                  <th class="green-cell">CANTIDAD</th>
-                  <th class="green-cell">DESCRIPCIÓN</th>
-                  <th class="green-cell">P. UNIDAD</th>
-                  <th class="green-cell">P. TOTAL</th>
-                </tr>
-              </thead>
-              <tbody id="receiptItemsBody">
-                <!-- Se rellena dinámicamente con mínimo 6 filas como la plantilla -->
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th colspan="3" class="green-cell">VALOR IMPORTE EN LETRAS</th>
-                  <th class="green-cell">SUBTOTAL</th>
-                  <td id="recSubtotalCell" class="num-cell">USD 0,00</td>
-                </tr>
-                <tr>
-                  <td colspan="3" rowspan="2" id="recAmountWordsCell" class="words-cell">CERO DOLARES AMERICANOS</td>
-                  <th class="green-cell">ENVÍO</th>
-                  <td id="recShippingCell" class="num-cell">USD 0,00</td>
-                </tr>
-                <tr>
-                  <th class="green-cell">TOTAL</th>
-                  <td id="recTotalCell" class="num-cell strong">USD 0,00</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-
-          <!-- BOTONES DERECHOS DE LA PLANTILLA + LIMPIAR LÍNEAS -->
-          <div class="receipt-side-buttons">
-            <button type="button" id="clearReceiptLinesBtn" class="btn btn-secondary btn-sm">Limpiar líneas</button>
-            <button type="button" id="deleteLastInvoiceBtn" class="btn-excel-red">BORRAR ÚLTIMA FACTURA</button>
-            <button type="button" id="savePdfInvoiceBtn" class="btn-excel-green">GUARDAR PDF</button>
-            <button type="button" id="downloadNamedReceiptBtn" class="btn btn-secondary">⬇️ Descargar recibo</button>
+            <div class="receipt-side-buttons">
+              <button type="button" id="clearReceiptLinesBtn" class="btn btn-secondary btn-sm">Limpiar líneas</button>
+              <button type="button" id="deleteLastInvoiceBtn" class="btn-excel-red">BORRAR ÚLTIMA FACTURA</button>
+              <button type="button" id="savePdfInvoiceBtn" class="btn-excel-green">GUARDAR PDF</button>
+              <button type="button" id="downloadNamedReceiptBtn" class="btn btn-secondary">⬇️ Descargar recibo</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- HISTORIAL BREVE DE FACTURAS RECIENTES EN LA NUBE -->
-      <div class="card admin-history-card">
-        <h3 class="card-title mb-4">📄 Últimas Facturas Guardadas en Firebase</h3>
-        <div class="admin-history-list" id="recentInvoicesList">
-          <p class="card-text">Inicie sesión para visualizar el historial sincronizado.</p>
+      <!-- PESTAÑA 2: HISTORIAL -->
+      <div data-admin-panel="history" hidden>
+        <div class="card admin-history-card">
+          <h3 class="card-title mb-4">📄 Últimas Facturas Guardadas en Firebase</h3>
+          <div class="admin-history-list" id="recentInvoicesList">
+            <p class="card-text">Inicie sesión para visualizar el historial sincronizado.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 3: GRÁFICAS -->
+      <div data-admin-panel="analytics" hidden>
+        <div class="card admin-analytics-card" id="adminAnalyticsSection">
+          <div class="analytics-header">
+            <div>
+              <h3 class="card-title">📊 Analítica y Gráficas de Ventas</h3>
+              <p class="card-text">Ventas del día por vendedor (base 1 USD) y totales por moneda (redondeo hacia arriba).</p>
+            </div>
+            <button
+              type="button"
+              id="toggleAnalyticsBtn"
+              class="btn btn-secondary btn-sm"
+              aria-expanded="false"
+              aria-controls="analyticsCollapsibleBody"
+            >
+              Mostrar gráficas
+            </button>
+          </div>
+
+          <div id="analyticsCollapsibleBody" class="analytics-body" hidden>
+            <div class="analytics-toolbar">
+              <label class="admin-mini-field">
+                Rango para totales por moneda
+                <select id="analyticsRangeMode" class="analytics-select">
+                  <option value="all">Todo el historial</option>
+                  <option value="lastN">Últimas N facturas</option>
+                  <option value="dateRange">Por rango de fecha</option>
+                </select>
+              </label>
+
+              <label id="analyticsLastNWrap" class="admin-mini-field" hidden>
+                Últimas N
+                <input type="number" id="analyticsLastNInput" min="1" max="500" value="20" />
+              </label>
+
+              <label id="analyticsFromWrap" class="admin-mini-field" hidden>
+                Desde
+                <input type="date" id="analyticsFromDate" />
+              </label>
+
+              <label id="analyticsToWrap" class="admin-mini-field" hidden>
+                Hasta
+                <input type="date" id="analyticsToDate" />
+              </label>
+
+              <button type="button" id="refreshAnalyticsBtn" class="btn btn-primary btn-sm">
+                Actualizar
+              </button>
+            </div>
+
+            <div class="analytics-grid">
+              <div class="analytics-panel">
+                <div class="analytics-panel-top">
+                  <h4 class="config-box-title">Ventas del día por persona (USD)</h4>
+                  <span id="todaySalesSummaryTag" class="analytics-pill">0 ventas · 0 entregas</span>
+                </div>
+                <div id="dailySellerChart" class="bar-chart-list"></div>
+              </div>
+
+              <div class="analytics-panel">
+                <div class="analytics-panel-top">
+                  <h4 class="config-box-title">Ventas totales por moneda (Math.ceil)</h4>
+                  <span id="currencyTotalsCountTag" class="analytics-pill">0 facturas</span>
+                </div>
+                <div id="currencyTotalsChart" class="bar-chart-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 4: TASAS Y PRECIOS -->
+      <div data-admin-panel="config" hidden>
+        <div class="card admin-config-panel" id="adminConfigPanel">
+          <div class="admin-config-header">
+            <div>
+              <h3 class="card-title">💱 Tasas de Cambio (Base: 1 USD) y Precios del Catálogo</h3>
+              <p class="card-text">Edite las tasas y precios base; se guardan en la nube y actualizan el recibo y la web.</p>
+            </div>
+            <button type="button" id="saveCloudConfigBtn" class="btn btn-primary btn-sm">💾 Guardar en la Nube</button>
+          </div>
+
+          <div class="admin-config-grid">
+            <div class="admin-config-box">
+              <span class="config-box-title">Tasas respecto a 1 USD</span>
+              <label class="admin-mini-field">
+                <span>Clave Primaria (USD)</span>
+                <input type="number" value="1" disabled />
+              </label>
+              <label class="admin-mini-field">
+                <span>Tasa Bolívares (Bs. / Euro BCV)</span>
+                <input type="number" step="0.01" id="cfgRateBs" value="65.00" />
+              </label>
+              <label class="admin-mini-field">
+                <span>Tasa Pesos Colombianos (COP)</span>
+                <input type="number" step="1" id="cfgRateCop" value="4200" />
+              </label>
+            </div>
+
+            <div class="admin-config-box">
+              <span class="config-box-title">Mini UPS 10.400 mAh (Negro)</span>
+              <label class="admin-mini-field">
+                <span>Promo Divisas (USD)</span>
+                <input type="number" step="0.01" id="cfgUps10Usd" value="35" />
+              </label>
+              <label class="admin-mini-field">
+                <span>Ref. Euro BCV (Bs.)</span>
+                <input type="number" step="0.01" id="cfgUps10Eur" value="55" />
+              </label>
+              <label class="admin-mini-field">
+                <span>Mayorista (texto/monto)</span>
+                <input type="text" id="cfgUps10May" value="consultar" />
+              </label>
+            </div>
+
+            <div class="admin-config-box">
+              <span class="config-box-title">Mini UPS 20.000 mAh (Blanco)</span>
+              <label class="admin-mini-field">
+                <span>Promo Divisas (USD)</span>
+                <input type="number" step="0.01" id="cfgUps20Usd" value="50" />
+              </label>
+              <label class="admin-mini-field">
+                <span>Ref. Euro BCV (Bs.)</span>
+                <input type="number" step="0.01" id="cfgUps20Eur" value="72" />
+              </label>
+              <label class="admin-mini-field">
+                <span>Mayorista (texto/monto)</span>
+                <input type="text" id="cfgUps20May" value="consultar" />
+              </label>
+            </div>
+
+            <div class="admin-config-box">
+              <span class="config-box-title">Audífonos TWS 895B</span>
+              <label class="admin-mini-field">
+                <span>Promo Divisas (USD)</span>
+                <input type="number" step="0.01" id="cfgTwsUsd" value="8" />
+              </label>
+              <label class="admin-mini-field">
+                <span>Ref. Euro BCV (Bs.)</span>
+                <input type="number" step="0.01" id="cfgTwsEur" value="12" />
+              </label>
+              <label class="admin-mini-field">
+                <span>Mayorista 50+ (USD)</span>
+                <input type="number" step="0.01" id="cfgTwsMay" value="6" />
+              </label>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-    <!-- GRAFICAS ANALITICAS COLAPSABLES -->
-    <div class="card admin-analytics-card" id="adminAnalyticsSection">
-  <div class="analytics-header">
-    <div>
-      <h3 class="card-title">📊 Analítica y Gráficas de Ventas</h3>
-      <p class="card-text">Ventas del día por vendedor (base 1 USD) y totales por moneda (redondeo hacia arriba).</p>
-    </div>
-    <button
-      type="button"
-      id="toggleAnalyticsBtn"
-      class="btn btn-secondary btn-sm"
-      aria-expanded="false"
-      aria-controls="analyticsCollapsibleBody"
-    >
-      Mostrar gráficas
-    </button>
-  </div>
-
-  <div id="analyticsCollapsibleBody" class="analytics-body" hidden>
-    <div class="analytics-toolbar">
-      <label class="admin-mini-field">
-        Rango para totales por moneda
-        <select id="analyticsRangeMode" class="analytics-select">
-          <option value="all">Todo el historial</option>
-          <option value="lastN">Últimas N facturas</option>
-          <option value="dateRange">Por rango de fecha</option>
-        </select>
-      </label>
-
-      <label id="analyticsLastNWrap" class="admin-mini-field" hidden>
-        Últimas N
-        <input type="number" id="analyticsLastNInput" min="1" max="500" value="20" />
-      </label>
-
-      <label id="analyticsFromWrap" class="admin-mini-field" hidden>
-        Desde
-        <input type="date" id="analyticsFromDate" />
-      </label>
-
-      <label id="analyticsToWrap" class="admin-mini-field" hidden>
-        Hasta
-        <input type="date" id="analyticsToDate" />
-      </label>
-
-      <button type="button" id="refreshAnalyticsBtn" class="btn btn-primary btn-sm">
-        Actualizar
-      </button>
-    </div>
-
-    <div class="analytics-grid">
-      <div class="analytics-panel">
-        <div class="analytics-panel-top">
-          <h4 class="config-box-title">Ventas del día por persona (USD)</h4>
-          <span id="todaySalesSummaryTag" class="analytics-pill">0 ventas · 0 entregas</span>
-        </div>
-        <div id="dailySellerChart" class="bar-chart-list"></div>
-      </div>
-
-      <div class="analytics-panel">
-        <div class="analytics-panel-top">
-          <h4 class="config-box-title">Ventas totales por moneda (Math.ceil)</h4>
-          <span id="currencyTotalsCountTag" class="analytics-pill">0 facturas</span>
-        </div>
-        <div id="currencyTotalsChart" class="bar-chart-list"></div>
-      </div>
-    </div>
-  </div>
-</div>
   </section>
-
   <!-- Módulo JavaScript de Firebase Auth, Firestore y Facturación -->
   <script type="module" src="./admin-facturacion.js"></script>
 </body>
