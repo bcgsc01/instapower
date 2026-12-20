@@ -1,75 +1,89 @@
-<!DOCTYPE html>
-<link rel="stylesheet" href="./admin-mpa.css" />
-<header class="admin-topbar">
-  <div class="admin-brand">
-    <img
-      src="../assets/instapower-logo.png"
-      alt="Logotipo de INSTAPOWER"
-      class="admin-brand-logo"
-    />
-    <span id="adminUserBadge" class="admin-badge">Panel interno</span>
-  </div>
-
-  <nav class="admin-nav" aria-label="Secciones administrativas">
-    <a class="admin-nav-link" data-page="facturacion.html" href="./facturacion.html">Facturación</a>
-    <a class="admin-nav-link" data-page="clientes.html" href="./clientes.html">Clientes</a>
-    <a class="admin-nav-link" data-page="vendedores.html" href="./vendedores.html">Vendedores</a>
-    <a class="admin-nav-link" data-page="precios.html" href="./precios.html">Tasas y Precios</a>
-    <a class="admin-nav-link" data-page="analitica.html" href="./analitica.html">Analítica</a>
-  </nav>
-
-  <div class="admin-actions">
-    <a class="admin-nav-link" href="../index.html">Ver tienda</a>
-    <button id="adminLogoutBtn" type="button" class="btn-logout">Salir</button>
-  </div>
-</header>
-
-<section id="adminLoginGate" class="admin-gate">
-  <form id="adminLoginForm" class="admin-login-card" novalidate>
-    <div class="admin-login-brand">
-      <img
-        src="../assets/instapower-logo.png"
-        alt="Logotipo de INSTAPOWER"
-        class="admin-login-logo"
-      />
-      <h1>Acceso Administrativo</h1>
-      <p class="admin-login-subtitle">Panel interno autorizado</p>
-    </div>
-
-    <div class="admin-field">
-      <label for="adminEmailInput">Correo electrónico</label>
-      <input
-        id="adminEmailInput"
-        type="email"
-        required
-        autocomplete="username"
-        placeholder="admin@instapower.com"
-      />
-    </div>
-
-    <div class="admin-field">
-      <label for="adminPasswordInput">Contraseña</label>
-      <div class="admin-password-wrap">
-        <input
-          id="adminPasswordInput"
-          type="password"
-          required
-          autocomplete="current-password"
-          placeholder="••••••••"
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Facturación · InstaPower Admin</title>
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="./admin-mpa.css" />
+  </head>
+  <body class="admin-locked">
+    <header class="admin-topbar">
+      <div class="admin-brand">
+        <img
+          src="../assets/instapower-logo.png"
+          alt="Logotipo de INSTAPOWER"
+          class="admin-brand-logo"
         />
-        <button
-          id="toggleAdminPassword"
-          type="button"
-          class="admin-password-toggle"
-          aria-label="Mostrar u ocultar contraseña"
-        >
-          Ver
-        </button>
+        <span id="adminUserBadge" class="admin-badge">Panel interno</span>
       </div>
-    </div>
 
-    <button type="submit" class="admin-login-submit">Iniciar sesión</button>
-    <p id="adminAuthError" class="admin-error" hidden></p>
-    <p class="admin-login-footer">Protegido por Firebase Auth · Solo personal autorizado</p>
-  </form>
-</section>
+      <nav class="admin-nav" aria-label="Secciones administrativas">
+        <a class="admin-nav-link" data-page="facturacion.html" href="./facturacion.html">Facturación</a>
+        <a class="admin-nav-link" data-page="clientes.html" href="./clientes.html">Clientes</a>
+        <a class="admin-nav-link" data-page="vendedores.html" href="./vendedores.html">Vendedores</a>
+        <a class="admin-nav-link" data-page="precios.html" href="./precios.html">Tasas y Precios</a>
+        <a class="admin-nav-link" data-page="analitica.html" href="./analitica.html">Analítica</a>
+      </nav>
+
+      <div class="admin-actions">
+        <a class="admin-nav-link" href="../index.html">Ver tienda</a>
+        <button id="adminLogoutBtn" type="button" class="btn-logout">Salir</button>
+      </div>
+    </header>
+
+    <section id="adminLoginGate" class="admin-gate">
+      <form id="adminLoginForm" class="admin-login-card" novalidate>
+        <div class="admin-login-brand">
+          <img
+            src="../assets/instapower-logo.png"
+            alt="Logotipo de INSTAPOWER"
+            class="admin-login-logo"
+          />
+          <h1>Acceso Administrativo</h1>
+          <p class="admin-login-subtitle">Panel interno autorizado</p>
+        </div>
+
+        <div class="admin-field" id="adminEmailField">
+          <label for="adminEmailInput">Correo electrónico</label>
+          <input
+            id="adminEmailInput"
+            type="email"
+            required
+            autocomplete="username"
+            placeholder="admin@instapower.com"
+          />
+        </div>
+
+        <div class="admin-field" id="adminPasswordField">
+          <label for="adminPasswordInput">Contraseña</label>
+          <div class="admin-password-wrap">
+            <input
+              id="adminPasswordInput"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••"
+            />
+            <button
+              id="toggleAdminPassword"
+              type="button"
+              class="admin-password-toggle"
+              aria-label="Mostrar u ocultar contraseña"
+            >
+              Ver
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="admin-login-submit">Iniciar sesión</button>
+        <p id="adminAuthError" class="admin-error" hidden></p>
+        <p class="admin-login-footer">Protegido por Firebase Auth · Solo personal autorizado</p>
+      </form>
+    </section>
+
+    <main id="adminProtectedShell" class="admin-shell" data-admin-page="facturacion" hidden></main>
+
+    <script type="module" src="./admin-mpa.js"></script>
+  </body>
+</html>

@@ -7,7 +7,16 @@ import {
   setPersistence,
   browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {
+  getFirestore,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDan4N4jjptFaf9J5Srt0GqBsEO5BDpZo4",
@@ -25,6 +34,42 @@ const db = getFirestore(app);
 
 await setPersistence(auth, browserLocalPersistence).catch(() => {});
 
+const loginForm = document.getElementById("adminLoginForm");
+const loginError = document.getElementById("adminAuthError");
+const logoutBtn = document.getElementById("adminLogoutBtn");
+const shell = document.getElementById("adminProtectedShell");
+const userBadge = document.getElementById("adminUserBadge");
+const passwordField = document.getElementById("adminPasswordField");
+const passwordInput = document.getElementById("adminPasswordInput");
+const togglePassBtn = document.getElementById("toggleAdminPassword");
+
+function clearPasswordError() {
+  passwordField?.classList.remove("is-error");
+  passwordInput?.removeAttribute("aria-invalid");
+  if (loginError) {
+    loginError.textContent = "";
+    loginError.hidden = true;
+  }
+}
+
+function showPasswordError(message) {
+  passwordField?.classList.add("is-error");
+  passwordInput?.setAttribute("aria-invalid", "true");
+  if (loginError) {
+    loginError.textContent = message;
+    loginError.hidden = false;
+  }
+  passwordInput?.focus();
+}
+
+passwordInput?.addEventListener("input", clearPasswordError);
+togglePassBtn?.addEventListener("click", () => {
+  if (!passwordInput) return;
+  const isHidden = passwordInput.type === "password";
+  passwordInput.type = isHidden ? "text" : "password";
+  togglePassBtn.textContent = isHidden ? "Ocultar" : "Ver";
+});
+
 function highlightCurrentNav() {
   const current = window.location.pathname.split("/").pop() || "index.html";
   document.querySelectorAll(".admin-nav-link[data-page]").forEach((link) => {
@@ -40,24 +85,19 @@ async function isAuthorizedAdmin(user) {
   return snap.exists() && snap.data()?.active === true;
 }
 
-const loginForm = document.getElementById("adminLoginForm");
-const loginError = document.getElementById("adminAuthError");
-const logoutBtn = document.getElementById("adminLogoutBtn");
-const shell = document.getElementById("adminProtectedShell");
-const userBadge = document.getElementById("adminUserBadge");
-
 loginForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (loginError) loginError.hidden = true;
+  clearPasswordError();
   const email = document.getElementById("adminEmailInput")?.value.trim() || "";
-  const pass = document.getElementById("adminPasswordInput")?.value || "";
+  const pass = passwordInput?.value || "";
   try {
     await signInWithEmailAndPassword(auth, email, pass);
-  } catch {
-    if (loginError) {
-      loginError.textContent = "Credenciales inválidas.";
-      loginError.hidden = false;
-    }
+  } catch (err) {
+    const msg =
+      err?.code === "auth/too-many-requests"
+        ? "Demasiados intentos. Espera un momento e inténtalo de nuevo."
+        : "Credenciales inválidas. Verifica tu contraseña.";
+    showPasswordError(msg);
   }
 });
 
@@ -66,41 +106,6 @@ logoutBtn?.addEventListener("click", async () => {
 });
 
 highlightCurrentNav();
-
-onAuthStateChanged(auth, async (user) => {
-  const ok = await isAuthorizedAdmin(user);
-  if (!ok) {
-    if (user) await signOut(auth);
-    document.body.classList.remove("admin-authorized");
-    document.body.classList.add("admin-locked");
-    if (shell) shell.hidden = true;
-    return;
-  }
-
-  document.body.classList.remove("admin-locked");
-  document.body.classList.add("admin-authorized");
-  if (shell) shell.hidden = false;
-  if (userBadge) userBadge.textContent = user.email || "Admin";
-
-const page = document.querySelector("main[data-admin-page]")?.dataset.adminPage || "";
-  try {
-    await loadPageData(page);
-  } catch (err) {
-    console.error(`Error cargando datos para "${page}":`, err);
-  }
-});
-  // Cargar solo lo que necesita `page`: facturacion | clientes | vendedores | precios | analitica
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  orderBy,
-  query
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
-// Reutiliza `db` ya inicializado en admin-mpa.js
 
 async function loadConfiguracion() {
   const snap = await getDoc(doc(db, "configuracion", "general"));
@@ -132,72 +137,59 @@ async function loadPageData(page) {
         loadClientes(),
         loadVendedores()
       ]);
-      renderConfigForm(config);
-      renderClientSelector(clientes);
-      renderSellerSelector(vendedores);
+      window.renderConfigForm?.(config);
+      window.renderClientSelector?.(clientes);
+      window.renderSellerSelector?.(vendedores);
       break;
     }
-
     case "clientes": {
       const clientes = await loadClientes();
-      renderClientsTable(clientes);
+      window.renderClientsTable?.(clientes);
       break;
     }
-
     case "vendedores": {
       const vendedores = await loadVendedores();
-      renderSellersList(vendedores);
+      window.renderSellersList?.(vendedores);
       break;
     }
-
     case "precios": {
       const config = await loadConfiguracion();
-      renderConfigForm(config);
+      window.renderConfigForm?.(config);
       break;
     }
-
     case "analitica": {
       const [config, facturas] = await Promise.all([
         loadConfiguracion(),
         loadFacturas(250)
       ]);
-      renderAnalytics(facturas, config);
+      window.renderAnalytics?.(facturas, config);
       break;
     }
-
     default:
       break;
   }
-  const togglePassBtn = document.getElementById("toggleAdminPassword");
-const passInput = document.getElementById("adminPasswordInput");
-togglePassBtn?.addEventListener("click", () => {
-  if (!passInput) return;
-  const isHidden = passInput.type === "password";
-  passInput.type = isHidden ? "text" : "password";
-  togglePassBtn.textContent = isHidden ? "Ocultar" : "Ver";
+}
+
+onAuthStateChanged(auth, async (user) => {
+  const ok = await isAuthorizedAdmin(user);
+  if (!ok) {
+    if (user) await signOut(auth);
+    document.body.classList.remove("admin-authorized");
+    document.body.classList.add("admin-locked");
+    if (shell) shell.hidden = true;
+    return;
+  }
+
+  clearPasswordError();
+  document.body.classList.remove("admin-locked");
+  document.body.classList.add("admin-authorized");
+  if (shell) shell.hidden = false;
+  if (userBadge) userBadge.textContent = user.email || "Admin";
+
+  const page = shell?.dataset.adminPage || "";
+  try {
+    await loadPageData(page);
+  } catch (err) {
+    console.error(`Error cargando datos para "${page}":`, err);
+  }
 });
-const passwordField = document.getElementById("adminPasswordField");
-const passwordInput = document.getElementById("adminPasswordInput");
-const authErrorEl = document.getElementById("adminAuthError");
-
-function clearPasswordError() {
-  passwordField?.classList.remove("is-error");
-  passwordInput?.removeAttribute("aria-invalid");
-  if (authErrorEl) {
-    authErrorEl.textContent = "";
-    authErrorEl.hidden = true;
-  }
-}
-
-function showPasswordError(message) {
-  passwordField?.classList.add("is-error");
-  passwordInput?.setAttribute("aria-invalid", "true");
-  if (authErrorEl) {
-    authErrorEl.textContent = message;
-    authErrorEl.hidden = false;
-  }
-  passwordInput?.focus();
-}
-
-passwordInput?.addEventListener("input", clearPasswordError);
-}
