@@ -1,3 +1,15 @@
+#adminProtectedShell {
+  display: none;
+}
+
+body.admin-authorized #adminProtectedShell {
+  display: block;
+}
+
+body.admin-authorized #adminLoginGate {
+  display: none;
+}
+
 .admin-topbar {
   display: flex;
   flex-wrap: wrap;
@@ -24,4 +36,70 @@
 .admin-tab.is-active {
   font-weight: 600;
   outline: 2px solid currentColor;
+}
+/* Fondo oscuro garantizado aunque styles.css tarde o falle */
+html,
+body {
+  background-color: var(--bg-main, #060b11);
+  color: var(--text-primary, #f8fafc);
+  min-height: 100vh;
+}
+
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.25rem;
+  background-color: rgba(6, 11, 17, 0.94);
+  border-bottom: 1px solid var(--border-subtle, rgba(30, 41, 59, 0.85));
+  backdrop-filter: blur(10px);
+}
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.65rem;
+  background-color: var(--surface, #0d1520);
+  color: var(--text-secondary, #cbd5e1);
+  border: 1px solid var(--border-subtle, rgba(30, 41, 59, 0.85));
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-tab:hover {
+  background-color: var(--surface-hover, #142030);
+  color: var(--text-primary, #f8fafc);
+  border-color: var(--accent-border, rgba(0, 230, 118, 0.35));
+}
+
+.admin-tab.is-active {
+  background-color: var(--accent-soft, rgba(0, 230, 118, 0.14));
+  color: var(--accent, #00e676);
+  border-color: var(--accent, #00e676);
+  outline: none;
+}
+
+.admin-main {
+  padding: 2rem 0 4rem;
+}
+
+/* Mantén blanco únicamente el área imprimible del recibo */
+.receipt-sheet,
+.sheet-form-card {
+  background-color: #ffffff;
+  color: #0f172a;
 }
