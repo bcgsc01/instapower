@@ -1,0 +1,54 @@
+html, body {
+  background-color: var(--bg-main, #060b11);
+  color: var(--text-primary, #f8fafc);
+  min-height: 100vh;
+}
+
+body.admin-locked #adminProtectedShell {
+  display: none !important;
+}
+
+body.admin-authorized #adminLoginGate {
+  display: none !important;
+}
+
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.25rem;
+  background-color: rgba(6, 11, 17, 0.96);
+  border-bottom: 1px solid var(--border-subtle, rgba(30, 41, 59, 0.85));
+}
+
+.admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.admin-nav-link {
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.55rem;
+  text-decoration: none;
+  color: var(--text-secondary, #cbd5e1);
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin-nav-link:hover {
+  background-color: var(--surface-hover, #142030);
+  color: var(--text-primary, #f8fafc);
+}
+
+.admin-nav-link.is-active {
+  background-color: var(--accent-soft, rgba(0, 230, 118, 0.14));
+  color: var(--accent, #00e676);
+  border-color: var(--accent, #00e676);
+}

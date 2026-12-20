@@ -1,0 +1,53 @@
+<!-- Fragmento común en el <header> de cada página de admin/ -->
+<header class="admin-topbar">
+  <div class="admin-brand">
+    <strong>InstaPower Admin</strong>
+    <span id="adminUserBadge" class="admin-badge">—</span>
+  </div>
+
+  <nav class="admin-nav" aria-label="Secciones administrativas">
+    <a class="admin-nav-link" data-page="facturacion.html" href="./facturacion.html">Facturación</a>
+    <a class="admin-nav-link" data-page="clientes.html" href="./clientes.html">Clientes</a>
+    <a class="admin-nav-link" data-page="vendedores.html" href="./vendedores.html">Vendedores</a>
+    <a class="admin-nav-link" data-page="precios.html" href="./precios.html">Tasas y Precios</a>
+    <a class="admin-nav-link" data-page="analitica.html" href="./analitica.html">Analítica</a>
+  </nav>
+
+  <div class="admin-actions">
+    <a class="admin-nav-link" href="../index.html">Ver tienda</a>
+    <button id="adminLogoutBtn" type="button" class="btn-logout">Salir</button>
+  </div>
+</header>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Facturación · InstaPower Admin</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="./admin-mpa.css" />
+</head>
+<body class="admin-locked">
+  <!-- Gate de acceso (visible solo si no hay sesión autorizada) -->
+  <section id="adminLoginGate" class="admin-gate">
+    <form id="adminLoginForm" class="admin-login-card">
+      <h1>Acceso Administrativo</h1>
+      <input id="adminEmailInput" type="email" required autocomplete="username" placeholder="Correo" />
+      <input id="adminPasswordInput" type="password" required autocomplete="current-password" placeholder="Contraseña" />
+      <button type="submit">Iniciar sesión</button>
+      <p id="adminAuthError" class="admin-error" hidden></p>
+    </form>
+  </section>
+
+  <!-- Shell protegido -->
+  <div id="adminProtectedShell" hidden>
+    <!-- Pega aquí el <header class="admin-topbar"> de arriba -->
+
+    <main class="container admin-main" data-admin-page="facturacion">
+      <!-- Contenido exclusivo de Facturación y Recibo -->
+    </main>
+  </div>
+
+  <script type="module" src="./admin-mpa.js"></script>
+</body>
+</html>
