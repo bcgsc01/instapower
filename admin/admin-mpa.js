@@ -168,4 +168,12 @@ async function loadPageData(page) {
     default:
       break;
   }
+  const togglePassBtn = document.getElementById("toggleAdminPassword");
+const passInput = document.getElementById("adminPasswordInput");
+togglePassBtn?.addEventListener("click", () => {
+  if (!passInput) return;
+  const isHidden = passInput.type === "password";
+  passInput.type = isHidden ? "text" : "password";
+  togglePassBtn.textContent = isHidden ? "Ocultar" : "Ver";
+});
 }

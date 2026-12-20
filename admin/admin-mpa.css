@@ -52,3 +52,201 @@ body.admin-authorized #adminLoginGate {
   color: var(--accent, #00e676);
   border-color: var(--accent, #00e676);
 }
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap");
+
+:root {
+  --ip-bg: #0d0d0d;
+  --ip-surface: #151920;
+  --ip-surface-elevated: rgba(21, 25, 32, 0.92);
+  --ip-border: #2b303a;
+  --ip-text: #ffffff;
+  --ip-muted: #9aa4b2;
+  --ip-accent: #00e676;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(0, 230, 118, 0.08), transparent 45%),
+    var(--ip-bg);
+  color: var(--ip-text);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+body.admin-locked #adminProtectedShell {
+  display: none !important;
+}
+
+body.admin-authorized #adminLoginGate {
+  display: none !important;
+}
+
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  background: rgba(13, 13, 13, 0.9);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--ip-border);
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-brand-logo {
+  height: 28px;
+  width: auto;
+  display: block;
+}
+
+.admin-badge {
+  font-size: 0.78rem;
+  color: var(--ip-muted);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--ip-border);
+}
+
+.admin-gate {
+  min-height: calc(100vh - 64px);
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.admin-login-card {
+  width: 100%;
+  max-width: 410px;
+  padding: 2.25rem 2rem;
+  border-radius: 18px;
+  background: var(--ip-surface-elevated);
+  border: 1px solid var(--ip-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.admin-login-brand {
+  text-align: center;
+}
+
+.admin-login-logo {
+  height: 54px;
+  width: auto;
+  margin: 0 auto 0.9rem;
+  display: block;
+}
+
+.admin-login-card h1 {
+  margin: 0;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: 1.65rem;
+  letter-spacing: -0.02em;
+}
+
+.admin-login-subtitle {
+  margin: 0.35rem 0 0;
+  color: var(--ip-muted);
+  font-size: 0.9rem;
+}
+
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.admin-field label {
+  font-size: 0.84rem;
+  color: #d6dde6;
+  font-weight: 500;
+}
+
+.admin-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.78rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--ip-border);
+  background: #0f131a;
+  color: var(--ip-text);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-field input:focus {
+  border-color: var(--ip-accent);
+  box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.14);
+}
+
+.admin-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.admin-password-wrap input {
+  padding-right: 3.75rem;
+}
+
+.admin-password-toggle {
+  position: absolute;
+  right: 0.55rem;
+  background: transparent;
+  border: 0;
+  color: var(--ip-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0.45rem;
+}
+
+.admin-login-submit {
+  margin-top: 0.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 230, 118, 0.55);
+  background: #111820;
+  color: var(--ip-text);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(0, 230, 118, 0.16);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.admin-login-submit:hover {
+  background: #17222e;
+  transform: translateY(-1px);
+}
+
+.admin-error {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  font-size: 0.85rem;
+}
+
+.admin-login-footer {
+  margin: 0.25rem 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--ip-muted);
+}
