@@ -3,9 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Facturación · InstaPower Admin</title>
+    <title>Facturas · InstaPower Admin</title>
     <link rel="stylesheet" href="../styles.css" />
     <link rel="stylesheet" href="./admin-mpa.css" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/instapower-logo.png" />
+    <link rel="apple-touch-icon" href="../assets/instapower-logo.png" />
   </head>
   <body class="admin-locked">
     <header class="admin-topbar">
@@ -56,9 +58,7 @@
           />
         </div>
 
-        <div class="admin-field" id="adminPasswordField">
-          <label for="adminPasswordInput">Contraseña</label>
-          <div class="admin-password-wrap">
+           <div class="admin-password-wrap">
             <input
               id="adminPasswordInput"
               type="password"
@@ -70,12 +70,23 @@
               id="toggleAdminPassword"
               type="button"
               class="admin-password-toggle"
-              aria-label="Mostrar u ocultar contraseña"
+              aria-label="Mostrar contraseña"
+              aria-pressed="false"
             >
-              Ver
+              <!-- Ojo abierto (mostrar contraseña) -->
+              <svg class="icon-eye" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <!-- Ojo tachado (ocultar contraseña) -->
+              <svg class="icon-eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94" />
+                <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19" />
+                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
             </button>
           </div>
-        </div>
 
         <button type="submit" class="admin-login-submit">Iniciar sesión</button>
         <p id="adminAuthError" class="admin-error" hidden></p>

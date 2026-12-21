@@ -79,17 +79,29 @@ function showPasswordError(message) {
 }
 
 passwordInput?.addEventListener("input", clearPasswordError);
+const eyeIcon = togglePassBtn?.querySelector(".icon-eye");
+const eyeOffIcon = togglePassBtn?.querySelector(".icon-eye-off");
+
 togglePassBtn?.addEventListener("click", () => {
   if (!passwordInput) return;
-  const isHidden = passwordInput.type === "password";
-  passwordInput.type = isHidden ? "text" : "password";
-  togglePassBtn.textContent = isHidden ? "Ocultar" : "Ver";
+  const showText = passwordInput.type === "password";
+  passwordInput.type = showText ? "text" : "password";
+
+  togglePassBtn.setAttribute("aria-pressed", String(showText));
+  togglePassBtn.setAttribute(
+    "aria-label",
+    showText ? "Ocultar contraseña" : "Mostrar contraseña"
+  );
+
+  if (eyeIcon) eyeIcon.hidden = showText;
+  if (eyeOffIcon) eyeOffIcon.hidden = !showText;
 });
 
 function highlightCurrentNav() {
-  const current = window.location.pathname.split("/").pop() || "index.html";
+  const current = (window.location.pathname.split("/").pop() || "facturacion.html").toLowerCase();
   document.querySelectorAll(".admin-nav-link[data-page]").forEach((link) => {
-    const active = link.dataset.page === current;
+    const target = (link.dataset.page || "").toLowerCase();
+    const active = target === current;
     link.classList.toggle("is-active", active);
     link.setAttribute("aria-current", active ? "page" : "false");
   });
