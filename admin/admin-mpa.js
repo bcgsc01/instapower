@@ -164,6 +164,11 @@ async function loadPageData(page) {
       window.renderClientsTable?.(clientes);
       break;
     }
+    case "facturas": {
+      const facturas = await loadFacturas(250);
+      renderInvoicesTable(facturas);
+      break;
+    }
     case "vendedores": {
       const vendedores = await loadVendedores();
       window.renderSellersList?.(vendedores);
@@ -258,33 +263,40 @@ function formatMoney(val, currency = "USD") {
   return currency === "VES" ? `Bs ${formatted}` : `USD ${formatted}`;
 }
 
-function renderInvoiceTotals() {
-  const currency = document.getElementById("invMoneda")?.value || "USD";
-  const shipping = parseFloat(document.getElementById("invFlete")?.value) || 0;
-  const subtotal = invoiceState.lines.reduce((sum, l) => sum + l.cantidad * l.precio, 0);
-  const total = subtotal + shipping;
+function renderInvoicesTable(facturas = []) {
+  const tbody = document.getElementById("invoicesTableBody");
+  if (!tbody) return;
 
-  const tbody = document.getElementById("sheetItemsBody");
-  if (tbody) {
-    tbody.innerHTML = "";
-    const minRows = 6;
-    const rowsToRender = Math.max(minRows, invoiceState.lines.length);
-    for (let i = 0; i < rowsToRender; i++) {
-      const line = invoiceState.lines[i];
-      const tr = document.createElement("tr");
-      if (line) {
-        tr.innerHTML = `
-          <td>${line.producto}</td>
-          <td>${line.cantidad}</td>
-          <td>${line.descripcion || "—"}</td>
-          <td>${formatMoney(line.precio, currency)}</td>
-          <td>${formatMoney(line.cantidad * line.precio, currency)}</td>
-        `;
-      } else {
-        tr.innerHTML = `<td></td><td></td><td></td><td></td><td>${formatMoney(0, currency)}</td>`;
-      }
-      tbody.appendChild(tr);
-    }
+  if (!facturas.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="admin-empty">No hay facturas registradas.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = "";
+  for (const f of facturas) {
+    const tr = document.createElement("tr");
+    const nro = f.numero || f.nroEntrega || f.id.slice(0, 6);
+    const fecha = f.fecha || "—";
+    const cliente = f.clienteNombre || f.nombre || "—";
+    const vendedor = f.vendedor || "InstaPower";
+    const moneda = f.moneda || "USD";
+    const total =
+      typeof formatMoney === "function"
+        ? formatMoney(f.total, moneda)
+        : `${moneda} ${Number(f.total || 0).toFixed(2)}`;
+
+    tr.innerHTML = `
+      <td>${nro}</td>
+      <td>${fecha}</td>
+      <td>${cliente}</td>
+      <td>${vendedor}</td>
+      <td>${moneda}</td>
+      <td>${total}</td>
+      <td>
+        <button type="button" class="ip-btn-dark" data-invoice-id="${f.id}">Ver / Imprimir</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
   }
 
   const subEl = document.getElementById("sheetSubtotal");

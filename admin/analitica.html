@@ -20,7 +20,7 @@
 
       <nav class="admin-nav" aria-label="Secciones administrativas">
         <a class="admin-nav-link" data-page="facturacion.html" href="./facturacion.html">Facturación</a>
-        <a class="admin-nav-link" data-page="facturacion.html" href="./facturas.html">Facturas</a>
+        <a class="admin-nav-link" data-page="facturas.html" href="./facturas.html">Facturas</a>
         <a class="admin-nav-link" data-page="clientes.html" href="./clientes.html">Clientes</a>
         <a class="admin-nav-link" data-page="vendedores.html" href="./vendedores.html">Vendedores</a>
         <a class="admin-nav-link" data-page="precios.html" href="./precios.html">Tasas y Precios</a>
@@ -83,9 +83,44 @@
       </form>
     </section>
 
-   <main id="adminProtectedShell" class="admin-shell" data-admin-page="Analitica" hidden>
-      <!-- Aquí va el contenido específico de cada vista (facturación, clientes, etc.) -->
-    </main>
+   <main id="adminProtectedShell" class="admin-shell" data-admin-page="analitica" hidden>
+  <section class="admin-section-head">
+    <div>
+      <h1>Analítica</h1>
+      <p class="admin-muted">Resumen de facturación y rendimiento por vendedor y moneda.</p>
+    </div>
+  </section>
+
+  <section class="admin-kpi-grid">
+    <article class="admin-card kpi-card">
+      <span class="kpi-label">Facturas emitidas</span>
+      <strong id="kpiTotalInvoices" class="kpi-value">0</strong>
+    </article>
+    <article class="admin-card kpi-card">
+      <span class="kpi-label">Ingresos (USD eq.)</span>
+      <strong id="kpiTotalUsd" class="kpi-value">$0.00</strong>
+    </article>
+    <article class="admin-card kpi-card">
+      <span class="kpi-label">Ticket promedio</span>
+      <strong id="kpiAvgTicket" class="kpi-value">$0.00</strong>
+    </article>
+    <article class="admin-card kpi-card">
+      <span class="kpi-label">Vendedor top</span>
+      <strong id="kpiTopSeller" class="kpi-value">—</strong>
+    </article>
+  </section>
+
+  <div class="admin-two-col">
+    <section class="admin-card">
+      <h2>Ventas por vendedor</h2>
+      <div id="analyticsBySeller" class="admin-empty">Sin datos suficientes.</div>
+    </section>
+    <section class="admin-card">
+      <h2>Distribución por moneda / método</h2>
+      <div id="analyticsByCurrency" class="admin-empty">Sin datos suficientes.</div>
+    </section>
+  </div>
+</main>
 
     <script type="module" src="./admin-mpa.js"></script>
   </body>

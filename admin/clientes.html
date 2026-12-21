@@ -83,9 +83,38 @@
       </form>
     </section>
 
-   <main id="adminProtectedShell" class="admin-shell" data-admin-page="Clientes" hidden>
-      <!-- Aquí va el contenido específico de cada vista (facturación, clientes, etc.) -->
-    </main>
+   <main id="adminProtectedShell" class="admin-shell" data-admin-page="clientes" hidden>
+  <section class="admin-section-head">
+    <div>
+      <h1>Clientes</h1>
+      <p class="admin-muted">Directorio sincronizado con Firestore para autocompletar facturación.</p>
+    </div>
+    <div class="admin-toolbar">
+      <input id="searchClientInput" type="search" class="ip-control" placeholder="Buscar cliente por nombre o C.I/RIF..." />
+    </div>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Nombre / Razón Social</th>
+            <th>C.I / RIF</th>
+            <th>Teléfono</th>
+            <th>Dirección</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="clientsTableBody">
+          <tr>
+            <td colspan="5" class="admin-empty">Cargando clientes...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
 
     <script type="module" src="./admin-mpa.js"></script>
   </body>

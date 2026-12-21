@@ -83,10 +83,51 @@
       </form>
     </section>
 
-   <main id="adminProtectedShell" class="admin-shell" data-admin-page="Precios" hidden>
-      <!-- Aquí va el contenido específico de cada vista (facturación, clientes, etc.) -->
-    </main>
+   <main id="adminProtectedShell" class="admin-shell" data-admin-page="precios" hidden>
+  <section class="admin-section-head">
+    <div>
+      <h1>Tasas y Precios</h1>
+      <p class="admin-muted">Los cambios se reflejan automáticamente en Facturación.</p>
+    </div>
+    <span id="ownerModeBadge" class="admin-badge">Solo lectura / Owner</span>
+  </section>
 
+  <div class="admin-two-col">
+    <section class="admin-card">
+      <h2>Tasas de cambio (Base USD)</h2>
+      <form id="ratesConfigForm" class="admin-stack-form">
+        <div class="admin-field">
+          <label for="rateVesInput">VES (Bs.)</label>
+          <input id="rateVesInput" type="number" step="0.01" min="0" class="ip-control" />
+        </div>
+        <div class="admin-field">
+          <label for="rateCopInput">COP (Pesos colombianos)</label>
+          <input id="rateCopInput" type="number" step="1" min="0" class="ip-control" />
+        </div>
+        <div class="admin-field">
+          <label for="rateNequiInput">Nequi (COP)</label>
+          <input id="rateNequiInput" type="number" step="1" min="0" class="ip-control" />
+        </div>
+        <div class="admin-field">
+          <label for="rateDepositoInput">Depósito Bancario</label>
+          <input id="rateDepositoInput" type="number" step="0.01" min="0" class="ip-control" />
+        </div>
+        <div class="admin-field">
+          <label for="rateUsdtInput">USDT</label>
+          <input id="rateUsdtInput" type="number" step="0.001" min="0" class="ip-control" />
+        </div>
+        <button id="saveRatesBtn" type="submit" class="ip-btn-neon">Guardar tasas</button>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <h2>Catálogo de productos</h2>
+      <div id="productsConfigList" class="admin-stack-form">
+        <p class="admin-empty">Cargando productos...</p>
+      </div>
+    </section>
+  </div>
+</main>
     <script type="module" src="./admin-mpa.js"></script>
   </body>
 </html>

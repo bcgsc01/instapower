@@ -83,9 +83,25 @@
       </form>
     </section>
 
-   <main id="adminProtectedShell" class="admin-shell" data-admin-page="Vendedores" hidden>
-      <!-- Aquí va el contenido específico de cada vista (facturación, clientes, etc.) -->
-    </main>
+   <main id="adminProtectedShell" class="admin-shell" data-admin-page="vendedores" hidden>
+  <section class="admin-section-head">
+    <div>
+      <h1>Vendedores</h1>
+      <p class="admin-muted">Administra los vendedores disponibles en las notas de entrega.</p>
+    </div>
+  </section>
+
+  <section class="admin-card">
+    <form id="addSellerForm" class="admin-inline-form">
+      <input id="sellerNameInput" type="text" class="ip-control" placeholder="Nombre del nuevo vendedor" required />
+      <button type="submit" class="ip-btn-neon">+ Agregar vendedor</button>
+    </form>
+
+    <ul id="sellersListContainer" class="admin-list-grid">
+      <li class="admin-empty">Cargando vendedores...</li>
+    </ul>
+  </section>
+</main>
 
     <script type="module" src="./admin-mpa.js"></script>
   </body>

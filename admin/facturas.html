@@ -83,9 +83,49 @@
       </form>
     </section>
 
-   <main id="adminProtectedShell" class="admin-shell" data-admin-page="Facturas" hidden>
-      <!-- Aquí va el contenido específico de cada vista (facturación, clientes, etc.) -->
-    </main>
+   <main id="adminProtectedShell" class="admin-shell" data-admin-page="facturas" hidden>
+  <section class="admin-section-head">
+    <div>
+      <h1>Historial de Facturas</h1>
+      <p class="admin-muted">Consulta, filtra y reimprime recibos guardados en la nube.</p>
+    </div>
+    <div class="admin-toolbar">
+      <input id="searchInvoiceInput" type="search" class="ip-control" placeholder="Buscar por N°, cliente o vendedor..." />
+      <select id="filterInvoiceCurrency" class="ip-control">
+        <option value="">Todas las monedas</option>
+        <option value="USD">USD</option>
+        <option value="VES">VES (Bs.)</option>
+        <option value="COP">COP</option>
+        <option value="NEQUI">Nequi</option>
+        <option value="DEPOSITO">Depósito</option>
+        <option value="USDT">USDT</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>N° Entrega</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Vendedor</th>
+            <th>Moneda</th>
+            <th>Total</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="invoicesTableBody">
+          <tr>
+            <td colspan="7" class="admin-empty">Cargando facturas...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
 
     <script type="module" src="./admin-mpa.js"></script>
   </body>
