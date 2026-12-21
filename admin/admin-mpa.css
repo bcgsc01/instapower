@@ -99,6 +99,12 @@ body.admin-authorized #adminLoginGate {
   color: var(--ip-text);
 }
 
+.admin-nav-link:not(.is-active) {
+  background-color: transparent;
+  border-color: transparent;
+  color: #cbd5e1;
+}
+
 .admin-nav-link.is-active {
   background-color: rgba(0, 230, 118, 0.14);
   color: var(--ip-accent);
@@ -175,21 +181,20 @@ body.admin-authorized #adminLoginGate {
   font-weight: 500;
 }
 
-.admin-field input {
-  width: 100%;
-  padding: 0.78rem 0.9rem;
-  border-radius: 10px;
-  border: 1px solid var(--ip-border);
-  background: #0f131a;
-  color: var(--ip-text);
-  font-size: 0.95rem;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+.admin-field input,
+.admin-field input[type="password"],
+.admin-field input[type="text"] {
+  background-color: #0f131a !important;
+  color: var(--ip-text) !important;
 }
 
-.admin-field input:focus {
-  border-color: var(--ip-accent);
-  box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.14);
+.admin-field input:-webkit-autofill,
+.admin-field input:-webkit-autofill:hover,
+.admin-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ip-text) !important;
+  -webkit-box-shadow: 0 0 0 1000px #0f131a inset !important;
+  box-shadow: 0 0 0 1000px #0f131a inset !important;
+  transition: background-color 9999s ease-out 0s;
 }
 
 .admin-password-wrap {

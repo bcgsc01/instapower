@@ -123,8 +123,9 @@ togglePassBtn?.addEventListener("click", () => {
 function highlightCurrentNav() {
   const current = (window.location.pathname.split("/").pop() || "facturacion.html").toLowerCase();
   document.querySelectorAll(".admin-nav-link[data-page]").forEach((link) => {
-    const target = (link.dataset.page || "").toLowerCase();
-    const active = target === current;
+    const page = (link.dataset.page || "").replace(/\.html$/i, "").toLowerCase();
+    const currentClean = current.replace(/\.html$/i, "");
+    const active = page === currentClean;
     link.classList.toggle("is-active", active);
     link.setAttribute("aria-current", active ? "page" : "false");
   });
