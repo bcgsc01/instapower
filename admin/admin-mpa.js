@@ -257,7 +257,74 @@ async function loadFacturas(maxDocs = 250) {
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
+function escapeHtml(value = "") {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
+function formatInvoiceDate(f) {
+  if (f.fecha) return f.fecha;
+  const ts = f.createdAt;
+  if (ts?.toDate) return ts.toDate().toLocaleDateString("es-VE");
+  if (typeof ts?.seconds === "number") {
+    return new Date(ts.seconds * 1000).toLocaleDateString("es-VE");
+  }
+  return "—";
+}
+
+function renderInvoicesTable(facturas = []) {
+  invoiceState.facturas = facturas;
+  const tbody = document.getElementById("invoicesTableBody");
+  if (!tbody) return;
+
+  const search = (document.getElementById("searchInvoiceInput")?.value || "")
+    .trim()
+    .toLowerCase();
+  const currencyFilter = document.getElementById("filterInvoiceCurrency")?.value || "";
+
+  const filtered = facturas.filter((f) => {
+    const moneda = f.moneda || "USD";
+    if (currencyFilter && moneda !== currencyFilter) return false;
+    if (!search) return true;
+
+    const nro = String(f.numero || f.nroEntrega || f.id || "").toLowerCase();
+    const cliente = String(
+      f.clienteNombre || f.cliente?.nombre || f.nombre || ""
+    ).toLowerCase();
+    const vendedor = String(f.vendedor || "InstaPower").toLowerCase();
+    return nro.includes(search) || cliente.includes(search) || vendedor.includes(search);
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="admin-empty">No hay facturas registradas.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((f) => {
+      const nro = f.numero || f.nroEntrega || f.id.slice(0, 6);
+      const fecha = formatInvoiceDate(f);
+      const cliente = f.clienteNombre || f.cliente?.nombre || f.nombre || "—";
+      const vendedor = f.vendedor || "InstaPower";
+      const moneda = f.moneda || "USD";
+      const totalTexto = formatMoney(f.total, moneda);
+
+      return `<tr>
+        <td>${escapeHtml(nro)}</td>
+        <td>${escapeHtml(fecha)}</td>
+        <td>${escapeHtml(cliente)}</td>
+        <td>${escapeHtml(vendedor)}</td>
+        <td>${escapeHtml(moneda)}</td>
+        <td>${escapeHtml(totalTexto)}</td>
+        <td><button type="button" class="ip-btn-dark" data-invoice-id="${escapeHtml(f.id)}">Ver / Imprimir</button></td>
+      </tr>`;
+    })
+    .join("");
+}
 function fillClientFields(client) {
   const name = client?.nombre || client?.razonSocial || "";
   const address = client?.direccion || client?.address || "";
@@ -439,17 +506,31 @@ function renderInvoicesTable(facturas = []) {
     .join("");
 }
 
-function bindInvoiceActions() {
-  const prodSelect = document.getElementById("invProducto");
-  if (prodSelect && prodSelect.dataset.bound !== "true") {
-    prodSelect.dataset.bound = "true";
-    prodSelect.addEventListener("change", (e) => {
-      const opt = e.target.selectedOptions?.[0];
-      if (!opt) return;
-      const desc = document.getElementById("invDescripcion");
-      const price = document.getElementById("invPrecio");
-      if (desc && opt.dataset.descripcion) desc.value = opt.dataset.descripcion;
-      if (price && opt.dataset.precioUsd != null) price.value = opt.dataset.precioUsd;
+function bindInvoicesTableControls() {
+  const searchInput = document.getElementById("searchInvoiceInput");
+  const currencySelect = document.getElementById("filterInvoiceCurrency");
+  const tbody = document.getElementById("invoicesTableBody");
+
+  if (searchInput && searchInput.dataset.bound !== "true") {
+    searchInput.dataset.bound = "true";
+    searchInput.addEventListener("input", () => renderInvoicesTable(invoiceState.facturas));
+  }
+
+  if (currencySelect && currencySelect.dataset.bound !== "true") {
+    currencySelect.dataset.bound = "true";
+    currencySelect.addEventListener("change", () => renderInvoicesTable(invoiceState.facturas));
+  }
+
+  if (tbody && tbody.dataset.bound !== "true") {
+    tbody.dataset.bound = "true";
+    tbody.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-invoice-id]");
+      if (!btn) return;
+      const factura = invoiceState.facturas.find((item) => item.id === btn.dataset.invoiceId);
+      if (!factura) return;
+
+      sessionStorage.setItem("ip_print_invoice", JSON.stringify(factura));
+      window.location.href = "./facturacion.html?print=1";
     });
   }
 

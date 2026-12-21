@@ -199,19 +199,39 @@ body.admin-authorized #adminLoginGate {
 
 .admin-password-wrap {
   position: relative;
-  display: flex;
-  align-items: center;
+  display: block;
+  width: 100%;
   border-radius: 10px;
 }
 
-.admin-password-wrap input {
-  padding-right: 3.75rem;
+.admin-password-wrap input,
+.admin-field input[type="password"],
+.admin-field input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.78rem 3.25rem 0.78rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--ip-border);
+  background-color: #0f131a;
+  color: var(--ip-text);
+  font-size: 0.95rem;
+}
+
+/* Evita que el autocompletado del navegador pinte el fondo blanco */
+.admin-password-wrap input:-webkit-autofill,
+.admin-password-wrap input:-webkit-autofill:hover,
+.admin-password-wrap input:-webkit-autofill:focus,
+.admin-password-wrap input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--ip-text);
+  -webkit-box-shadow: 0 0 0 1000px #0f131a inset;
+  box-shadow: 0 0 0 1000px #0f131a inset;
+  transition: background-color 9999s ease-out 0s;
 }
 
 .admin-password-toggle {
   position: absolute;
-  right: 0.45rem;
   top: 50%;
+  right: 0.65rem;
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
