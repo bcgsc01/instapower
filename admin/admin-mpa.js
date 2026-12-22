@@ -270,32 +270,6 @@ function formatAmountInWords(amount, currency = "USD") {
   const centsText = cents > 0 ? ` CON ${String(cents).padStart(2, "0")}/100` : "";
   return `${numberToWordsEs(integer)} ${meta.wordsLabel}${centsText}`;
 }
-function getCurrencyRate(currency) {
-  if (currency === "USD") return 1;
-  const cfg = invoiceState.config || {};
-  const rates = cfg.rates || {};
-  const rate = Number(rates[currency] ?? cfg.tasaBcv ?? 1);
-  return rate > 0 ? rate : 1;
-}
-
-function formatMoney(val, currency = "USD") {
-  const meta = CURRENCY_META[currency] || CURRENCY_META.USD;
-  const num = Number(val) || 0;
-  const formatted = num.toLocaleString(meta.locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-  return `${meta.prefix} ${formatted}`;
-}
-
-function formatAmountInWords(amount, currency = "USD") {
-  const meta = CURRENCY_META[currency] || CURRENCY_META.USD;
-  const abs = Math.abs(Number(amount) || 0);
-  const integer = Math.floor(abs);
-  const cents = Math.round((abs - integer) * 100);
-  const centsText = cents > 0 ? ` CON ${String(cents).padStart(2, "0")}/100` : "";
-  return `${numberToWordsEs(integer)} ${meta.wordsLabel}${centsText}`;
-}
 
 async function loadConfiguracion() {
   const snap = await getDoc(doc(db, "configuracion", "general"));
@@ -558,13 +532,13 @@ function renderConfigForm(config) {
         : "");
         const isOwner = currentAdminDoc?.role === "owner";
         const priceInput =
-          document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
-        if (priceInput) {
-          priceInput.readOnly = !isOwner;
-          priceInput.tabIndex = isOwner ? 0 : -1;
-          priceInput.style.opacity = isOwner ? "1" : "0.75";
-          priceInput.style.cursor = isOwner ? "text" : "not-allowed";
-        }
+            document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
+          if (priceInput) {
+            priceInput.readOnly = !isOwner;
+            priceInput.tabIndex = isOwner ? 0 : -1;
+            priceInput.style.opacity = isOwner ? "1" : "0.75";
+            priceInput.style.cursor = isOwner ? "text" : "not-allowed";
+          }
   }
 }
 
