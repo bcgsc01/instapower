@@ -237,6 +237,39 @@ function numberToWordsEs(num) {
   return parts.join(" ").trim();
 }
 
+function normalizeCurrency(currency = "USD") {
+  return currency === "Bs" ? "VES" : currency;
+}
+
+function getCurrencyRate(currency) {
+  const code = normalizeCurrency(currency);
+  if (code === "USD") return 1;
+  const cfg = invoiceState.config || {};
+  const rates = cfg.rates || {};
+  const rate = Number(rates[code] ?? cfg.tasaBcv ?? 1);
+  return rate > 0 ? rate : 1;
+}
+
+function formatMoney(val, currency = "USD") {
+  const code = normalizeCurrency(currency);
+  const meta = CURRENCY_META[code] || CURRENCY_META.USD;
+  const num = Number(val) || 0;
+  const formatted = num.toLocaleString(meta.locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  return `${meta.prefix} ${formatted}`;
+}
+
+function formatAmountInWords(amount, currency = "USD") {
+  const code = normalizeCurrency(currency);
+  const meta = CURRENCY_META[code] || CURRENCY_META.USD;
+  const abs = Math.abs(Number(amount) || 0);
+  const integer = Math.floor(abs);
+  const cents = Math.round((abs - integer) * 100);
+  const centsText = cents > 0 ? ` CON ${String(cents).padStart(2, "0")}/100` : "";
+  return `${numberToWordsEs(integer)} ${meta.wordsLabel}${centsText}`;
+}
 function getCurrencyRate(currency) {
   if (currency === "USD") return 1;
   const cfg = invoiceState.config || {};
@@ -523,6 +556,15 @@ function renderConfigForm(config) {
           </div>
         `
         : "");
+        const isOwner = currentAdminDoc?.role === "owner";
+        const priceInput =
+          document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
+        if (priceInput) {
+          priceInput.readOnly = !isOwner;
+          priceInput.tabIndex = isOwner ? 0 : -1;
+          priceInput.style.opacity = isOwner ? "1" : "0.75";
+          priceInput.style.cursor = isOwner ? "text" : "not-allowed";
+        }
   }
 }
 
@@ -615,20 +657,25 @@ function bindInvoicesTableControls() {
   }
 
   const addBtn = document.getElementById("addLineBtn");
-  if (addBtn && addBtn.dataset.bound !== "true") {
-    addBtn.dataset.bound = "true";
-    addBtn.addEventListener("click", () => {
-      const selectedOpt = prodSelect?.selectedOptions?.[0];
-      const producto = selectedOpt?.dataset?.nombre?.trim() || prodSelect?.value?.trim() || "";
-      const cantidad = parseFloat(document.getElementById("invCantidad")?.value) || 1;
-      const descripcion = document.getElementById("invDescripcion")?.value?.trim() || "";
-      const priceInput = document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
-      const precio = parseFloat(priceInput?.value) || 0;
-      if (!producto) return alert("Selecciona un producto primero.");
-      invoiceState.lines.push({ producto, cantidad, descripcion, precio });
-      renderInvoiceTotals();
-    });
-  }
+if (addBtn && addBtn.dataset.bound !== "true") {
+  addBtn.dataset.bound = "true";
+  addBtn.addEventListener("click", () => {
+    const selectedOpt = prodSelect?.selectedOptions?.[0];
+    const producto = selectedOpt?.dataset?.nombre?.trim() || prodSelect?.value?.trim() || "";
+    const cantidad = parseFloat(document.getElementById("invCantidad")?.value) || 1;
+    const descripcion = document.getElementById("invDescripcion")?.value?.trim() || "";
+    const priceInput =
+      document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
+
+    const isOwner = currentAdminDoc?.role === "owner";
+    const catalogPrice = parseFloat(selectedOpt?.dataset?.precioUsd) || 0;
+    const precio = isOwner ? (parseFloat(priceInput?.value) || catalogPrice) : catalogPrice;
+
+    if (!producto) return alert("Selecciona un producto primero.");
+    invoiceState.lines.push({ producto, cantidad, descripcion, precio });
+    renderInvoiceTotals();
+  });
+}
 
   const fleteInput = document.getElementById("invFlete");
   if (fleteInput && fleteInput.dataset.bound !== "true") {
