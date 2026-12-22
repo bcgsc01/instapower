@@ -492,7 +492,7 @@ function renderConfigForm(config) {
   setNum("rateDepositoInput", rates.DEPOSITO);
   setNum("rateUsdtInput", rates.USDT);
 
-  const isOwner = currentAdminDoc?.role === "owner";
+ const isOwner = currentAdminDoc?.role === "owner";
   const badge = document.getElementById("ownerModeBadge");
   if (badge) badge.textContent = isOwner ? "Modo Owner (Edición activa)" : "Solo lectura";
 
@@ -501,44 +501,46 @@ function renderConfigForm(config) {
 
   const listEl = document.getElementById("productsConfigList");
   if (listEl) {
-    listEl.innerHTML =
-      products
-        .map((p, idx) => {
-          const id = escapeHtml(p.id || `prod-${idx}`);
-          const nombre = escapeHtml(p.nombre || "");
-          const desc = escapeHtml(p.descripcion || "");
-          const precio = Number(p.precioUsd ?? p.precio ?? 0);
-          return `
-            <div class="admin-card" data-prod-idx="${idx}" style="padding:0.85rem;display:grid;gap:0.5rem;">
-              <div style="display:grid;grid-template-columns:1fr 110px;gap:0.5rem;">
-                <input type="text" class="ip-control prod-nombre" value="${nombre}" placeholder="Nombre" ${isOwner ? "" : "disabled"} />
-                <input type="number" step="0.01" min="0" class="ip-control prod-precio" value="${precio}" placeholder="USD" ${isOwner ? "" : "disabled"} />
-              </div>
-              <div style="display:flex;gap:0.5rem;">
-                <input type="text" class="ip-control prod-desc" value="${desc}" placeholder="Descripción" style="flex:1;" ${isOwner ? "" : "disabled"} />
-                ${isOwner ? `<button type="button" class="ip-btn-dark prod-remove" data-prod-id="${id}">×</button>` : ""}
-              </div>
+    const cardsHtml = products
+      .map((p, idx) => {
+        const id = escapeHtml(p.id || `prod-${idx}`);
+        const nombre = escapeHtml(p.nombre || "");
+        const desc = escapeHtml(p.descripcion || "");
+        const precio = Number(p.precioUsd ?? p.precio ?? 0);
+        return `
+          <div class="admin-card" data-prod-idx="${idx}" style="padding:0.85rem;display:grid;gap:0.5rem;">
+            <div style="display:grid;grid-template-columns:1fr 110px;gap:0.5rem;">
+              <input type="text" class="ip-control prod-nombre" value="${nombre}" placeholder="Nombre" ${isOwner ? "" : "disabled"} />
+              <input type="number" step="0.01" min="0" class="ip-control prod-precio" value="${precio}" placeholder="USD" ${isOwner ? "" : "disabled"} />
             </div>
-          `;
-        })
-        .join("") +
-      (isOwner
-        ? `
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">
-            <button type="button" id="addCatalogProductBtn" class="ip-btn-dark">+ Agregar producto</button>
-            <button type="button" id="saveCatalogProductsBtn" class="ip-btn-neon">Guardar catálogo</button>
+            <div style="display:flex;gap:0.5rem;">
+              <input type="text" class="ip-control prod-desc" value="${desc}" placeholder="Descripción" style="flex:1;" ${isOwner ? "" : "disabled"} />
+              ${isOwner ? `<button type="button" class="ip-btn-dark prod-remove" data-prod-id="${id}">×</button>` : ""}
+            </div>
           </div>
-        `
-        : "");
-        const isOwner = currentAdminDoc?.role === "owner";
-        const priceInput =
-            document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
-          if (priceInput) {
-            priceInput.readOnly = !isOwner;
-            priceInput.tabIndex = isOwner ? 0 : -1;
-            priceInput.style.opacity = isOwner ? "1" : "0.75";
-            priceInput.style.cursor = isOwner ? "text" : "not-allowed";
-          }
+        `;
+      })
+      .join("");
+
+    const actionsHtml = isOwner
+      ? `
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">
+          <button type="button" id="addCatalogProductBtn" class="ip-btn-dark">+ Agregar producto</button>
+          <button type="button" id="saveCatalogProductsBtn" class="ip-btn-neon">Guardar catálogo</button>
+        </div>
+      `
+      : "";
+
+    listEl.innerHTML = cardsHtml + actionsHtml;
+  }
+
+  const priceInput =
+    document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
+  if (priceInput) {
+    priceInput.readOnly = !isOwner;
+    priceInput.tabIndex = isOwner ? 0 : -1;
+    priceInput.style.opacity = isOwner ? "1" : "0.75";
+    priceInput.style.cursor = isOwner ? "text" : "not-allowed";
   }
 }
 
