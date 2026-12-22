@@ -246,6 +246,17 @@ body.admin-authorized #adminLoginGate {
   cursor: pointer;
 }
 
+/* Evita que el autocompletado del navegador pinte el fondo blanco */
+.admin-password-wrap input:-webkit-autofill,
+.admin-password-wrap input:-webkit-autofill:hover,
+.admin-password-wrap input:-webkit-autofill:focus,
+.admin-password-wrap input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--ip-text);
+  -webkit-box-shadow: 0 0 0 1000px #0f131a inset;
+  box-shadow: 0 0 0 1000px #0f131a inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
 .admin-password-toggle:hover {
   color: var(--ip-text);
   background: rgba(255, 255, 255, 0.06);
@@ -607,13 +618,98 @@ body.admin-authorized #adminLoginGate {
   }
 }
 
+/* =========================================================
+   IMPRESIÓN LIMPIA EN PDF (SOLO EL RECIBO)
+========================================================= */
 @media print {
+  @page {
+    size: auto;
+    margin: 8mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible;
+    background: #ffffff !important;
+  }
+
+  .site-header,
+  .hero,
+  .site-footer,
+  .whatsapp-float,
+  .lightbox,
+  .admin-auth-modal,
   .admin-topbar,
-  .ip-panel,
-  .ip-sheet-actions {
+  .admin-config-panel,
+  .admin-history-card,
+  .sheet-form-card,
+  .receipt-side-buttons {
     display: none !important;
   }
 
+  body > section:not(#adminDashboard),
+  body > .section:not(#adminDashboard),
+  body > .section-alt:not(#adminDashboard) {
+    display: none !important;
+  }
+
+  #adminDashboard,
+  #adminDashboard.section,
+  #adminDashboard.section-alt,
+  #adminDashboard .container,
+  .billing-workspace,
+  .billing-right-col {
+    display: block !important;
+    height: auto !important;
+    overflow: visible;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  #printableReceiptArea,
+  #printableReceiptArea * {
+    visibility: visible !important;
+  }
+
+  #printableReceiptArea {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 6mm !important;
+    border: 2px solid #000000 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+  }
+
+  #printableReceiptArea table {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  #printableReceiptArea tr {
+    display: table-row !important;
+  }
+
+  #printableReceiptArea th,
+  #printableReceiptArea td {
+    display: table-cell !important;
+  }
+
+  .green-cell {
+    background: #386624 !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
   #adminProtectedShell.ip-invoice-shell {
     padding: 0;
     max-width: none;
