@@ -581,7 +581,7 @@ function bindInvoicesTableControls() {
       window.location.href = "./facturacion.html?print=1";
     });
   }
-
+}
   const addBtn = document.getElementById("addLineBtn");
   if (addBtn && addBtn.dataset.bound !== "true") {
     addBtn.dataset.bound = "true";
@@ -671,33 +671,98 @@ function bindInvoicesTableControls() {
   }
 
   const ratesForm = document.getElementById("ratesConfigForm");
-  if (ratesForm && ratesForm.dataset.bound !== "true") {
-    ratesForm.dataset.bound = "true";
-    ratesForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (currentAdminDoc?.role !== "owner") return alert("Solo el owner puede modificar tasas.");
-      const rates = {
-        USD: 1,
-        VES: parseFloat(document.getElementById("rateVesInput")?.value) || 0,
-        COP: parseFloat(document.getElementById("rateCopInput")?.value) || 0,
-        NEQUI: parseFloat(document.getElementById("rateNequiInput")?.value) || 0,
-        DEPOSITO: parseFloat(document.getElementById("rateDepositoInput")?.value) || 0,
-        USDT: parseFloat(document.getElementById("rateUsdtInput")?.value) || 0
-      };
-      await setDoc(doc(db, "configuracion", "general"), { rates, updatedAt: serverTimestamp() }, { merge: true });
-      alert("Tasas guardadas.");
-    });
-  }
+if (ratesForm && ratesForm.dataset.bound !== "true") {
+  ratesForm.dataset.bound = "true";
+  ratesForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (currentAdminDoc?.role !== "owner") {
+      setConfigStatus("Solo el owner puede modificar tasas.", true);
+      return;
+    }
+
+    const parseRate = (id, fallback) => {
+      const v = parseFloat(document.getElementById(id)?.value);
+      return Number.isFinite(v) && v > 0 ? v : fallback;
+    };
+
+    const prevRates = invoiceState.config?.rates || {};
+    const rates = {
+      USD: 1,
+      VES: parseRate("rateVesInput", prevRates.VES ?? invoiceState.config?.tasaBcv ?? 1),
+      COP: parseRate("rateCopInput", prevRates.COP ?? 1),
+      NEQUI: parseRate("rateNequiInput", prevRates.NEQUI ?? 1),
+      DEPOSITO: parseRate("rateDepositoInput", prevRates.DEPOSITO ?? 1),
+      USDT: parseRate("rateUsdtInput", prevRates.USDT ?? 1)
+    };
+
+    try {
+      await setDoc(
+        doc(db, "configuracion", "general"),
+        { rates, tasaBcv: rates.VES, updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+      invoiceState.config = { ...(invoiceState.config || {}), rates, tasaBcv: rates.VES };
+      setConfigStatus("Tasas guardadas y sincronizadas.");
+    } catch (err) {
+      console.error(err);
+      setConfigStatus("Error al guardar tasas.", true);
+    }
+  });
 }
 
-function bindInvoiceActions() {
-  bindInvoicesTableControls();
-}
+const productsList = document.getElementById("productsConfigList");
+if (productsList && productsList.dataset.bound !== "true") {
+  productsList.dataset.bound = "true";
+  productsList.addEventListener("click", async (e) => {
+    if (currentAdminDoc?.role !== "owner") return;
 
-async function loadPageData(page) {
-  subscribeConfiguracion((config) => {
-    renderConfigForm(config);
-    if (page === "facturacion") renderInvoiceTotals();
+    if (e.target.closest("#addCatalogProductBtn")) {
+      invoiceState.productos = [
+        ...invoiceState.productos,
+        { id: `prod-${Date.now()}`, nombre: "", descripcion: "", precioUsd: 0 }
+      ];
+      renderConfigForm({ ...(invoiceState.config || {}), productos: invoiceState.productos });
+      return;
+    }
+
+    const removeBtn = e.target.closest(".prod-remove");
+    if (removeBtn) {
+      const card = removeBtn.closest("[data-prod-idx]");
+      const idx = Number(card?.dataset.prodIdx);
+      if (Number.isInteger(idx)) {
+        invoiceState.productos = invoiceState.productos.filter((_, i) => i !== idx);
+        renderConfigForm({ ...(invoiceState.config || {}), productos: invoiceState.productos });
+      }
+      return;
+    }
+
+    if (e.target.closest("#saveCatalogProductsBtn")) {
+      const cards = [...productsList.querySelectorAll("[data-prod-idx]")];
+      const productos = cards
+        .map((card, i) => {
+          const existing = invoiceState.productos[i] || {};
+          const nombre = card.querySelector(".prod-nombre")?.value.trim() || "";
+          const descripcion = card.querySelector(".prod-desc")?.value.trim() || "";
+          const precioUsd = parseFloat(card.querySelector(".prod-precio")?.value) || 0;
+          return { id: existing.id || `prod-${i}`, nombre, descripcion, precioUsd };
+        })
+        .filter((p) => p.nombre.length > 0);
+
+      try {
+        await setDoc(
+          doc(db, "configuracion", "general"),
+          { productos, updatedAt: serverTimestamp() },
+          { merge: true }
+        );
+        invoiceState.productos = productos;
+        invoiceState.config = { ...(invoiceState.config || {}), productos };
+        renderConfigForm(invoiceState.config);
+        setConfigStatus("Catálogo guardado y sincronizado con Facturación.");
+      } catch (err) {
+        console.error(err);
+        setConfigStatus("Error al guardar el catálogo.", true);
+      }
+    }
   });
 
   switch (page) {
@@ -731,6 +796,7 @@ async function loadPageData(page) {
     }
     case "analitica": {
       const [config, facturas] = await Promise.all([loadConfiguracion(), loadFacturas(250)]);
+      invoiceState.config = config;
       window.renderAnalytics?.(facturas, config);
       break;
     }
@@ -763,3 +829,91 @@ onAuthStateChanged(auth, async (user) => {
     console.error(`Error cargando datos para "${page}":`, err);
   }
 });
+function setConfigStatus(message, isError = false) {
+  let el = document.getElementById("ratesConfigStatus");
+  if (!el) {
+    const form = document.getElementById("ratesConfigForm");
+    if (!form) return;
+    el = document.createElement("p");
+    el.id = "ratesConfigStatus";
+    el.className = "admin-muted";
+    el.style.marginTop = "0.65rem";
+    form.appendChild(el);
+  }
+  el.textContent = message;
+  el.style.color = isError ? "#fca5a5" : "var(--accent, #00e676)";
+}
+function renderConfigForm(config) {
+  const products = Array.isArray(config?.productos) && config.productos.length
+    ? config.productos
+    : invoiceState.productos;
+  invoiceState.productos = products;
+
+  const prodSelect = document.getElementById("invProducto");
+  if (prodSelect) {
+    const currentId = prodSelect.value;
+    prodSelect.innerHTML = `<option value="">-- Seleccione producto --</option>`;
+    products.forEach((p, idx) => {
+      const id = p.id || `prod-${idx}`;
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = p.nombre || id;
+      opt.dataset.nombre = p.nombre || "";
+      opt.dataset.descripcion = p.descripcion || "";
+      opt.dataset.precioUsd = p.precioUsd ?? p.precio ?? 0;
+      prodSelect.appendChild(opt);
+    });
+    if (currentId) prodSelect.value = currentId;
+  }
+
+  const rates = config?.rates || {};
+  const setNum = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val != null && !Number.isNaN(Number(val))) el.value = val;
+  };
+  setNum("rateVesInput", rates.VES ?? config?.tasaBcv);
+  setNum("rateCopInput", rates.COP);
+  setNum("rateNequiInput", rates.NEQUI);
+  setNum("rateDepositoInput", rates.DEPOSITO);
+  setNum("rateUsdtInput", rates.USDT);
+
+  const isOwner = currentAdminDoc?.role === "owner";
+  const badge = document.getElementById("ownerModeBadge");
+  if (badge) badge.textContent = isOwner ? "Modo Owner (Edición activa)" : "Solo lectura";
+
+  const saveRatesBtn = document.getElementById("saveRatesBtn");
+  if (saveRatesBtn) saveRatesBtn.disabled = !isOwner;
+
+  const listEl = document.getElementById("productsConfigList");
+  if (listEl) {
+    listEl.innerHTML =
+      products
+        .map((p, idx) => {
+          const id = escapeHtml(p.id || `prod-${idx}`);
+          const nombre = escapeHtml(p.nombre || "");
+          const desc = escapeHtml(p.descripcion || "");
+          const precio = Number(p.precioUsd ?? p.precio ?? 0);
+          return `
+            <div class="admin-card" data-prod-idx="${idx}" style="padding:0.85rem;display:grid;gap:0.5rem;">
+              <div style="display:grid;grid-template-columns:1fr 110px;gap:0.5rem;">
+                <input type="text" class="ip-control prod-nombre" value="${nombre}" placeholder="Nombre" ${isOwner ? "" : "disabled"} />
+                <input type="number" step="0.01" min="0" class="ip-control prod-precio" value="${precio}" placeholder="USD" ${isOwner ? "" : "disabled"} />
+              </div>
+              <div style="display:flex;gap:0.5rem;">
+                <input type="text" class="ip-control prod-desc" value="${desc}" placeholder="Descripción" style="flex:1;" ${isOwner ? "" : "disabled"} />
+                ${isOwner ? `<button type="button" class="ip-btn-dark prod-remove" data-prod-id="${id}">×</button>` : ""}
+              </div>
+            </div>
+          `;
+        })
+        .join("") +
+      (isOwner
+        ? `
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">
+            <button type="button" id="addCatalogProductBtn" class="ip-btn-dark">+ Agregar producto</button>
+            <button type="button" id="saveCatalogProductsBtn" class="ip-btn-neon">Guardar catálogo</button>
+          </div>
+        `
+        : "");
+  }
+}
