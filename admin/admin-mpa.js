@@ -451,19 +451,42 @@ function renderConfigForm(config) {
     : invoiceState.productos;
   invoiceState.productos = products;
 
-  const prodSelect = document.getElementById("invProducto");
-  if (prodSelect) {
-    const current = prodSelect.value;
-    prodSelect.innerHTML = `<option value="">-- Seleccione producto --</option>`;
-    for (const p of products) {
-      const opt = document.createElement("option");
-      opt.value = p.nombre || p.id;
-      opt.textContent = p.nombre || p.id;
-      opt.dataset.descripcion = p.descripcion || "";
-      opt.dataset.precioUsd = p.precioUsd ?? p.precio ?? 0;
-      prodSelect.appendChild(opt);
+ // 2. En bindInvoicesTableControls(), autocompleta descripción y precio al cambiar el producto:
+    const prodSelect = document.getElementById("invProducto");
+    if (prodSelect && prodSelect.dataset.bound !== "true") {
+      prodSelect.dataset.bound = "true";
+      prodSelect.addEventListener("change", () => {
+  // 3. Al añadir línea, guarda el nombre real del producto (no el id interno):
+    const selectedOpt = prodSelect?.selectedOptions[0];
+    const producto =
+  selectedOpt?.dataset.nombre?.trim() || prodSelect?.value?.trim() || "";
+    const descInput = document.getElementById("invDescripcion");
+    const priceInput =
+      document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
+
+    if (!selectedOpt || !selectedOpt.value) {
+      if (descInput) descInput.value = "";
+      if (priceInput) priceInput.value = "0.00";
+      return;
     }
-    if (current) prodSelect.value = current;
+
+    if (descInput) descInput.value = selectedOpt.dataset.descripcion || "";
+    if (priceInput) {
+      const priceUsd = parseFloat(selectedOpt.dataset.precioUsd) || 0;
+      priceInput.value = priceUsd.toFixed(2);
+    }
+  });
+    // 1. En renderConfigForm(), usa el id/índice como value para no colisionar Mini UPS 10.4k y 20k:
+prodSelect.innerHTML = `<option value="">-- Seleccione producto --</option>`;
+products.forEach((p, idx) => {
+  const opt = document.createElement("option");
+  opt.value = p.id || String(idx);
+  opt.textContent = p.nombre || p.id;
+  opt.dataset.nombre = p.nombre || "";
+  opt.dataset.descripcion = p.descripcion || "";
+  opt.dataset.precioUsd = p.precioUsd ?? p.precio ?? 0;
+  prodSelect.appendChild(opt);
+});
   }
 
   const rates = config?.rates || {};
