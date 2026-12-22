@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
-  <!--Imagen del logo de la barra de la pestaña-->
+  <!-- Imagen del logo de la barra de la pestaña -->
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/instapower-logo.png" />
   <link rel="apple-touch-icon" href="./assets/instapower-logo.png" />
 
@@ -23,52 +23,34 @@
   <!-- =========================================================
        BARRA DE NAVEGACIÓN SUPERIOR
   ========================================================== -->
-     <!--logo superior pagina principal-->
   <header class="site-header">
-  <a href="./index.html" class="brand-link" aria-label="InstaPower">
-    <img src="./assets/instapower-logo.png" alt="Logotipo de InstaPower" class="brand-logo" />
-  </a>
+    <a href="./index.html" class="brand-link" aria-label="InstaPower">
+      <img src="./assets/instapower-logo.png" alt="Logotipo de InstaPower" class="brand-logo" />
+    </a>
 
-      <!-- Enlaces de navegación (Desktop) -->
-      <nav class="main-nav" aria-label="Navegación principal">
-        <a href="#catalogo">Catálogo</a>
-        <a href="#beneficios">Beneficios</a>
-        <a href="#especificaciones">Especificaciones</a>
-        <a href="#precios">Precios</a>
-        <a href="#pagos-entregas">Pagos y Entregas</a>
-        <a href="#condiciones">Condiciones</a>
-      </nav>
+    <!-- Enlaces de navegación (Desktop) -->
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="#catalogo">Catálogo</a>
+      <a href="#beneficios">Beneficios</a>
+      <a href="#especificaciones">Especificaciones</a>
+      <a href="#precios">Precios</a>
+      <a href="#pagos-entregas">Pagos y Entregas</a>
+      <a href="#condiciones">Condiciones</a>
+    </nav>
 
-      <!--Enlace desde la web pública (abre el panel admin en una pestaña nueva)-->
-      <a href="./admin/facturacion.html" target="_blank" rel="noopener noreferrer" class="btn-admin">
-  🔒 Admin
-      </a>
+    <!-- Enlace desde la web pública (abre el panel admin en una pestaña nueva) -->
+    <a href="./admin/facturacion.html" target="_blank" rel="noopener noreferrer" class="btn-admin">
+      🔒 Admin
+    </a>
 
-      <!-- Acciones de Administración en Header -->
-      <!--<div class="header-admin-controls">
-        <button type="button" id="openAdminModalBtn" class="btn btn-secondary btn-sm" aria-label="Acceso administradores">
-          🔒 Admin
-        </button>*-->
-
-        <div id="headerAdminLoggedMenu" class="header-admin-logged" hidden>
-          <button type="button" id="headerToggleConfigBtn" class="btn btn-secondary btn-sm">
-            ⚙️ Tasas y Precios
-          </button>
-          <button type="button" id="headerLogoutBtn" class="btn btn-secondary btn-sm btn-logout-header">
-            🚪 Cerrar sesión
-          </button>
-        </div>
-      </div>
-
-      <!-- Botón CTA WhatsApp en Header -->
-      <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20informaci%C3%B3n%20para%20adquirir%20el%20Mini%20UPS%20TTN."
-         target="_blank" rel="noopener noreferrer"
-         class="btn btn-primary btn-sm">
-        <svg class="icon-wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1 1 0 001.254 1.254l3.032-.892A9.957 9.957 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
-        <span class="hide-mobile">0422-1236799</span>
-        <span class="show-mobile">Pedir</span>
-      </a>
-    </div>
+    <!-- Botón CTA WhatsApp en Header -->
+    <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20estaba%20viendo%20la%20web,%20y%20deseo%20m%C3A1s%20informaci%C3%B3n%20para%20adquirir%20..."
+       target="_blank" rel="noopener noreferrer"
+       class="btn btn-primary btn-sm">
+      <svg class="icon-wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1 1 0 001.254 1.254l3.032-.892A9.957 9.957 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
+      <span class="hide-mobile">0422-1236799</span>
+      <span class="show-mobile">Pedir</span>
+    </a>
   </header>
 
   <!-- =========================================================
@@ -114,7 +96,7 @@
 
         <!-- Botones Directos WhatsApp e Instagram -->
         <div class="hero-actions">
-          <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20quiero%20pedir%20el%20Mini%20UPS%20TTN%20de%2010.400%20mAh%20(%2435%20divisas%20/%20%E2%82%AC55%20BCV)."
+          <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20quiero%20pedir%20el%20Mini%20UPS%20TTN%20de%2010.400%20mAh%20(%2440%20divisas%20/%20%E2%82%AC55%20BCV)."
              target="_blank" rel="noopener noreferrer"
              class="btn btn-primary btn-lg">
             <svg class="icon-wa-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1 1 0 001.254 1.254l3.032-.892A9.957 9.957 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/></svg>
@@ -291,7 +273,7 @@
 
             <a
               id="upsWhatsappBtn"
-              href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20el%20Mini%20UPS%20TTN%2010.400%20mAh%20color%20Negro%20(Promo%20%2435%20divisas%20/%20%E2%82%AC55%20BCV%20tasa%20Euro%20en%20Bs)."
+              href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20el%20Mini%20UPS%20TTN%2010.400%20mAh%20color%20Negro%20(Promo%20%2440%20divisas%20/%20%E2%82%AC55%20BCV%20tasa%20Euro%20en%20Bs)."
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-primary btn-block cat-btn"
@@ -433,7 +415,7 @@
       <div class="spec-cta-row">
         <a
           id="specsWhatsappBtn"
-          href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20el%20Mini%20UPS%20TTN%2010.400%20mAh%20color%20Negro%20(%2435%20divisas%20/%20%E2%82%AC55%20BCV)."
+          href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20pedir%20el%20Mini%20UPS%20TTN%2010.400%20mAh%20color%20Negro%20(%2440%20divisas%20/%20%E2%82%AC55%20BCV)."
           target="_blank"
           rel="noopener noreferrer"
           class="btn btn-primary btn-lg"
@@ -473,7 +455,7 @@
               <li><span class="check accent">✓</span> Delivery GRATIS en el casco de la ciudad San Cristóbal</li>
             </ul>
           </div>
-          <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20comprar%20al%20detal%20el%20Mini%20UPS%20TTN%20en%20%2435%20divisas%20o%20%E2%82%AC55%20BCV."
+          <a href="https://wa.me/584221236799?text=Hola%20InstaPower,%20deseo%20comprar%20al%20detal%20el%20Mini%20UPS%20TTN%20en%20%2440%20divisas%20o%20%E2%82%AC55%20BCV."
              target="_blank" rel="noopener noreferrer"
              class="btn btn-primary btn-block">
             Solicitar al Detal ($40 / €55 BCV)
@@ -643,16 +625,13 @@
        FOOTER
   ========================================================== -->
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <div class="footer-brand">
-          <span class="footer-badge">IP</span>
-          <span class="brand-name sm">Insta<span class="text-accent">Power</span></span>
-        </div>
-        <p class="footer-address">
-          Almacén para retiros previo aviso: Centro de San Cristóbal, 5ta Av. entre calles 12 y 13, Táchira.
-        </p>
-      </div>
+        <a href="./index.html" class="footer-brand" aria-label="InstaPower">
+          <img
+            src="./assets/instapower-logo.png"
+            alt="Logotipo de InstaPower"
+            class="footer-logo"
+          />
+        </a>
 
       <div class="footer-links">
         <div class="footer-socials">
@@ -1000,43 +979,5 @@
       renderSpecs('ups-10400');
     })();
   </script>
-
-  <!-- =========================================================
-       MODAL DE ACCESO ADMINISTRATIVO (FIREBASE AUTH)
-  ========================================================== -->
-  <div class="admin-auth-modal" id="adminAuthModal" aria-hidden="true">
-    <div class="admin-auth-backdrop" id="adminAuthBackdrop"></div>
-    <div class="admin-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="adminAuthTitle">
-      <button type="button" class="admin-close-btn" id="closeAdminAuthBtn" aria-label="Cerrar">✕</button>
-      <span class="eyebrow">Área Restringida</span>
-      <h2 class="admin-auth-title" id="adminAuthTitle">Acceso Administradores</h2>
-      <p class="admin-auth-sub">Inicie sesión con su correo autorizado en InstaPower para gestionar clientes, tasas y facturación.</p>
-
-      <form id="adminLoginForm" class="admin-login-form">
-        <label class="admin-field">
-          <span>Correo electrónico</span>
-          <input type="email" id="adminEmailInput" required placeholder="admin@instapower.com" autocomplete="email" />
-        </label>
-        <label class="admin-field">
-          <span>Contraseña</span>
-          <input type="password" id="adminPasswordInput" required placeholder="••••••••" autocomplete="current-password" />
-        </label>
-        <p class="admin-auth-error" id="adminAuthError" hidden></p>
-        <button type="submit" class="btn btn-primary btn-block" id="adminLoginSubmitBtn">Ingresar al Panel</button>
-      </form>
-    </div>
-  </div>
-  </section>
-
-  <!-- Módulo JavaScript de Firebase Auth, Firestore y Facturación -->
-  <script type="module" src="./admin-facturacion.js"></script>
-  <a
-  href="./admin/facturacion.html"
-  target="_blank"
-  rel="noopener noreferrer"
-  class="btn btn-secondary btn-sm"
->
-  🔒 Admin
-</a>
 </body>
 </html>

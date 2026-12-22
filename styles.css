@@ -75,10 +75,11 @@ ul {
    CONTENEDORES Y UTILIDADES
 ========================================================= */
 .container {
-  width: 100%;
-  max-width: 72rem;
-  margin-left: auto;
-  margin-right: auto;
+  display: block !important;
+  width: 100% !important;
+  max-width: 72rem !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
   padding-left: 1.25rem;
   padding-right: 1.25rem;
 }
@@ -140,7 +141,7 @@ ul {
 .btn-block {
   width: 100%;
   padding: 0.95rem 1.5rem;
-  margin-top: 2rem;
+  margin-top: 1.75rem;
   font-size: 0.95rem;
 }
 
@@ -191,13 +192,38 @@ ul {
    HEADER / NAVEGACIÓN
 ========================================================= */
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
+  gap: 1rem;
   padding: 0.75rem 1.5rem;
   background: rgba(13, 13, 13, 0.94);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid #2b303a;
+}
+
+.btn-admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.52rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-light);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-admin:hover {
+  background: var(--surface-hover);
+  border-color: var(--accent-border);
+  color: var(--accent);
 }
 
 .brand-link {
@@ -227,36 +253,16 @@ ul {
   text-decoration: none;
 }
 
-.brand-text {
-  display: flex;
-  flex-direction: column;
-}
-.site-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  padding: 0.75rem 1.5rem;
-}
-
-.site-nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 1.1rem;
-  min-width: 0;
-}
-
-.site-nav a {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 .site-nav .nav-admin {
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
   border: 1px solid #2b303a;
   background: #151920;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
 }
 
 .brand-name {
@@ -305,8 +311,10 @@ ul {
 ========================================================= */
 .hero {
   position: relative;
-  display: block;
-  width: 100%;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  clear: both !important;
   overflow: hidden;
   padding: 3rem 0 4.5rem;
   border-bottom: 1px solid var(--border-subtle);
@@ -521,8 +529,11 @@ ul {
    SECCIONES Y GRILLAS
 ========================================================= */
 .section {
-  display: block;
-  width: 100%;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  clear: both !important;
+  position: relative;
   padding: 4.5rem 0;
 }
 
@@ -568,6 +579,7 @@ ul {
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   width: 100%;
+  align-items: start;
 }
 
 .grid-2 > *,
@@ -585,6 +597,7 @@ ul {
   border-radius: var(--radius-md);
   padding: 1.65rem;
   min-width: 0;
+  text-align: center;
 }
 
 .card-hover {
@@ -603,6 +616,7 @@ ul {
 .card-header-inline {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
   margin-bottom: 1.15rem;
   min-width: 0;
@@ -690,23 +704,99 @@ ul {
 }
 
 /* =========================================================
-   TARJETAS DE PRECIOS
+   PRECIOS (2 COLUMNAS, ESQUINAS REDONDEADAS Y RIBBON)
 ========================================================= */
-.pricing-card {
+#precios .container,
+#pagos-entregas .container,
+#condiciones .container {
+  max-width: 64rem !important;
+}
+#pagos-entregas .section-header {
+  max-width: 52rem;
+}
+
+#pagos-entregas .info-list strong {
+  display: inline;
+  margin-right: 0.25rem;
+}
+#precios .grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+@media (min-width: 820px) {
+  #precios .grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pricing-card,
+#precios .pricing-card {
   position: relative;
   background-color: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 2rem;
+  padding: 2rem 1.75rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  text-align: center;
   min-width: 0;
+  overflow: visible;
+  box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.65);
+}
+/* =========================================================
+   RESTAURAR LAYOUT ANTERIOR EN #pagos-entregas
+========================================================= */
+#pagos-entregas .container {
+  max-width: 72rem !important;
 }
 
-.pricing-card.featured {
-  border: 2px solid var(--accent);
-  box-shadow: 0 20px 40px -15px rgba(0, 230, 118, 0.14);
+@media (min-width: 820px) {
+  #pagos-entregas .grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch;
+  }
+}
+
+#pagos-entregas .card {
+  text-align: left;
+  height: 100%;
+}
+
+#pagos-entregas .card-header-inline {
+  justify-content: flex-start;
+}
+
+#pagos-entregas .info-list {
+  max-width: none;
+  margin: 0;
+  text-align: left;
+}
+
+#pagos-entregas .info-list strong {
+  display: inline;
+  margin-right: 0.25rem;
+}
+
+#pagos-entregas .schedule-box {
+  text-align: left;
+}
+
+#pagos-entregas .payment-pills {
+  justify-content: flex-start;
+}
+
+#pagos-entregas .section-header {
+  max-width: 52rem;
+}
+.pricing-card.featured,
+#precios .pricing-card.featured {
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 45px -15px rgba(0, 230, 118, 0.22);
 }
 
 .ribbon {
@@ -735,9 +825,10 @@ ul {
 }
 
 .pricing-figure {
-  margin: 1.5rem 0;
+  margin: 1.35rem 0;
   display: flex;
   align-items: baseline;
+  justify-content: center;
   gap: 0.5rem;
 }
 
@@ -758,6 +849,15 @@ ul {
   gap: 0.75rem;
   font-size: 0.9rem;
   color: var(--text-secondary);
+}
+
+.pricing-card .check-list {
+  display: inline-flex;
+  align-items: flex-start;
+  text-align: left;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 100%;
 }
 
 .check-list li {
@@ -788,6 +888,9 @@ ul {
   font-size: 0.9rem;
   color: var(--text-secondary);
   line-height: 1.6;
+  text-align: left;
+  max-width: 34rem;
+  margin: 0 auto;
 }
 
 .info-list strong {
@@ -807,6 +910,7 @@ ul {
   border-radius: 0.75rem;
   background-color: var(--bg-main);
   border: 1px solid var(--border-subtle);
+  text-align: center;
 }
 
 .schedule-tag {
@@ -837,6 +941,7 @@ ul {
 .payment-pills {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.5rem;
   margin-bottom: 1rem;
 }
@@ -880,6 +985,7 @@ ul {
   font-size: 0.9rem;
   color: var(--text-secondary);
   line-height: 1.6;
+  text-align: left;
 }
 
 .bullet-list li {
@@ -899,6 +1005,77 @@ ul {
 
 .bullet.warn {
   color: var(--warning);
+}
+
+/* Condiciones: marcadores en línea + separadores */
+#condiciones .grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+@media (min-width: 820px) {
+  #condiciones .grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#condiciones .card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem;
+}
+
+#condiciones .card-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-bottom: 1rem;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+#condiciones .bullet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 100%;
+  margin: 0;
+  text-align: left;
+}
+
+#condiciones .bullet-list li {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.55rem;
+  padding: 1.05rem 0;
+}
+
+#condiciones .bullet-list li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+#condiciones .bullet {
+  text-align: right;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+#condiciones .bullet-list li > span:last-child {
+  min-width: 0;
+  line-height: 1.6;
+}
+
+#condiciones .card-warning .bullet-list li + li {
+  border-top-color: rgba(245, 158, 11, 0.22);
+}
+
+#condiciones .card-warning .card-title {
+  border-bottom-color: rgba(245, 158, 11, 0.25);
 }
 
 /* =========================================================
@@ -1108,19 +1285,64 @@ ul {
    FOOTER Y BOTÓN FLOTANTE
 ========================================================= */
 .site-footer {
-  display: block;
-  width: 100%;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  clear: both !important;
+  position: relative;
   background-color: var(--bg-footer);
   border-top: 1px solid var(--border-subtle);
-  padding: 2.5rem 0 6rem;
+  padding: 2.5rem 1.25rem 6rem;
+}
+/* =========================================================
+   FOOTER CENTRADO Y SIN SOLAPES CON WHATSAPP
+========================================================= */
+.site-footer .container,
+.site-footer .footer-inner {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 1rem;
+  max-width: 64rem !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
 }
 
+.site-footer .footer-brand {
+  justify-content: center;
+}
+
+.site-footer .footer-logo {
+  height: 52px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.site-footer .footer-address {
+  text-align: center;
+  max-width: 42rem;
+}
+
+.site-footer .footer-links {
+  align-items: center !important;
+  text-align: center !important;
+  gap: 0.45rem;
+}
+
+.site-footer .footer-socials {
+  justify-content: center;
+}
+.site-footer .container,
 .footer-inner {
-  display: flex;
+  display: flex !important;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   gap: 1.25rem;
+  width: 100%;
   text-align: center;
 }
 
@@ -1130,17 +1352,11 @@ ul {
   gap: 0.6rem;
 }
 
-.footer-badge {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background-color: var(--surface);
-  border: 1px solid var(--accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.75rem;
-  font-weight: 900;
+.footer-logo {
+  height: 56px;
+  width: auto;
+  display: block;
+  object-fit: contain;
 }
 
 .footer-address {
@@ -1152,6 +1368,7 @@ ul {
 .footer-links {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.45rem;
   font-size: 0.78rem;
   color: var(--text-muted);
@@ -1196,100 +1413,31 @@ ul {
   background-color: var(--accent-hover);
   transform: scale(1.05);
 }
-
 /* =========================================================
-   RESPONSIVE
+   CENTRADO EXACTO DEL LOGO EN FOOTER
 ========================================================= */
-@media (min-width: 640px) {
-  
-  .hide-mobile {
-    display: inline;
-  }
-
-  .show-mobile {
-    display: none;
-  }
-  .price-divider {
-    display: block;
-  }
-  .hero-actions {
-    flex-direction: row;
-    justify-content: center;
-  }
-  .spec-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: 1rem;
-    padding: 1.1rem 1.65rem;
-  }
-  .footer-inner {
-    flex-direction: row;
-    text-align: left;
-  }
-  .footer-links {
-    align-items: flex-end;
-  }
-  .site-footer {
-    padding-bottom: 3rem;
-  }
-  .site-header{
-    overflow-x: auto;
-  }
+.site-footer .footer-inner > div:first-child,
+.site-footer .footer-brand {
+  width: 100%;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 auto;
 }
 
-@media (min-width: 768px) {
-  .main-nav {
-    display: flex;
-  }
-  .grid-2,
-  .grid-3,
-  .grid-4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.site-footer .footer-logo {
+  height: 54px;
+  width: auto;
+  max-width: 220px;
+  margin: 0 auto;
+  display: block;
+  object-fit: contain;
 }
 
-@media (min-width: 1024px) {
-  .hero {
-    padding: 4.5rem 0 5.5rem;
-  }
-  .hero-grid {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 2.5rem;
-  }
-  .hero-content {
-    text-align: left;
-  }
-  .hero-desc {
-    margin-left: 0;
-  }
-  .hero-price-box {
-    justify-content: flex-start;
-  }
-  .hero-actions {
-    justify-content: flex-start;
-  }
-  .grid-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1100px) {
-  .grid-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-section, .container, .grid-2, .grid-3, .grid-4, .card {
-  max-width: 100% !important;
-  overflow: visible !important;
-}
-.grid-3 {
-  display: grid !important;
-  grid-template-columns: 1fr !important;
-  gap: 1.5rem !important;
-}
-@media (min-width: 900px) {
-  .grid-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
+.site-footer .footer-address {
+  text-align: center !important;
+  margin: 0.45rem auto 0;
 }
 /* =========================================================
    REESTRUCTURACIÓN DE LOGÍSTICA Y PAGOS
@@ -1326,33 +1474,7 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
     gap: 2rem;
   }
 }
-/* =========================================================
-   CIERRE DE HUECOS LATERALES Y ALINEACIÓN DE SECCIONES
-========================================================= */
-.section,
-.section-alt,
-.hero,
-.site-footer {
-  display: block !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  clear: both !important;
-  position: relative;
-}
 
-.container {
-  display: block !important;
-  width: 100% !important;
-  max-width: 72rem !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
-}
-
-.grid-2,
-.grid-3,
-.grid-4 {
-  align-items: start;
-}
 /* =========================================================
    CATÁLOGO DE PRODUCTOS (TWS 895B + MINI UPS 10.4K / 20K)
 ========================================================= */
@@ -1371,6 +1493,7 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  text-align: center;
   min-width: 0;
   transition: border-color 0.2s ease, transform 0.2s ease;
 }
@@ -1464,6 +1587,7 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
 .color-swatches {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.55rem;
 }
 
@@ -1502,6 +1626,7 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
   border: 1px solid var(--border-subtle);
   border-radius: 0.75rem;
   padding: 0.65rem 0.8rem;
+  text-align: center;
 }
 
 .cat-price-label {
@@ -1519,14 +1644,16 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
   margin-top: 0.15rem;
 }
 
-.cat-btn {
-  margin-top: 1rem;
+.cat-price-bs {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
 }
 
-@media (min-width: 768px) {
-  .catalog-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.cat-btn {
+  margin-top: 1rem;
 }
 
 @media (min-width: 768px) {
@@ -1537,8 +1664,9 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
     margin-right: auto;
   }
 }
+
 /* =========================================================
-   RESUMEN RÁPIDO Y BOTÓN EN FICHA TÉCNICA
+   RESUMEN RÁPIDO, SELECTOR Y FICHA TÉCNICA
 ========================================================= */
 .spec-summary-grid {
   display: grid;
@@ -1582,9 +1710,7 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-/* =========================================================
-   SELECTOR DINÁMICO DE PRODUCTO EN FICHA TÉCNICA
-========================================================= */
+
 .spec-tabs {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1659,7 +1785,6 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
   transform: scale(1.25);
 }
 
-/* Animación suave al cambiar el contenido de la ficha */
 @keyframes specFadeIn {
   from {
     opacity: 0;
@@ -1673,16 +1798,6 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
 
 .spec-anim {
   animation: specFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-}
-/* =========================================================
-   PRECIOS EN BOLÍVARES (TASA EURO BCV) Y AVISO DE MONEDA
-========================================================= */
-.cat-price-bs {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  margin-top: 0.25rem;
 }
 
 .alert-info-bs {
@@ -1710,11 +1825,13 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
   gap: 0.4rem;
   padding-left: 1rem;
   list-style: disc;
+  text-align: left;
 }
 
 .alert-info-bs li strong {
   color: var(--text-primary);
 }
+
 /* =========================================================
    MODAL LOGIN Y PANEL DE ADMINISTRACIÓN / FACTURACIÓN
 ========================================================= */
@@ -1905,7 +2022,6 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
   font-weight: 700;
 }
 
-/* Espacio de trabajo de facturación (2 columnas) */
 .billing-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2038,7 +2154,6 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
   background: #cc0000;
 }
 
-/* Recibo estilo hoja de cálculo limpia */
 .billing-right-col {
   display: flex;
   flex-direction: column;
@@ -2139,100 +2254,7 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
 }
 
 /* =========================================================
-   IMPRESIÓN LIMPIA EN PDF (SOLO EL RECIBO)
-========================================================= */
-@media print {
-  @page {
-    size: auto;
-    margin: 8mm;
-  }
-
-  html,
-  body {
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    background: #ffffff !important;
-  }
-
-  .site-header,
-  .hero,
-  .site-footer,
-  .whatsapp-float,
-  .lightbox,
-  .admin-auth-modal,
-  .admin-topbar,
-  .admin-config-panel,
-  .admin-history-card,
-  .sheet-form-card,
-  .receipt-side-buttons {
-    display: none !important;
-  }
-
-  body > section:not(#adminDashboard),
-  body > .section:not(#adminDashboard),
-  body > .section-alt:not(#adminDashboard) {
-    display: none !important;
-  }
-
-  #adminDashboard,
-  #adminDashboard.section,
-  #adminDashboard.section-alt,
-  #adminDashboard .container,
-  .billing-workspace,
-  .billing-right-col {
-    display: block !important;
-    height: auto !important;
-    overflow: visible !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    background: #ffffff !important;
-    box-shadow: none !important;
-  }
-
-  #printableReceiptArea,
-  #printableReceiptArea * {
-    visibility: visible !important;
-  }
-
-  #printableReceiptArea {
-    display: block !important;
-    position: static !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 6mm !important;
-    border: 2px solid #000000 !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    box-shadow: none !important;
-  }
-
-  #printableReceiptArea table {
-    display: table !important;
-    width: 100% !important;
-    border-collapse: collapse !important;
-  }
-
-  #printableReceiptArea tr {
-    display: table-row !important;
-  }
-
-  #printableReceiptArea th,
-  #printableReceiptArea td {
-    display: table-cell !important;
-  }
-
-  .green-cell {
-    background: #386624 !important;
-    color: #ffffff !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-}
-/* =========================================================
-   ANALÍTICA Y GRÁFICAS COLAPSABLES (ESTÉTICA INSTAPOWER)
+   ANALÍTICA Y GRÁFICAS COLAPSABLES
 ========================================================= */
 .admin-analytics-card {
   margin-top: 1.5rem;
@@ -2358,4 +2380,94 @@ section, .container, .grid-2, .grid-3, .grid-4, .card {
 .bar-sub {
   font-size: 0.74rem;
   color: var(--text-muted);
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+@media (min-width: 640px) {
+  .hide-mobile {
+    display: inline;
+  }
+
+  .show-mobile {
+    display: none;
+  }
+
+  .price-divider {
+    display: block;
+  }
+
+  .hero-actions {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .spec-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 1rem;
+    padding: 1.1rem 1.65rem;
+  }
+
+  .site-footer .container,
+  .footer-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .footer-links {
+    align-items: flex-end;
+  }
+}
+
+@media (min-width: 768px) {
+  .main-nav {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.82rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .main-nav {
+    gap: 1.45rem;
+    font-size: 0.875rem;
+  }
+
+  .hero {
+    padding: 4.5rem 0 5.5rem;
+  }
+
+  .hero-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 2.5rem;
+  }
+
+  .hero-content {
+    text-align: left;
+  }
+
+  .hero-desc {
+    margin-left: 0;
+  }
+
+  .hero-price-box {
+    justify-content: flex-start;
+  }
+
+  .hero-actions {
+    justify-content: flex-start;
+  }
+
+  .grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
