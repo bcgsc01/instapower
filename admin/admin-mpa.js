@@ -14,6 +14,7 @@ import {
   getDoc,
   getDocs,
   setDoc,
+  deleteDoc,
   onSnapshot,
   addDoc,
   serverTimestamp,
@@ -826,6 +827,207 @@ if (addBtn && addBtn.dataset.bound !== "true") {
 function bindInvoiceActions() {
   bindInvoicesTableControls();
 }
+function renderClientsTable(clientes = invoiceState.clientes) {
+  invoiceState.clientes = clientes;
+  const tbody = document.getElementById("clientsTableBody");
+  if (!tbody) return;
+
+  const term = (document.getElementById("searchClientInput")?.value || "")
+    .trim()
+    .toLowerCase();
+
+  const filtered = clientes.filter((c) => {
+    if (!term) return true;
+    const nombre = String(c.nombre || c.razonSocial || "").toLowerCase();
+    const cedula = String(c.cedula || c.ci || c.rif || "").toLowerCase();
+    const telefono = String(c.telefono || c.celular || "").toLowerCase();
+    return nombre.includes(term) || cedula.includes(term) || telefono.includes(term);
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="admin-empty">No hay clientes registrados.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((c) => {
+      const nombre = c.nombre || c.razonSocial || "—";
+      const cedula = c.cedula || c.ci || c.rif || "—";
+      const telefono = c.telefono || c.celular || "—";
+      const direccion = c.direccion || "—";
+
+      return `<tr>
+        <td>${escapeHtml(nombre)}</td>
+        <td>${escapeHtml(cedula)}</td>
+        <td>${escapeHtml(telefono)}</td>
+        <td>${escapeHtml(direccion)}</td>
+        <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+          <button type="button" class="ip-btn-dark" data-use-client="${escapeHtml(c.id)}">Facturar</button>
+          <button type="button" class="ip-btn-dark" data-delete-client="${escapeHtml(c.id)}">Borrar</button>
+        </td>
+      </tr>`;
+    })
+    .join("");
+}
+
+function bindClientsControls() {
+  const searchInput = document.getElementById("searchClientInput");
+  if (searchInput && searchInput.dataset.bound !== "true") {
+    searchInput.dataset.bound = "true";
+    searchInput.addEventListener("input", () => renderClientsTable());
+  }
+
+  const tbody = document.getElementById("clientsTableBody");
+  if (tbody && tbody.dataset.bound !== "true") {
+    tbody.dataset.bound = "true";
+    tbody.addEventListener("click", async (e) => {
+      const useBtn = e.target.closest("[data-use-client]");
+      if (useBtn) {
+        const client = invoiceState.clientes.find((c) => c.id === useBtn.dataset.useClient);
+        if (client) sessionStorage.setItem("ip_selected_client", JSON.stringify(client));
+        window.location.href = "./facturacion.html";
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-delete-client]");
+      if (!delBtn) return;
+      if (!confirm("¿Eliminar este cliente de Firestore?")) return;
+
+      await deleteDoc(doc(db, "clientes", delBtn.dataset.deleteClient));
+      renderClientsTable(await loadClientes());
+    });
+  }
+}
+
+function renderSellersList(vendedores = invoiceState.vendedores) {
+  const normalized = vendedores.map((v) =>
+    typeof v === "string"
+      ? { id: v, nombre: v }
+      : { id: v.id, nombre: v.nombre || v.name || v.id }
+  );
+  invoiceState.vendedores = normalized;
+  renderSellerSelector(normalized);
+
+  const container = document.getElementById("sellersListContainer");
+  if (!container) return;
+
+  if (!normalized.length) {
+    container.innerHTML = `<li class="admin-empty">No hay vendedores registrados.</li>`;
+    return;
+  }
+
+  container.innerHTML = normalized
+    .map(
+      (v) => `
+        <li class="ip-seller-chip">
+          <span>${escapeHtml(v.nombre)}</span>
+          <button type="button" data-delete-seller="${escapeHtml(v.id)}" aria-label="Eliminar vendedor">×</button>
+        </li>
+      `
+    )
+    .join("");
+}
+
+function bindSellersControls() {
+  const form = document.getElementById("addSellerForm");
+  if (form && form.dataset.bound !== "true") {
+    form.dataset.bound = "true";
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("sellerNameInput");
+      const nombre = input?.value.trim() || "";
+      if (!nombre) return;
+
+      await addDoc(collection(db, "vendedores"), {
+        nombre,
+        createdAt: serverTimestamp()
+      });
+      if (input) input.value = "";
+      renderSellersList(await loadVendedores());
+    });
+  }
+
+  const container = document.getElementById("sellersListContainer");
+  if (container && container.dataset.bound !== "true") {
+    container.dataset.bound = "true";
+    container.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-delete-seller]");
+      if (!btn) return;
+      await deleteDoc(doc(db, "vendedores", btn.dataset.deleteSeller));
+      renderSellersList(await loadVendedores());
+    });
+  }
+}
+
+function renderAnalytics(facturas = [], config = invoiceState.config) {
+  invoiceState.config = config || invoiceState.config;
+  invoiceState.facturas = facturas;
+
+  const totalCountEl = document.getElementById("kpiTotalInvoices");
+  const totalUsdEl = document.getElementById("kpiTotalUsd");
+  const avgTicketEl = document.getElementById("kpiAvgTicket");
+  const topSellerEl = document.getElementById("kpiTopSeller");
+  const bySellerEl = document.getElementById("analyticsBySeller");
+  const byCurrencyEl = document.getElementById("analyticsByCurrency");
+
+  if (!facturas.length) {
+    if (totalCountEl) totalCountEl.textContent = "0";
+    if (totalUsdEl) totalUsdEl.textContent = "$0.00";
+    if (avgTicketEl) avgTicketEl.textContent = "$0.00";
+    if (topSellerEl) topSellerEl.textContent = "—";
+    if (bySellerEl) bySellerEl.innerHTML = `<div class="admin-empty">Sin datos suficientes.</div>`;
+    if (byCurrencyEl) byCurrencyEl.innerHTML = `<div class="admin-empty">Sin datos suficientes.</div>`;
+    return;
+  }
+
+  const bySeller = new Map();
+  const byCurrency = new Map();
+  let totalUsdEq = 0;
+
+  for (const f of facturas) {
+    const currency = normalizeCurrency(f.moneda || "USD");
+    const rate = getCurrencyRate(currency);
+    const total = Number(f.total) || 0;
+    const usdEq = currency === "USD" ? total : rate > 0 ? total / rate : total;
+
+    totalUsdEq += usdEq;
+
+    const seller = f.vendedor || "InstaPower";
+    bySeller.set(seller, (bySeller.get(seller) || 0) + usdEq);
+    byCurrency.set(currency, (byCurrency.get(currency) || 0) + 1);
+  }
+
+  const sellersSorted = [...bySeller.entries()].sort((a, b) => b[1] - a[1]);
+  const avgTicket = totalUsdEq / facturas.length;
+
+  if (totalCountEl) totalCountEl.textContent = String(facturas.length);
+  if (totalUsdEl) totalUsdEl.textContent = `$${totalUsdEq.toFixed(2)}`;
+  if (avgTicketEl) avgTicketEl.textContent = `$${avgTicket.toFixed(2)}`;
+  if (topSellerEl) topSellerEl.textContent = sellersSorted[0]?.[0] || "—";
+
+  if (bySellerEl) {
+    bySellerEl.innerHTML = sellersSorted
+      .map(
+        ([seller, amount]) =>
+          `<div class="ip-seller-chip"><strong>${escapeHtml(seller)}</strong><span>$${amount.toFixed(2)} USD</span></div>`
+      )
+      .join("");
+  }
+
+  if (byCurrencyEl) {
+    byCurrencyEl.innerHTML = [...byCurrency.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(
+        ([curr, count]) =>
+          `<div class="ip-seller-chip"><strong>${escapeHtml(curr)}</strong><span>${count} factura(s)</span></div>`
+      )
+      .join("");
+  }
+}
+
+window.renderClientsTable = renderClientsTable;
+window.renderSellersList = renderSellersList;
+window.renderAnalytics = renderAnalytics;
 
 async function loadPageData(page) {
   subscribeConfiguracion((config) => {
@@ -837,11 +1039,20 @@ async function loadPageData(page) {
   });
 
   switch (page) {
-    case "facturacion": {
+   case "facturacion": {
       const [clientes, vendedores] = await Promise.all([loadClientes(), loadVendedores()]);
       renderClientSelector(clientes);
       renderSellerSelector(vendedores);
       bindInvoiceActions();
+
+      const savedClientRaw = sessionStorage.getItem("ip_selected_client");
+      if (savedClientRaw) {
+        sessionStorage.removeItem("ip_selected_client");
+        try {
+          fillClientFields(JSON.parse(savedClientRaw));
+        } catch {}
+      }
+
       renderInvoiceTotals();
       break;
     }
@@ -850,14 +1061,14 @@ async function loadPageData(page) {
       renderInvoicesTable(await loadFacturas(250));
       break;
     }
-    case "clientes": {
-      const clientes = await loadClientes();
-      window.renderClientsTable?.(clientes);
+     case "clientes": {
+      bindClientsControls();
+      renderClientsTable(await loadClientes());
       break;
     }
     case "vendedores": {
-      const vendedores = await loadVendedores();
-      window.renderSellersList?.(vendedores);
+      bindSellersControls();
+      renderSellersList(await loadVendedores());
       break;
     }
     case "precios": {
@@ -869,7 +1080,7 @@ async function loadPageData(page) {
       const [config, facturas] = await Promise.all([loadConfiguracion(), loadFacturas(250)]);
       invoiceState.config = config;
       invoiceState.facturas = facturas;
-      window.renderAnalytics?.(facturas, config);
+      renderAnalytics(facturas, config);
       break;
     }
     default:
