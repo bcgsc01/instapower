@@ -868,6 +868,85 @@ function renderClientsTable(clientes = invoiceState.clientes) {
       </tr>`;
     })
     .join("");
+    function normalizeSearchText(value = "") {
+  return String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function getClientIdDoc(client = {}) {
+  return (
+    client?.ciRif ??
+    client?.ci_rif ??
+    client?.cedula ??
+    client?.ci ??
+    client?.rif ??
+    client?.dni ??
+    client?.id ??
+    ""
+  );
+}
+
+function getClientPhone(client = {}) {
+  return client?.telefono ?? client?.celular ?? client?.phone ?? "";
+}
+
+function renderClientsTable(clientes = invoiceState.clientes) {
+  invoiceState.clientes = clientes;
+  const tbody = document.getElementById("clientsTableBody");
+  if (!tbody) return;
+
+  const rawTerm = (document.getElementById("searchClientInput")?.value || "")
+    .trim()
+    .toLowerCase();
+  const normTerm = normalizeSearchText(rawTerm);
+
+  const filtered = clientes.filter((c) => {
+    if (!rawTerm) return true;
+
+    const nombre = String(c.nombre || c.razonSocial || "").toLowerCase();
+    const idDoc = String(getClientIdDoc(c)).toLowerCase();
+    const telefono = String(getClientPhone(c)).toLowerCase();
+    const direccion = String(c.direccion || "").toLowerCase();
+
+    const textMatch =
+      nombre.includes(rawTerm) ||
+      idDoc.includes(rawTerm) ||
+      telefono.includes(rawTerm) ||
+      direccion.includes(rawTerm);
+
+    const normMatch =
+      normTerm &&
+      (normalizeSearchText(idDoc).includes(normTerm) ||
+        normalizeSearchText(telefono).includes(normTerm) ||
+        normalizeSearchText(nombre).includes(normTerm));
+
+    return textMatch || normMatch;
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="admin-empty">No hay clientes registrados.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((c) => {
+      const nombre = c.nombre || c.razonSocial || "—";
+      const cedula = getClientIdDoc(c) || "—";
+      const telefono = getClientPhone(c) || "—";
+      const direccion = c.direccion || "—";
+
+      return `<tr>
+        <td>${escapeHtml(nombre)}</td>
+        <td>${escapeHtml(cedula)}</td>
+        <td>${escapeHtml(telefono)}</td>
+        <td>${escapeHtml(direccion)}</td>
+        <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+          <button type="button" class="ip-btn-dark" data-use-client="${escapeHtml(c.id)}">Facturar</button>
+          <button type="button" class="ip-btn-dark" data-delete-client="${escapeHtml(c.id)}">Borrar</button>
+        </td>
+      </tr>`;
+    })
+    .join("");
+}
 }
 
 function bindClientsControls() {
@@ -1050,6 +1129,7 @@ async function loadPageData(page) {
         sessionStorage.removeItem("ip_selected_client");
         try {
           fillClientFields(JSON.parse(savedClientRaw));
+          const idDoc = getClientIdDoc(clientes);
         } catch {}
       }
 
