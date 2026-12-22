@@ -39,13 +39,35 @@ const db = getFirestore(app);
 await setPersistence(auth, browserLocalPersistence).catch(() => {});
 
 const loginForm = document.getElementById("adminLoginForm");
+const loginSubmitBtn = loginForm?.querySelector('button[type="submit"]');
 const loginError = document.getElementById("adminAuthError");
 const logoutBtn = document.getElementById("adminLogoutBtn");
 const shell = document.getElementById("adminProtectedShell");
 const userBadge = document.getElementById("adminUserBadge");
-const passwordField = document.getElementById("adminPasswordField");
+// Deja solo este bloque (arriba) y borra las copias duplicadas más abajo:
 const passwordInput = document.getElementById("adminPasswordInput");
-const togglePassBtn = document.getElementById("toggleAdminPassword");
+const passwordField =
+  document.getElementById("adminPasswordField") ||
+  passwordInput?.closest(".admin-password-wrap") ||
+  null;
+const toggleBtn = document.getElementById("toggleAdminPassword");
+const eyeIcon = toggleBtn?.querySelector(".icon-eye");
+const eyeOffIcon = toggleBtn?.querySelector(".icon-eye-off");
+
+toggleBtn?.addEventListener("click", () => {
+  if (!passwordInput) return;
+
+  const nextVisible = passwordInput.type === "password";
+  passwordInput.type = nextVisible ? "text" : "password";
+  toggleBtn.setAttribute("aria-pressed", String(nextVisible));
+  toggleBtn.setAttribute(
+    "aria-label",
+    nextVisible ? "Ocultar contraseña" : "Mostrar contraseña"
+  );
+
+  if (eyeIcon) eyeIcon.hidden = nextVisible;
+  if (eyeOffIcon) eyeOffIcon.hidden = !nextVisible;
+});
 
 const CURRENCY_META = {
   USD: { prefix: "USD", locale: "es-VE", wordsLabel: "DOLARES AMERICANOS", rateKey: "USD" },
@@ -87,7 +109,17 @@ const invoiceState = {
 let unsubscribeConfig = null;
 let currentAdminDoc = null;
 
+function escapeHtml(value = "") {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 function clearPasswordError() {
+  loginForm?.classList.remove("is-error");
   passwordField?.classList.remove("is-error");
   passwordInput?.removeAttribute("aria-invalid");
   if (loginError) {
@@ -97,6 +129,7 @@ function clearPasswordError() {
 }
 
 function showPasswordError(message) {
+  loginForm?.classList.add("is-error");
   passwordField?.classList.add("is-error");
   passwordInput?.setAttribute("aria-invalid", "true");
   if (loginError) {
@@ -107,15 +140,13 @@ function showPasswordError(message) {
 }
 
 passwordInput?.addEventListener("input", clearPasswordError);
-const eyeIcon = togglePassBtn?.querySelector(".icon-eye");
-const eyeOffIcon = togglePassBtn?.querySelector(".icon-eye-off");
 
-togglePassBtn?.addEventListener("click", () => {
+toggleBtn?.addEventListener("click", () => {
   if (!passwordInput) return;
   const showText = passwordInput.type === "password";
   passwordInput.type = showText ? "text" : "password";
-  togglePassBtn.setAttribute("aria-pressed", String(showText));
-  togglePassBtn.setAttribute("aria-label", showText ? "Ocultar contraseña" : "Mostrar contraseña");
+  toggleBtn.setAttribute("aria-pressed", String(showText));
+  toggleBtn.setAttribute("aria-label", showText ? "Ocultar contraseña" : "Mostrar contraseña");
   if (eyeIcon) eyeIcon.hidden = showText;
   if (eyeOffIcon) eyeOffIcon.hidden = !showText;
 });
@@ -142,16 +173,32 @@ async function getAdminProfile(user) {
 loginForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearPasswordError();
+
   const email = document.getElementById("adminEmailInput")?.value.trim() || "";
   const pass = passwordInput?.value || "";
+
+  if (!email || !pass) {
+    showPasswordError("Ingresa tu correo y contraseña.");
+    return;
+  }
+
+  if (loginSubmitBtn) loginSubmitBtn.disabled = true;
+
   try {
-    await signInWithEmailAndPassword(auth, email, pass);
+    const cred = await signInWithEmailAndPassword(auth, email, pass);
+    const profile = await getAdminProfile(cred.user);
+    if (!profile) {
+      await signOut(auth);
+      showPasswordError("Tu cuenta no tiene permisos administrativos activos.");
+    }
   } catch (err) {
     const msg =
       err?.code === "auth/too-many-requests"
         ? "Demasiados intentos. Espera un momento e inténtalo de nuevo."
-        : "Credenciales inválidas. Verifica tu contraseña.";
+        : "Credenciales inválidas. Verifica tu correo y contraseña.";
     showPasswordError(msg);
+  } finally {
+    if (loginSubmitBtn) loginSubmitBtn.disabled = false;
   }
 });
 
@@ -257,14 +304,6 @@ async function loadFacturas(maxDocs = 250) {
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
-function escapeHtml(value = "") {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
 
 function formatInvoiceDate(f) {
   if (f.fecha) return f.fecha;
@@ -325,14 +364,21 @@ function renderInvoicesTable(facturas = []) {
     })
     .join("");
 }
+
 function fillClientFields(client) {
   const name = client?.nombre || client?.razonSocial || "";
   const address = client?.direccion || client?.address || "";
   const phone = client?.telefono || client?.celular || client?.phone || "";
   const idDoc = client?.cedula || client?.ci || client?.rif || client?.dni || "";
 
-  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || "—"; };
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val || "—";
+  };
 
   setVal("invNombre", name);
   setVal("invDireccion", address);
@@ -393,7 +439,7 @@ function renderSellerSelector(vendedores = []) {
     for (const v of normalized) {
       const li = document.createElement("li");
       li.className = "ip-seller-chip";
-      li.innerHTML = `<span>${v.nombre}</span><button type="button" data-seller-id="${v.id}">×</button>`;
+      li.innerHTML = `<span>${escapeHtml(v.nombre)}</span><button type="button" data-seller-id="${escapeHtml(v.id)}">×</button>`;
       chipsList.appendChild(li);
     }
   }
@@ -421,7 +467,10 @@ function renderConfigForm(config) {
   }
 
   const rates = config?.rates || {};
-  const setNum = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.value = val; };
+  const setNum = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val != null) el.value = val;
+  };
   setNum("rateVesInput", rates.VES ?? config?.tasaBcv);
   setNum("rateCopInput", rates.COP);
   setNum("rateNequiInput", rates.NEQUI);
@@ -438,7 +487,8 @@ function renderConfigForm(config) {
   if (listEl) {
     listEl.innerHTML = products
       .map(
-        (p) => `<div class="ip-seller-chip"><strong>${p.nombre}</strong> — ${p.descripcion || ""} (${formatMoney(p.precioUsd ?? p.precio ?? 0, "USD")})</div>`
+        (p) =>
+          `<div class="ip-seller-chip"><strong>${escapeHtml(p.nombre)}</strong> — ${escapeHtml(p.descripcion || "")} (${escapeHtml(formatMoney(p.precioUsd ?? p.precio ?? 0, "USD"))})</div>`
       )
       .join("");
   }
@@ -463,47 +513,22 @@ function renderInvoiceTotals() {
       const tr = document.createElement("tr");
       if (l) {
         const unit = l.precio * rate;
-        tr.innerHTML = `<td>${l.producto}</td><td>${l.cantidad}</td><td>${l.descripcion || "—"}</td><td>${formatMoney(unit, currency)}</td><td>${formatMoney(unit * l.cantidad, currency)}</td>`;
+        tr.innerHTML = `<td>${escapeHtml(l.producto)}</td><td>${escapeHtml(l.cantidad)}</td><td>${escapeHtml(l.descripcion || "—")}</td><td>${escapeHtml(formatMoney(unit, currency))}</td><td>${escapeHtml(formatMoney(unit * l.cantidad, currency))}</td>`;
       } else {
-        tr.innerHTML = `<td></td><td></td><td></td><td></td><td>${formatMoney(0, currency)}</td>`;
+        tr.innerHTML = `<td></td><td></td><td></td><td></td><td>${escapeHtml(formatMoney(0, currency))}</td>`;
       }
       tbody.appendChild(tr);
     }
   }
 
   const subEl = document.getElementById("sheetSubtotal");
-  const envEl = document.getElementById("sheetEnvio");
+  const envEl = document.getElementById("sheetShipping") || document.getElementById("sheetEnvio");
   const totEl = document.getElementById("sheetTotal");
-  const wordsEl = document.getElementById("sheetTotalWords");
+  const wordsEl = document.getElementById("sheetWords") || document.getElementById("sheetTotalWords");
   if (subEl) subEl.textContent = formatMoney(subtotal, currency);
   if (envEl) envEl.textContent = formatMoney(shipping, currency);
   if (totEl) totEl.textContent = formatMoney(total, currency);
   if (wordsEl) wordsEl.textContent = formatAmountInWords(total, currency);
-}
-
-function renderInvoicesTable(facturas = []) {
-  invoiceState.facturas = facturas;
-  const tbody = document.getElementById("invoicesTableBody");
-  if (!tbody) return;
-  if (!facturas.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="admin-empty">No hay facturas registradas.</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = facturas
-    .map((f) => {
-      const nro = f.numero || f.nroEntrega || f.id.slice(0, 6);
-      const moneda = f.moneda || "USD";
-      return `<tr>
-        <td>${nro}</td>
-        <td>${f.fecha || "—"}</td>
-        <td>${f.clienteNombre || f.nombre || "—"}</td>
-        <td>${f.vendedor || "InstaPower"}</td>
-        <td>${moneda}</td>
-        <td>${formatMoney(f.total, moneda)}</td>
-        <td><button type="button" class="ip-btn-dark" data-invoice-id="${f.id}">Ver / Imprimir</button></td>
-      </tr>`;
-    })
-    .join("");
 }
 
 function bindInvoicesTableControls() {
@@ -541,19 +566,34 @@ function bindInvoicesTableControls() {
       const producto = document.getElementById("invProducto")?.value?.trim() || "";
       const cantidad = parseFloat(document.getElementById("invCantidad")?.value) || 1;
       const descripcion = document.getElementById("invDescripcion")?.value?.trim() || "";
-      const precio = parseFloat(document.getElementById("invPrecio")?.value) || 0;
+      const priceInput = document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
+      const precio = parseFloat(priceInput?.value) || 0;
       if (!producto) return alert("Selecciona un producto primero.");
       invoiceState.lines.push({ producto, cantidad, descripcion, precio });
       renderInvoiceTotals();
     });
   }
 
-  document.getElementById("invFlete")?.addEventListener("input", renderInvoiceTotals);
-  document.getElementById("invMoneda")?.addEventListener("change", renderInvoiceTotals);
-  document.getElementById("clearLinesBtn")?.addEventListener("click", () => {
-    invoiceState.lines = [];
-    renderInvoiceTotals();
-  });
+  const fleteInput = document.getElementById("invFlete");
+  if (fleteInput && fleteInput.dataset.bound !== "true") {
+    fleteInput.dataset.bound = "true";
+    fleteInput.addEventListener("input", renderInvoiceTotals);
+  }
+
+  const monedaSelect = document.getElementById("invMoneda");
+  if (monedaSelect && monedaSelect.dataset.bound !== "true") {
+    monedaSelect.dataset.bound = "true";
+    monedaSelect.addEventListener("change", renderInvoiceTotals);
+  }
+
+  const clearBtn = document.getElementById("clearLinesBtn");
+  if (clearBtn && clearBtn.dataset.bound !== "true") {
+    clearBtn.dataset.bound = "true";
+    clearBtn.addEventListener("click", () => {
+      invoiceState.lines = [];
+      renderInvoiceTotals();
+    });
+  }
 
   const regBtn = document.getElementById("registerClientBtn") || document.getElementById("saveClientBtn");
   if (regBtn && regBtn.dataset.bound !== "true") {
@@ -584,7 +624,10 @@ function bindInvoicesTableControls() {
       const total = (subtotalUsd + shippingUsd) * rate;
 
       await addDoc(collection(db, "facturas"), {
-        numero: document.getElementById("invNroEntrega")?.value?.trim() || document.getElementById("invNumero")?.value?.trim() || "",
+        numero:
+          document.getElementById("invNroEntrega")?.value?.trim() ||
+          document.getElementById("invNumero")?.value?.trim() ||
+          "",
         fecha: document.getElementById("invFecha")?.value || "",
         clienteNombre: document.getElementById("invNombre")?.value?.trim() || "",
         clienteDireccion: document.getElementById("invDireccion")?.value?.trim() || "",
@@ -624,6 +667,10 @@ function bindInvoicesTableControls() {
   }
 }
 
+function bindInvoiceActions() {
+  bindInvoicesTableControls();
+}
+
 async function loadPageData(page) {
   subscribeConfiguracion((config) => {
     renderConfigForm(config);
@@ -640,6 +687,7 @@ async function loadPageData(page) {
       break;
     }
     case "facturas": {
+      bindInvoicesTableControls();
       renderInvoicesTable(await loadFacturas(250));
       break;
     }

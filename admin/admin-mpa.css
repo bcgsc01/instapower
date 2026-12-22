@@ -203,6 +203,9 @@ body.admin-authorized #adminLoginGate {
   width: 100%;
   border-radius: 10px;
 }
+.admin-password-toggle [hidden] {
+  display: none !important;
+}
 
 .admin-password-wrap input,
 .admin-field input[type="password"],
