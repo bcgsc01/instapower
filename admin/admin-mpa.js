@@ -44,7 +44,7 @@ const loginError = document.getElementById("adminAuthError");
 const logoutBtn = document.getElementById("adminLogoutBtn");
 const shell = document.getElementById("adminProtectedShell");
 const userBadge = document.getElementById("adminUserBadge");
-// Deja solo este bloque (arriba) y borra las copias duplicadas más abajo:
+
 const passwordInput = document.getElementById("adminPasswordInput");
 const passwordField =
   document.getElementById("adminPasswordField") ||
@@ -53,21 +53,6 @@ const passwordField =
 const toggleBtn = document.getElementById("toggleAdminPassword");
 const eyeIcon = toggleBtn?.querySelector(".icon-eye");
 const eyeOffIcon = toggleBtn?.querySelector(".icon-eye-off");
-
-toggleBtn?.addEventListener("click", () => {
-  if (!passwordInput) return;
-
-  const nextVisible = passwordInput.type === "password";
-  passwordInput.type = nextVisible ? "text" : "password";
-  toggleBtn.setAttribute("aria-pressed", String(nextVisible));
-  toggleBtn.setAttribute(
-    "aria-label",
-    nextVisible ? "Ocultar contraseña" : "Mostrar contraseña"
-  );
-
-  if (eyeIcon) eyeIcon.hidden = nextVisible;
-  if (eyeOffIcon) eyeOffIcon.hidden = !nextVisible;
-});
 
 const CURRENCY_META = {
   USD: { prefix: "USD", locale: "es-VE", wordsLabel: "DOLARES AMERICANOS", rateKey: "USD" },
@@ -143,12 +128,12 @@ passwordInput?.addEventListener("input", clearPasswordError);
 
 toggleBtn?.addEventListener("click", () => {
   if (!passwordInput) return;
-  const showText = passwordInput.type === "password";
-  passwordInput.type = showText ? "text" : "password";
-  toggleBtn.setAttribute("aria-pressed", String(showText));
-  toggleBtn.setAttribute("aria-label", showText ? "Ocultar contraseña" : "Mostrar contraseña");
-  if (eyeIcon) eyeIcon.hidden = showText;
-  if (eyeOffIcon) eyeOffIcon.hidden = !showText;
+  const nextVisible = passwordInput.type === "password";
+  passwordInput.type = nextVisible ? "text" : "password";
+  toggleBtn.setAttribute("aria-pressed", String(nextVisible));
+  toggleBtn.setAttribute("aria-label", nextVisible ? "Ocultar contraseña" : "Mostrar contraseña");
+  if (eyeIcon) eyeIcon.hidden = nextVisible;
+  if (eyeOffIcon) eyeOffIcon.hidden = !nextVisible;
 });
 
 function highlightCurrentNav() {
@@ -192,12 +177,18 @@ loginForm?.addEventListener("submit", async (e) => {
       showPasswordError("Tu cuenta no tiene permisos administrativos activos.");
     }
   } catch (err) {
-    const msg =
-      err?.code === "auth/too-many-requests"
-        ? "Demasiados intentos. Espera un momento e inténtalo de nuevo."
-        : "Credenciales inválidas. Verifica tu correo y contraseña.";
-    showPasswordError(msg);
-  } finally {
+  console.error("LOGIN_ERR:", err?.code, err?.message, err);
+  const code = err?.code || "";
+  const msg =
+    code === "auth/too-many-requests"
+      ? "Demasiados intentos. Espera un momento e inténtalo de nuevo."
+      : code === "auth/wrong-password" || code === "auth/invalid-credential"
+        ? "Contraseña incorrecta. Verifica e inténtalo de nuevo."
+        : code === "permission-denied"
+          ? "Sin permisos en Firestore para leer admins/{uid}."
+          : `Error al ingresar (${code || "desconocido"}).`;
+  showPasswordError(msg);
+} finally {
     if (loginSubmitBtn) loginSubmitBtn.disabled = false;
   }
 });
@@ -313,6 +304,21 @@ function formatInvoiceDate(f) {
     return new Date(ts.seconds * 1000).toLocaleDateString("es-VE");
   }
   return "—";
+}
+
+function setConfigStatus(message, isError = false) {
+  let el = document.getElementById("ratesConfigStatus");
+  if (!el) {
+    const form = document.getElementById("ratesConfigForm");
+    if (!form) return;
+    el = document.createElement("p");
+    el.id = "ratesConfigStatus";
+    el.className = "admin-muted";
+    el.style.marginTop = "0.65rem";
+    form.appendChild(el);
+  }
+  el.textContent = message;
+  el.style.color = isError ? "#fca5a5" : "var(--accent, #00e676)";
 }
 
 function renderInvoicesTable(facturas = []) {
@@ -451,48 +457,27 @@ function renderConfigForm(config) {
     : invoiceState.productos;
   invoiceState.productos = products;
 
- // 2. En bindInvoicesTableControls(), autocompleta descripción y precio al cambiar el producto:
-    const prodSelect = document.getElementById("invProducto");
-    if (prodSelect && prodSelect.dataset.bound !== "true") {
-      prodSelect.dataset.bound = "true";
-      prodSelect.addEventListener("change", () => {
-  // 3. Al añadir línea, guarda el nombre real del producto (no el id interno):
-    const selectedOpt = prodSelect?.selectedOptions[0];
-    const producto =
-  selectedOpt?.dataset.nombre?.trim() || prodSelect?.value?.trim() || "";
-    const descInput = document.getElementById("invDescripcion");
-    const priceInput =
-      document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
-
-    if (!selectedOpt || !selectedOpt.value) {
-      if (descInput) descInput.value = "";
-      if (priceInput) priceInput.value = "0.00";
-      return;
-    }
-
-    if (descInput) descInput.value = selectedOpt.dataset.descripcion || "";
-    if (priceInput) {
-      const priceUsd = parseFloat(selectedOpt.dataset.precioUsd) || 0;
-      priceInput.value = priceUsd.toFixed(2);
-    }
-  });
-    // 1. En renderConfigForm(), usa el id/índice como value para no colisionar Mini UPS 10.4k y 20k:
-prodSelect.innerHTML = `<option value="">-- Seleccione producto --</option>`;
-products.forEach((p, idx) => {
-  const opt = document.createElement("option");
-  opt.value = p.id || String(idx);
-  opt.textContent = p.nombre || p.id;
-  opt.dataset.nombre = p.nombre || "";
-  opt.dataset.descripcion = p.descripcion || "";
-  opt.dataset.precioUsd = p.precioUsd ?? p.precio ?? 0;
-  prodSelect.appendChild(opt);
-});
+  const prodSelect = document.getElementById("invProducto");
+  if (prodSelect) {
+    const currentId = prodSelect.value;
+    prodSelect.innerHTML = `<option value="">-- Seleccione producto --</option>`;
+    products.forEach((p, idx) => {
+      const id = p.id || `prod-${idx}`;
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = p.nombre || id;
+      opt.dataset.nombre = p.nombre || "";
+      opt.dataset.descripcion = p.descripcion || "";
+      opt.dataset.precioUsd = p.precioUsd ?? p.precio ?? 0;
+      prodSelect.appendChild(opt);
+    });
+    if (currentId) prodSelect.value = currentId;
   }
 
   const rates = config?.rates || {};
   const setNum = (id, val) => {
     const el = document.getElementById(id);
-    if (el && val != null) el.value = val;
+    if (el && val != null && !Number.isNaN(Number(val))) el.value = val;
   };
   setNum("rateVesInput", rates.VES ?? config?.tasaBcv);
   setNum("rateCopInput", rates.COP);
@@ -500,20 +485,44 @@ products.forEach((p, idx) => {
   setNum("rateDepositoInput", rates.DEPOSITO);
   setNum("rateUsdtInput", rates.USDT);
 
-  const badge = document.getElementById("ownerModeBadge");
   const isOwner = currentAdminDoc?.role === "owner";
+  const badge = document.getElementById("ownerModeBadge");
   if (badge) badge.textContent = isOwner ? "Modo Owner (Edición activa)" : "Solo lectura";
+
   const saveRatesBtn = document.getElementById("saveRatesBtn");
   if (saveRatesBtn) saveRatesBtn.disabled = !isOwner;
 
   const listEl = document.getElementById("productsConfigList");
   if (listEl) {
-    listEl.innerHTML = products
-      .map(
-        (p) =>
-          `<div class="ip-seller-chip"><strong>${escapeHtml(p.nombre)}</strong> — ${escapeHtml(p.descripcion || "")} (${escapeHtml(formatMoney(p.precioUsd ?? p.precio ?? 0, "USD"))})</div>`
-      )
-      .join("");
+    listEl.innerHTML =
+      products
+        .map((p, idx) => {
+          const id = escapeHtml(p.id || `prod-${idx}`);
+          const nombre = escapeHtml(p.nombre || "");
+          const desc = escapeHtml(p.descripcion || "");
+          const precio = Number(p.precioUsd ?? p.precio ?? 0);
+          return `
+            <div class="admin-card" data-prod-idx="${idx}" style="padding:0.85rem;display:grid;gap:0.5rem;">
+              <div style="display:grid;grid-template-columns:1fr 110px;gap:0.5rem;">
+                <input type="text" class="ip-control prod-nombre" value="${nombre}" placeholder="Nombre" ${isOwner ? "" : "disabled"} />
+                <input type="number" step="0.01" min="0" class="ip-control prod-precio" value="${precio}" placeholder="USD" ${isOwner ? "" : "disabled"} />
+              </div>
+              <div style="display:flex;gap:0.5rem;">
+                <input type="text" class="ip-control prod-desc" value="${desc}" placeholder="Descripción" style="flex:1;" ${isOwner ? "" : "disabled"} />
+                ${isOwner ? `<button type="button" class="ip-btn-dark prod-remove" data-prod-id="${id}">×</button>` : ""}
+              </div>
+            </div>
+          `;
+        })
+        .join("") +
+      (isOwner
+        ? `
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">
+            <button type="button" id="addCatalogProductBtn" class="ip-btn-dark">+ Agregar producto</button>
+            <button type="button" id="saveCatalogProductsBtn" class="ip-btn-neon">Guardar catálogo</button>
+          </div>
+        `
+        : "");
   }
 }
 
@@ -581,12 +590,36 @@ function bindInvoicesTableControls() {
       window.location.href = "./facturacion.html?print=1";
     });
   }
-}
+
+  const prodSelect = document.getElementById("invProducto");
+  if (prodSelect && prodSelect.dataset.bound !== "true") {
+    prodSelect.dataset.bound = "true";
+    prodSelect.addEventListener("change", () => {
+      const selectedOpt = prodSelect.selectedOptions[0];
+      const descInput = document.getElementById("invDescripcion");
+      const priceInput =
+        document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
+
+      if (!selectedOpt || !selectedOpt.value) {
+        if (descInput) descInput.value = "";
+        if (priceInput) priceInput.value = "0.00";
+        return;
+      }
+
+      if (descInput) descInput.value = selectedOpt.dataset.descripcion || "";
+      if (priceInput) {
+        const priceUsd = parseFloat(selectedOpt.dataset.precioUsd) || 0;
+        priceInput.value = priceUsd.toFixed(2);
+      }
+    });
+  }
+
   const addBtn = document.getElementById("addLineBtn");
   if (addBtn && addBtn.dataset.bound !== "true") {
     addBtn.dataset.bound = "true";
     addBtn.addEventListener("click", () => {
-      const producto = document.getElementById("invProducto")?.value?.trim() || "";
+      const selectedOpt = prodSelect?.selectedOptions?.[0];
+      const producto = selectedOpt?.dataset?.nombre?.trim() || prodSelect?.value?.trim() || "";
       const cantidad = parseFloat(document.getElementById("invCantidad")?.value) || 1;
       const descripcion = document.getElementById("invDescripcion")?.value?.trim() || "";
       const priceInput = document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
@@ -671,97 +704,112 @@ function bindInvoicesTableControls() {
   }
 
   const ratesForm = document.getElementById("ratesConfigForm");
-if (ratesForm && ratesForm.dataset.bound !== "true") {
-  ratesForm.dataset.bound = "true";
-  ratesForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (currentAdminDoc?.role !== "owner") {
-      setConfigStatus("Solo el owner puede modificar tasas.", true);
-      return;
-    }
-
-    const parseRate = (id, fallback) => {
-      const v = parseFloat(document.getElementById(id)?.value);
-      return Number.isFinite(v) && v > 0 ? v : fallback;
-    };
-
-    const prevRates = invoiceState.config?.rates || {};
-    const rates = {
-      USD: 1,
-      VES: parseRate("rateVesInput", prevRates.VES ?? invoiceState.config?.tasaBcv ?? 1),
-      COP: parseRate("rateCopInput", prevRates.COP ?? 1),
-      NEQUI: parseRate("rateNequiInput", prevRates.NEQUI ?? 1),
-      DEPOSITO: parseRate("rateDepositoInput", prevRates.DEPOSITO ?? 1),
-      USDT: parseRate("rateUsdtInput", prevRates.USDT ?? 1)
-    };
-
-    try {
-      await setDoc(
-        doc(db, "configuracion", "general"),
-        { rates, tasaBcv: rates.VES, updatedAt: serverTimestamp() },
-        { merge: true }
-      );
-      invoiceState.config = { ...(invoiceState.config || {}), rates, tasaBcv: rates.VES };
-      setConfigStatus("Tasas guardadas y sincronizadas.");
-    } catch (err) {
-      console.error(err);
-      setConfigStatus("Error al guardar tasas.", true);
-    }
-  });
-}
-
-const productsList = document.getElementById("productsConfigList");
-if (productsList && productsList.dataset.bound !== "true") {
-  productsList.dataset.bound = "true";
-  productsList.addEventListener("click", async (e) => {
-    if (currentAdminDoc?.role !== "owner") return;
-
-    if (e.target.closest("#addCatalogProductBtn")) {
-      invoiceState.productos = [
-        ...invoiceState.productos,
-        { id: `prod-${Date.now()}`, nombre: "", descripcion: "", precioUsd: 0 }
-      ];
-      renderConfigForm({ ...(invoiceState.config || {}), productos: invoiceState.productos });
-      return;
-    }
-
-    const removeBtn = e.target.closest(".prod-remove");
-    if (removeBtn) {
-      const card = removeBtn.closest("[data-prod-idx]");
-      const idx = Number(card?.dataset.prodIdx);
-      if (Number.isInteger(idx)) {
-        invoiceState.productos = invoiceState.productos.filter((_, i) => i !== idx);
-        renderConfigForm({ ...(invoiceState.config || {}), productos: invoiceState.productos });
+  if (ratesForm && ratesForm.dataset.bound !== "true") {
+    ratesForm.dataset.bound = "true";
+    ratesForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (currentAdminDoc?.role !== "owner") {
+        setConfigStatus("Solo el owner puede modificar tasas.", true);
+        return;
       }
-      return;
-    }
 
-    if (e.target.closest("#saveCatalogProductsBtn")) {
-      const cards = [...productsList.querySelectorAll("[data-prod-idx]")];
-      const productos = cards
-        .map((card, i) => {
-          const existing = invoiceState.productos[i] || {};
-          const nombre = card.querySelector(".prod-nombre")?.value.trim() || "";
-          const descripcion = card.querySelector(".prod-desc")?.value.trim() || "";
-          const precioUsd = parseFloat(card.querySelector(".prod-precio")?.value) || 0;
-          return { id: existing.id || `prod-${i}`, nombre, descripcion, precioUsd };
-        })
-        .filter((p) => p.nombre.length > 0);
+      const parseRate = (id, fallback) => {
+        const v = parseFloat(document.getElementById(id)?.value);
+        return Number.isFinite(v) && v > 0 ? v : fallback;
+      };
+
+      const prevRates = invoiceState.config?.rates || {};
+      const rates = {
+        USD: 1,
+        VES: parseRate("rateVesInput", prevRates.VES ?? invoiceState.config?.tasaBcv ?? 1),
+        COP: parseRate("rateCopInput", prevRates.COP ?? 1),
+        NEQUI: parseRate("rateNequiInput", prevRates.NEQUI ?? 1),
+        DEPOSITO: parseRate("rateDepositoInput", prevRates.DEPOSITO ?? 1),
+        USDT: parseRate("rateUsdtInput", prevRates.USDT ?? 1)
+      };
 
       try {
         await setDoc(
           doc(db, "configuracion", "general"),
-          { productos, updatedAt: serverTimestamp() },
+          { rates, tasaBcv: rates.VES, updatedAt: serverTimestamp() },
           { merge: true }
         );
-        invoiceState.productos = productos;
-        invoiceState.config = { ...(invoiceState.config || {}), productos };
-        renderConfigForm(invoiceState.config);
-        setConfigStatus("Catálogo guardado y sincronizado con Facturación.");
+        invoiceState.config = { ...(invoiceState.config || {}), rates, tasaBcv: rates.VES };
+        setConfigStatus("Tasas guardadas y sincronizadas.");
       } catch (err) {
         console.error(err);
-        setConfigStatus("Error al guardar el catálogo.", true);
+        setConfigStatus("Error al guardar tasas.", true);
       }
+    });
+  }
+
+  const productsList = document.getElementById("productsConfigList");
+  if (productsList && productsList.dataset.bound !== "true") {
+    productsList.dataset.bound = "true";
+    productsList.addEventListener("click", async (e) => {
+      if (currentAdminDoc?.role !== "owner") return;
+
+      if (e.target.closest("#addCatalogProductBtn")) {
+        invoiceState.productos = [
+          ...invoiceState.productos,
+          { id: `prod-${Date.now()}`, nombre: "", descripcion: "", precioUsd: 0 }
+        ];
+        renderConfigForm({ ...(invoiceState.config || {}), productos: invoiceState.productos });
+        return;
+      }
+
+      const removeBtn = e.target.closest(".prod-remove");
+      if (removeBtn) {
+        const card = removeBtn.closest("[data-prod-idx]");
+        const idx = Number(card?.dataset.prodIdx);
+        if (Number.isInteger(idx)) {
+          invoiceState.productos = invoiceState.productos.filter((_, i) => i !== idx);
+          renderConfigForm({ ...(invoiceState.config || {}), productos: invoiceState.productos });
+        }
+        return;
+      }
+
+      if (e.target.closest("#saveCatalogProductsBtn")) {
+        const cards = [...productsList.querySelectorAll("[data-prod-idx]")];
+        const productos = cards
+          .map((card, i) => {
+            const existing = invoiceState.productos[i] || {};
+            const nombre = card.querySelector(".prod-nombre")?.value.trim() || "";
+            const descripcion = card.querySelector(".prod-desc")?.value.trim() || "";
+            const precioUsd = parseFloat(card.querySelector(".prod-precio")?.value) || 0;
+            return { id: existing.id || `prod-${i}`, nombre, descripcion, precioUsd };
+          })
+          .filter((p) => p.nombre.length > 0);
+
+        try {
+          await setDoc(
+            doc(db, "configuracion", "general"),
+            { productos, updatedAt: serverTimestamp() },
+            { merge: true }
+          );
+          invoiceState.productos = productos;
+          invoiceState.config = { ...(invoiceState.config || {}), productos };
+          renderConfigForm(invoiceState.config);
+          setConfigStatus("Catálogo guardado y sincronizado con Facturación.");
+        } catch (err) {
+          console.error(err);
+          setConfigStatus("Error al guardar el catálogo.", true);
+        }
+      }
+    });
+  }
+}
+
+function bindInvoiceActions() {
+  bindInvoicesTableControls();
+}
+
+async function loadPageData(page) {
+  subscribeConfiguracion((config) => {
+    renderConfigForm(config);
+    if (page === "facturacion") renderInvoiceTotals();
+    if (page === "analitica" && invoiceState.facturas.length) {
+      window.renderAnalytics?.(invoiceState.facturas, config);
     }
   });
 
@@ -797,6 +845,7 @@ if (productsList && productsList.dataset.bound !== "true") {
     case "analitica": {
       const [config, facturas] = await Promise.all([loadConfiguracion(), loadFacturas(250)]);
       invoiceState.config = config;
+      invoiceState.facturas = facturas;
       window.renderAnalytics?.(facturas, config);
       break;
     }
@@ -829,91 +878,3 @@ onAuthStateChanged(auth, async (user) => {
     console.error(`Error cargando datos para "${page}":`, err);
   }
 });
-function setConfigStatus(message, isError = false) {
-  let el = document.getElementById("ratesConfigStatus");
-  if (!el) {
-    const form = document.getElementById("ratesConfigForm");
-    if (!form) return;
-    el = document.createElement("p");
-    el.id = "ratesConfigStatus";
-    el.className = "admin-muted";
-    el.style.marginTop = "0.65rem";
-    form.appendChild(el);
-  }
-  el.textContent = message;
-  el.style.color = isError ? "#fca5a5" : "var(--accent, #00e676)";
-}
-function renderConfigForm(config) {
-  const products = Array.isArray(config?.productos) && config.productos.length
-    ? config.productos
-    : invoiceState.productos;
-  invoiceState.productos = products;
-
-  const prodSelect = document.getElementById("invProducto");
-  if (prodSelect) {
-    const currentId = prodSelect.value;
-    prodSelect.innerHTML = `<option value="">-- Seleccione producto --</option>`;
-    products.forEach((p, idx) => {
-      const id = p.id || `prod-${idx}`;
-      const opt = document.createElement("option");
-      opt.value = id;
-      opt.textContent = p.nombre || id;
-      opt.dataset.nombre = p.nombre || "";
-      opt.dataset.descripcion = p.descripcion || "";
-      opt.dataset.precioUsd = p.precioUsd ?? p.precio ?? 0;
-      prodSelect.appendChild(opt);
-    });
-    if (currentId) prodSelect.value = currentId;
-  }
-
-  const rates = config?.rates || {};
-  const setNum = (id, val) => {
-    const el = document.getElementById(id);
-    if (el && val != null && !Number.isNaN(Number(val))) el.value = val;
-  };
-  setNum("rateVesInput", rates.VES ?? config?.tasaBcv);
-  setNum("rateCopInput", rates.COP);
-  setNum("rateNequiInput", rates.NEQUI);
-  setNum("rateDepositoInput", rates.DEPOSITO);
-  setNum("rateUsdtInput", rates.USDT);
-
-  const isOwner = currentAdminDoc?.role === "owner";
-  const badge = document.getElementById("ownerModeBadge");
-  if (badge) badge.textContent = isOwner ? "Modo Owner (Edición activa)" : "Solo lectura";
-
-  const saveRatesBtn = document.getElementById("saveRatesBtn");
-  if (saveRatesBtn) saveRatesBtn.disabled = !isOwner;
-
-  const listEl = document.getElementById("productsConfigList");
-  if (listEl) {
-    listEl.innerHTML =
-      products
-        .map((p, idx) => {
-          const id = escapeHtml(p.id || `prod-${idx}`);
-          const nombre = escapeHtml(p.nombre || "");
-          const desc = escapeHtml(p.descripcion || "");
-          const precio = Number(p.precioUsd ?? p.precio ?? 0);
-          return `
-            <div class="admin-card" data-prod-idx="${idx}" style="padding:0.85rem;display:grid;gap:0.5rem;">
-              <div style="display:grid;grid-template-columns:1fr 110px;gap:0.5rem;">
-                <input type="text" class="ip-control prod-nombre" value="${nombre}" placeholder="Nombre" ${isOwner ? "" : "disabled"} />
-                <input type="number" step="0.01" min="0" class="ip-control prod-precio" value="${precio}" placeholder="USD" ${isOwner ? "" : "disabled"} />
-              </div>
-              <div style="display:flex;gap:0.5rem;">
-                <input type="text" class="ip-control prod-desc" value="${desc}" placeholder="Descripción" style="flex:1;" ${isOwner ? "" : "disabled"} />
-                ${isOwner ? `<button type="button" class="ip-btn-dark prod-remove" data-prod-id="${id}">×</button>` : ""}
-              </div>
-            </div>
-          `;
-        })
-        .join("") +
-      (isOwner
-        ? `
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">
-            <button type="button" id="addCatalogProductBtn" class="ip-btn-dark">+ Agregar producto</button>
-            <button type="button" id="saveCatalogProductsBtn" class="ip-btn-neon">Guardar catálogo</button>
-          </div>
-        `
-        : "");
-  }
-}
