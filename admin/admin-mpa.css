@@ -650,25 +650,58 @@ body.admin-authorized #adminLoginGate {
     margin: 8mm;
   }
 
-  /* 1. Ocultar absolutamente todo por defecto */
-  body * {
-    visibility: hidden !important;
-  }
-
-  /* 2. Mostrar solo la Nota de Entrega y su contenido */
+  *   /* Forzar colores verdes en impresión */
   #invoiceSheet,
-  #invoiceSheet *,
-  .ip-invoice-sheet,
-  .ip-invoice-sheet * {
-    visibility: visible !important;
+  #invoiceSheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  /* 3. Posicionar el recibo en la esquina superior izquierda de la página 1 */
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  /* Ocultar todo lo que no sea el recibo (no deja espacio en blanco ni páginas extra) */
+  body > :not(#adminProtectedShell):not(#adminDashboard),
+  .admin-topbar,
+  #adminLoginGate,
+  .sheet-form-card,
+  .ip-invoice-form,
+  .receipt-side-buttons,
+  .ip-invoice-actions,
+  .admin-actions,
+  button {
+    display: none !important;
+  }
+
+  /* Aplanar contenedores ancestros para que el recibo arranque en la página 1 */
+  #adminProtectedShell,
+  #adminDashboard,
+  .ip-invoice-shell,
+  .billing-workspace,
+  .billing-right-col {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Recibo en flujo normal (sin fixed) */
   #invoiceSheet,
   .ip-invoice-sheet {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
+    position: static !important;
+    display: block !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
@@ -678,10 +711,10 @@ body.admin-authorized #adminLoginGate {
     color: #111827 !important;
     border: 2px solid #1f4e1f !important;
     box-shadow: none !important;
-    transform: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
-  /* Evitar que el texto de WhatsApp / arroba se pegue o recorte al borde */
   .sheet-doc-header {
     display: flex !important;
     justify-content: space-between !important;
@@ -694,7 +727,6 @@ body.admin-authorized #adminLoginGate {
     font-size: 0.85rem !important;
     white-space: nowrap !important;
   }
-
   /* Asegurar que tablas y celdas no desborden */
   #invoiceSheet table {
     width: 100% !important;
@@ -706,13 +738,6 @@ body.admin-authorized #adminLoginGate {
   #invoiceSheet td {
     word-wrap: break-word !important;
     overflow-wrap: break-word !important;
-  }
-
-  /* Forzar colores verdes en impresión */
-  #invoiceSheet,
-  #invoiceSheet * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
 }
 
