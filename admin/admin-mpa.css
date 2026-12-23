@@ -642,7 +642,7 @@ body.admin-authorized #adminLoginGate {
 }
 
 /* =========================================================
-   IMPRESIÓN LIMPIA EN PDF (SOLO EL RECIBO A COLOR)
+   IMPRESIÓN LIMPIA EN PDF (SOLO LA NOTA DE ENTREGA)
 ========================================================= */
 @media print {
   @page {
@@ -650,9 +650,8 @@ body.admin-authorized #adminLoginGate {
     margin: 8mm;
   }
 
-  *   /* Forzar colores verdes en impresión */
-  #invoiceSheet,
-  #invoiceSheet * {
+  /* 1. Forzar colores verdes en impresión */
+  * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -661,26 +660,28 @@ body.admin-authorized #adminLoginGate {
   body {
     height: auto !important;
     min-height: 0 !important;
+    width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
     overflow: visible !important;
   }
 
-  /* Ocultar todo lo que no sea el recibo (no deja espacio en blanco ni páginas extra) */
+  /* 2. Ocultar topbar, login, botones y cualquier columna que NO contenga el recibo */
   body > :not(#adminProtectedShell):not(#adminDashboard),
   .admin-topbar,
   #adminLoginGate,
-  .sheet-form-card,
-  .ip-invoice-form,
+  button,
   .receipt-side-buttons,
   .ip-invoice-actions,
   .admin-actions,
-  button {
+  #adminProtectedShell > *:not(:has(#invoiceSheet)):not(:has(.ip-invoice-sheet)),
+  .ip-invoice-shell > *:not(:has(#invoiceSheet)):not(:has(.ip-invoice-sheet)),
+  .billing-workspace > *:not(:has(#invoiceSheet)):not(:has(.ip-invoice-sheet)) {
     display: none !important;
   }
 
-  /* Aplanar contenedores ancestros para que el recibo arranque en la página 1 */
+  /* 3. Aplanar los contenedores que sí envuelven el recibo */
   #adminProtectedShell,
   #adminDashboard,
   .ip-invoice-shell,
@@ -697,7 +698,7 @@ body.admin-authorized #adminLoginGate {
     grid-template-columns: 1fr !important;
   }
 
-  /* Recibo en flujo normal (sin fixed) */
+  /* 4. Recibo en flujo normal (ocupa solo 1 página) */
   #invoiceSheet,
   .ip-invoice-sheet {
     position: static !important;
@@ -727,7 +728,7 @@ body.admin-authorized #adminLoginGate {
     font-size: 0.85rem !important;
     white-space: nowrap !important;
   }
-  /* Asegurar que tablas y celdas no desborden */
+
   #invoiceSheet table {
     width: 100% !important;
     table-layout: fixed !important;
