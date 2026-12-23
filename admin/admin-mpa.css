@@ -829,7 +829,6 @@ body {
   /* Tablas con scroll horizontal en lugar de romper el layout */
   .admin-table-wrap,
   table {
-    display: block;
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -840,4 +839,59 @@ body {
   .ip-control {
     font-size: 16px;
   }
+}
+/* Cabecera de Facturas: input y select en línea, sin estirarse a 100% */
+.admin-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-toolbar,
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+#searchInvoiceInput,
+#filterInvoiceCurrency {
+  width: auto;
+  min-width: 210px;
+  max-width: 300px;
+}
+
+/* Contenedor de tabla limpio (NO poner display: block directo a <table>) */
+.admin-table-card,
+.admin-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 14px;
+}
+
+#invoicesTable,
+.admin-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+}
+
+#invoicesTable th,
+#invoicesTable td {
+  padding: 0.85rem 1rem;
+  white-space: nowrap;
+  vertical-align: middle;
+  text-align: left;
+}
+
+.admin-actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
 }

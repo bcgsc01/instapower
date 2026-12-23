@@ -305,6 +305,11 @@ async function loadFacturas(maxDocs = 250) {
 }
 
 function formatInvoiceDate(f) {
+  if (f.date) {
+    const [y, m, d] = String(f.date).split("-");
+    if (y && m && d) return `${d}/${m}/${y}`;
+    return f.date;
+  }
   if (f.fecha) return f.fecha;
   const ts = f.createdAt;
   if (ts?.toDate) return ts.toDate().toLocaleDateString("es-VE");
@@ -338,18 +343,22 @@ function renderInvoicesTable(facturas = []) {
   const search = (document.getElementById("searchInvoiceInput")?.value || "")
     .trim()
     .toLowerCase();
-  const currencyFilter = document.getElementById("filterInvoiceCurrency")?.value || "";
+  const currencyFilter = normalizeCurrency(
+    document.getElementById("filterInvoiceCurrency")?.value || ""
+  );
 
   const filtered = facturas.filter((f) => {
-    const moneda = f.moneda || "USD";
+    const moneda = getInvoiceCurrency(f);
     if (currencyFilter && moneda !== currencyFilter) return false;
     if (!search) return true;
 
-    const nro = String(f.numero || f.nroEntrega || f.id || "").toLowerCase();
-    const cliente = String(
-      f.clienteNombre || f.cliente?.nombre || f.nombre || ""
+    const nro = String(
+      f.deliveryNumber || f.numero || f.nroEntrega || f.correlative || f.id || ""
     ).toLowerCase();
-    const vendedor = String(f.vendedor || "InstaPower").toLowerCase();
+    const cliente = String(
+      f.clientName || f.clienteNombre || f.cliente?.nombre || f.nombre || ""
+    ).toLowerCase();
+    const vendedor = getInvoiceSeller(f).toLowerCase();
     return nro.includes(search) || cliente.includes(search) || vendedor.includes(search);
   });
 
@@ -360,21 +369,23 @@ function renderInvoicesTable(facturas = []) {
 
   tbody.innerHTML = filtered
     .map((f) => {
-      const nro = f.numero || f.nroEntrega || f.id.slice(0, 6);
+      const nro =
+        f.deliveryNumber || f.numero || f.nroEntrega || f.correlative || f.id.slice(0, 6);
       const fecha = formatInvoiceDate(f);
-      const cliente = f.clienteNombre || f.cliente?.nombre || f.nombre || "—";
-      const vendedor = f.vendedor || "InstaPower";
-      const moneda = f.moneda || "USD";
-      const totalTexto = formatMoney(f.total, moneda);
+      const cliente =
+        f.clientName || f.clienteNombre || f.cliente?.nombre || f.nombre || "—";
+      const vendedor = getInvoiceSeller(f);
+      const moneda = getInvoiceCurrency(f);
+      const totalTexto = formatMoney(getInvoiceTotal(f), moneda);
 
       return `<tr>
-        <td>${escapeHtml(nro)}</td>
+        <td>${escapeHtml(String(nro))}</td>
         <td>${escapeHtml(fecha)}</td>
         <td>${escapeHtml(cliente)}</td>
         <td>${escapeHtml(vendedor)}</td>
         <td>${escapeHtml(moneda)}</td>
         <td>${escapeHtml(totalTexto)}</td>
-        <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+        <td class="admin-actions-cell">
           <button type="button" class="ip-btn-dark" data-invoice-id="${escapeHtml(f.id)}">Ver / Imprimir</button>
           ${isOwner ? `<button type="button" class="ip-btn-danger" data-delete-invoice="${escapeHtml(f.id)}">Borrar</button>` : ""}
         </td>
