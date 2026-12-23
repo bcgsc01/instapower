@@ -387,7 +387,7 @@ function fillClientFields(client) {
   const name = client?.nombre || client?.razonSocial || "";
   const address = client?.direccion || client?.address || "";
   const phone = client?.telefono || client?.celular || client?.phone || "";
-  const idDoc = client?.cedula || client?.ci || client?.rif || client?.dni || "";
+  const idDoc = getClientIdDoc(client);
 
   const setVal = (id, val) => {
     const el = document.getElementById(id);
@@ -853,48 +853,7 @@ if (addBtn && addBtn.dataset.bound !== "true") {
 function bindInvoiceActions() {
   bindInvoicesTableControls();
 }
-function renderClientsTable(clientes = invoiceState.clientes) {
-  invoiceState.clientes = clientes;
-  const tbody = document.getElementById("clientsTableBody");
-  if (!tbody) return;
-
-  const term = (document.getElementById("searchClientInput")?.value || "")
-    .trim()
-    .toLowerCase();
-
-  const filtered = clientes.filter((c) => {
-    if (!term) return true;
-    const nombre = String(c.nombre || c.razonSocial || "").toLowerCase();
-    const cedula = String(c.cedula || c.ci || c.rif || "").toLowerCase();
-    const telefono = String(c.telefono || c.celular || "").toLowerCase();
-    return nombre.includes(term) || cedula.includes(term) || telefono.includes(term);
-  });
-
-  if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="5" class="admin-empty">No hay clientes registrados.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = filtered
-    .map((c) => {
-      const nombre = c.nombre || c.razonSocial || "—";
-      const cedula = c.cedula || c.ci || c.rif || "—";
-      const telefono = c.telefono || c.celular || "—";
-      const direccion = c.direccion || "—";
-
-      return `<tr>
-        <td>${escapeHtml(nombre)}</td>
-        <td>${escapeHtml(cedula)}</td>
-        <td>${escapeHtml(telefono)}</td>
-        <td>${escapeHtml(direccion)}</td>
-        <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-          <button type="button" class="ip-btn-dark" data-use-client="${escapeHtml(c.id)}">Facturar</button>
-          <button type="button" class="ip-btn-dark" data-delete-client="${escapeHtml(c.id)}">Borrar</button>
-        </td>
-      </tr>`;
-    })
-    .join("");
-    function normalizeSearchText(value = "") {
+function normalizeClientSearch(value = "") {
   return String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
@@ -906,7 +865,6 @@ function getClientIdDoc(client = {}) {
     client?.ci ??
     client?.rif ??
     client?.dni ??
-    client?.id ??
     ""
   );
 }
@@ -916,24 +874,23 @@ function getClientPhone(client = {}) {
 }
 
 function renderClientsTable(clientes = invoiceState.clientes) {
-  invoiceState.clientes = clientes;
+  invoiceState.clientes = Array.isArray(clientes) ? clientes : [];
   const tbody = document.getElementById("clientsTableBody");
   if (!tbody) return;
 
-  const rawTerm = (document.getElementById("searchClientInput")?.value || "")
-    .trim()
-    .toLowerCase();
-  const normTerm = normalizeSearchText(rawTerm);
+  const searchEl = document.getElementById("searchClientInput");
+  const rawTerm = (searchEl?.value || "").trim().toLowerCase();
+  const normTerm = normalizeClientSearch(rawTerm);
 
-  const filtered = clientes.filter((c) => {
+  const filtered = invoiceState.clientes.filter((c) => {
     if (!rawTerm) return true;
 
-    const nombre = String(c.nombre || c.razonSocial || "").toLowerCase();
+    const nombre = String(c?.nombre || c?.razonSocial || "").toLowerCase();
     const idDoc = String(getClientIdDoc(c)).toLowerCase();
     const telefono = String(getClientPhone(c)).toLowerCase();
-    const direccion = String(c.direccion || "").toLowerCase();
+    const direccion = String(c?.direccion || "").toLowerCase();
 
-    const textMatch =
+    const rawMatch =
       nombre.includes(rawTerm) ||
       idDoc.includes(rawTerm) ||
       telefono.includes(rawTerm) ||
@@ -941,24 +898,25 @@ function renderClientsTable(clientes = invoiceState.clientes) {
 
     const normMatch =
       normTerm &&
-      (normalizeSearchText(idDoc).includes(normTerm) ||
-        normalizeSearchText(telefono).includes(normTerm) ||
-        normalizeSearchText(nombre).includes(normTerm));
+      (normalizeClientSearch(nombre).includes(normTerm) ||
+        normalizeClientSearch(idDoc).includes(normTerm) ||
+        normalizeClientSearch(telefono).includes(normTerm));
 
-    return textMatch || normMatch;
+    return rawMatch || normMatch;
   });
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="5" class="admin-empty">No hay clientes registrados.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="admin-empty">No se encontraron clientes con ese filtro.</td></tr>`;
     return;
   }
 
   tbody.innerHTML = filtered
     .map((c) => {
-      const nombre = c.nombre || c.razonSocial || "—";
+      const id = c?.id || "";
+      const nombre = c?.nombre || c?.razonSocial || "—";
       const cedula = getClientIdDoc(c) || "—";
       const telefono = getClientPhone(c) || "—";
-      const direccion = c.direccion || "—";
+      const direccion = c?.direccion || "—";
 
       return `<tr>
         <td>${escapeHtml(nombre)}</td>
@@ -966,44 +924,52 @@ function renderClientsTable(clientes = invoiceState.clientes) {
         <td>${escapeHtml(telefono)}</td>
         <td>${escapeHtml(direccion)}</td>
         <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-          <button type="button" class="ip-btn-dark" data-use-client="${escapeHtml(c.id)}">Facturar</button>
-          <button type="button" class="ip-btn-dark" data-delete-client="${escapeHtml(c.id)}">Borrar</button>
+          <button type="button" class="ip-btn-dark" data-use-client="${escapeHtml(id)}">Facturar</button>
+          <button type="button" class="ip-btn-dark" data-delete-client="${escapeHtml(id)}">Borrar</button>
         </td>
       </tr>`;
     })
     .join("");
 }
-}
 
-function bindClientsControls() {
-  const searchInput = document.getElementById("searchClientInput");
-  if (searchInput && searchInput.dataset.bound !== "true") {
-    searchInput.dataset.bound = "true";
-    searchInput.addEventListener("input", () => renderClientsTable());
-  }
-
-  const tbody = document.getElementById("clientsTableBody");
+const tbody = document.getElementById("clientsTableBody");
   if (tbody && tbody.dataset.bound !== "true") {
     tbody.dataset.bound = "true";
     tbody.addEventListener("click", async (e) => {
       const useBtn = e.target.closest("[data-use-client]");
       if (useBtn) {
-        const client = invoiceState.clientes.find((c) => c.id === useBtn.dataset.useClient);
-        if (client) sessionStorage.setItem("ip_selected_client", JSON.stringify(client));
+        const client = invoiceState.clientes.find(
+          (c) => String(c.id) === String(useBtn.dataset.useClient)
+        );
+        if (client) {
+          sessionStorage.setItem("ip_selected_client", JSON.stringify(client));
+        }
         window.location.href = "./facturacion.html";
         return;
       }
 
       const delBtn = e.target.closest("[data-delete-client]");
       if (!delBtn) return;
+
+      const clientId = delBtn.dataset.deleteClient;
+      if (!clientId) return;
       if (!confirm("¿Eliminar este cliente de Firestore?")) return;
 
-      await deleteDoc(doc(db, "clientes", delBtn.dataset.deleteClient));
-      renderClientsTable(await loadClientes());
+      delBtn.disabled = true;
+      try {
+        await deleteDoc(doc(db, "clientes", clientId));
+        invoiceState.clientes = invoiceState.clientes.filter(
+          (c) => String(c.id) !== String(clientId)
+        );
+        renderClientsTable(invoiceState.clientes);
+      } catch (err) {
+        console.error("Error al eliminar cliente:", err);
+        alert("No se pudo eliminar el cliente. Verifica tus permisos en Firestore.");
+      } finally {
+        delBtn.disabled = false;
+      }
     });
   }
-}
-
 function renderSellersList(vendedores = invoiceState.vendedores) {
   const normalized = vendedores.map((v) =>
     typeof v === "string"
@@ -1063,10 +1029,23 @@ function bindSellersControls() {
     });
   }
 }
+function getInvoiceCurrency(f = {}) {
+  return normalizeCurrency(f.currency || f.moneda || "USD");
+}
+
+function getInvoiceSeller(f = {}) {
+  return String(f.seller || f.vendedor || "InstaPower").trim() || "InstaPower";
+}
+
+function getInvoiceTotal(f = {}) {
+  const raw = f.total ?? f.subtotal ?? 0;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : 0;
+}
 
 function renderAnalytics(facturas = [], config = invoiceState.config) {
   invoiceState.config = config || invoiceState.config;
-  invoiceState.facturas = facturas;
+  invoiceState.facturas = Array.isArray(facturas) ? facturas : [];
 
   const totalCountEl = document.getElementById("kpiTotalInvoices");
   const totalUsdEl = document.getElementById("kpiTotalUsd");
@@ -1075,7 +1054,7 @@ function renderAnalytics(facturas = [], config = invoiceState.config) {
   const bySellerEl = document.getElementById("analyticsBySeller");
   const byCurrencyEl = document.getElementById("analyticsByCurrency");
 
-  if (!facturas.length) {
+  if (!invoiceState.facturas.length) {
     if (totalCountEl) totalCountEl.textContent = "0";
     if (totalUsdEl) totalUsdEl.textContent = "$0.00";
     if (avgTicketEl) avgTicketEl.textContent = "$0.00";
@@ -1089,23 +1068,45 @@ function renderAnalytics(facturas = [], config = invoiceState.config) {
   const byCurrency = new Map();
   let totalUsdEq = 0;
 
-  for (const f of facturas) {
-    const currency = normalizeCurrency(f.moneda || "USD");
+  for (const f of invoiceState.facturas) {
+    const currency = getInvoiceCurrency(f);
+    const total = getInvoiceTotal(f);
     const rate = getCurrencyRate(currency);
-    const total = Number(f.total) || 0;
-    const usdEq = currency === "USD" ? total : rate > 0 ? total / rate : total;
+
+    // Si el documento ya guarda rate/tasaAplicada, úsala como respaldo si no hay tasa en config
+    const fallbackRate = Number(f.rate ?? f.tasaAplicada ?? 1);
+    const effectiveRate =
+      currency === "USD"
+        ? 1
+        : rate > 1
+          ? rate
+          : fallbackRate > 1
+            ? fallbackRate
+            : rate;
+
+    const usdEq =
+      currency === "USD"
+        ? total
+        : effectiveRate > 0
+          ? total / effectiveRate
+          : total;
 
     totalUsdEq += usdEq;
 
-    const seller = f.vendedor || "InstaPower";
+    const seller = getInvoiceSeller(f);
     bySeller.set(seller, (bySeller.get(seller) || 0) + usdEq);
-    byCurrency.set(currency, (byCurrency.get(currency) || 0) + 1);
+
+    const currEntry = byCurrency.get(currency) || { count: 0, total: 0, usdEq: 0 };
+    currEntry.count += 1;
+    currEntry.total += total;
+    currEntry.usdEq += usdEq;
+    byCurrency.set(currency, currEntry);
   }
 
   const sellersSorted = [...bySeller.entries()].sort((a, b) => b[1] - a[1]);
-  const avgTicket = totalUsdEq / facturas.length;
+  const avgTicket = totalUsdEq / invoiceState.facturas.length;
 
-  if (totalCountEl) totalCountEl.textContent = String(facturas.length);
+  if (totalCountEl) totalCountEl.textContent = String(invoiceState.facturas.length);
   if (totalUsdEl) totalUsdEl.textContent = `$${totalUsdEq.toFixed(2)}`;
   if (avgTicketEl) avgTicketEl.textContent = `$${avgTicket.toFixed(2)}`;
   if (topSellerEl) topSellerEl.textContent = sellersSorted[0]?.[0] || "—";
@@ -1121,10 +1122,10 @@ function renderAnalytics(facturas = [], config = invoiceState.config) {
 
   if (byCurrencyEl) {
     byCurrencyEl.innerHTML = [...byCurrency.entries()]
-      .sort((a, b) => b[1] - a[1])
+      .sort((a, b) => b[1].count - a[1].count)
       .map(
-        ([curr, count]) =>
-          `<div class="ip-seller-chip"><strong>${escapeHtml(curr)}</strong><span>${count} factura(s)</span></div>`
+        ([curr, info]) =>
+          `<div class="ip-seller-chip"><strong>${escapeHtml(curr)}</strong><span>${info.count} factura(s) · ${escapeHtml(formatMoney(info.total, curr))}</span></div>`
       )
       .join("");
   }
