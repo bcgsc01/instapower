@@ -23,6 +23,8 @@ html,
 body {
   margin: 0;
   min-height: 100vh;
+  width: 100%;
+  overflow-x: clip;
   background:
     radial-gradient(circle at 50% 18%, rgba(0, 230, 118, 0.08), transparent 45%),
     var(--ip-bg);
@@ -99,12 +101,6 @@ body.admin-authorized #adminLoginGate {
   color: var(--ip-text);
 }
 
-.admin-nav-link:not(.is-active) {
-  background-color: transparent;
-  border-color: transparent;
-  color: #cbd5e1;
-}
-
 .admin-nav-link.is-active {
   background-color: rgba(0, 230, 118, 0.14);
   color: var(--ip-accent);
@@ -123,16 +119,19 @@ body.admin-authorized #adminLoginGate {
 
 /* Login */
 .admin-gate {
-  min-height: calc(100vh - 68px);
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
+  width: 100%;
+  min-height: calc(100dvh - 68px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1rem, 3vw, 2rem);
 }
 
 .admin-login-card {
   width: 100%;
   max-width: 420px;
-  padding: 2.25rem 2rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 2.25rem) clamp(1.15rem, 4vw, 2rem);
   border-radius: 18px;
   background: var(--ip-surface-elevated);
   border: 1px solid var(--ip-border);
@@ -181,37 +180,18 @@ body.admin-authorized #adminLoginGate {
   font-weight: 500;
 }
 
-.admin-field input,
-.admin-field input[type="password"],
-.admin-field input[type="text"] {
-  background-color: #0f131a !important;
-  color: var(--ip-text) !important;
-}
-
-.admin-field input:-webkit-autofill,
-.admin-field input:-webkit-autofill:hover,
-.admin-field input:-webkit-autofill:focus {
-  -webkit-text-fill-color: var(--ip-text) !important;
-  -webkit-box-shadow: 0 0 0 1000px #0f131a inset !important;
-  box-shadow: 0 0 0 1000px #0f131a inset !important;
-  transition: background-color 9999s ease-out 0s;
-}
-
 .admin-password-wrap {
   position: relative;
   display: block;
   width: 100%;
   border-radius: 10px;
 }
-.admin-password-toggle [hidden] {
-  display: none !important;
-}
 
 .admin-password-wrap input,
+.admin-field input[type="email"],
 .admin-field input[type="password"],
 .admin-field input[type="text"] {
   width: 100%;
-  box-sizing: border-box;
   padding: 0.78rem 3.25rem 0.78rem 0.9rem;
   border-radius: 10px;
   border: 1px solid var(--ip-border);
@@ -220,11 +200,10 @@ body.admin-authorized #adminLoginGate {
   font-size: 0.95rem;
 }
 
-/* Evita que el autocompletado del navegador pinte el fondo blanco */
-.admin-password-wrap input:-webkit-autofill,
-.admin-password-wrap input:-webkit-autofill:hover,
-.admin-password-wrap input:-webkit-autofill:focus,
-.admin-password-wrap input:-webkit-autofill:active {
+.admin-field input:-webkit-autofill,
+.admin-field input:-webkit-autofill:hover,
+.admin-field input:-webkit-autofill:focus,
+.admin-field input:-webkit-autofill:active {
   -webkit-text-fill-color: var(--ip-text);
   -webkit-box-shadow: 0 0 0 1000px #0f131a inset;
   box-shadow: 0 0 0 1000px #0f131a inset;
@@ -249,24 +228,14 @@ body.admin-authorized #adminLoginGate {
   cursor: pointer;
 }
 
-/* Evita que el autocompletado del navegador pinte el fondo blanco */
-.admin-password-wrap input:-webkit-autofill,
-.admin-password-wrap input:-webkit-autofill:hover,
-.admin-password-wrap input:-webkit-autofill:focus,
-.admin-password-wrap input:-webkit-autofill:active {
-  -webkit-text-fill-color: var(--ip-text);
-  -webkit-box-shadow: 0 0 0 1000px #0f131a inset;
-  box-shadow: 0 0 0 1000px #0f131a inset;
-  transition: background-color 9999s ease-out 0s;
-}
-
 .admin-password-toggle:hover {
   color: var(--ip-text);
   background: rgba(255, 255, 255, 0.06);
 }
 
-.admin-password-toggle svg[hidden] {
-  display: none;
+.admin-password-toggle svg[hidden],
+.admin-password-toggle [hidden] {
+  display: none !important;
 }
 
 .admin-field.is-error label {
@@ -319,7 +288,210 @@ body.admin-authorized #adminLoginGate {
   color: var(--ip-muted);
 }
 
-/* Shell protegido y Facturación */
+/* Shell general del panel */
+.admin-shell {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+.admin-muted {
+  color: var(--ip-muted);
+  margin: 0.25rem 0 0;
+  font-size: 0.92rem;
+}
+
+.admin-empty {
+  color: var(--ip-muted);
+  text-align: center;
+  padding: 1.25rem;
+}
+
+.admin-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-section-head h1 {
+  margin: 0;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.65rem;
+}
+
+.admin-toolbar,
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.admin-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-card,
+.admin-kpi-card {
+  background: var(--ip-surface);
+  border: 1px solid var(--ip-border);
+  border-radius: 14px;
+  padding: 1.15rem;
+}
+
+.admin-kpi-card strong {
+  display: block;
+  margin-top: 0.45rem;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.55rem;
+  color: var(--ip-accent);
+}
+
+/* Tablas */
+.admin-table-card,
+.admin-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 14px;
+  background: var(--ip-surface);
+  border: 1px solid var(--ip-border);
+}
+
+.admin-table,
+#invoicesTable {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td,
+#invoicesTable th,
+#invoicesTable td {
+  padding: 0.85rem 1rem;
+  white-space: nowrap;
+  vertical-align: middle;
+  text-align: left;
+  border-bottom: 1px solid rgba(43, 48, 58, 0.65);
+}
+
+.admin-table th,
+#invoicesTable th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ip-muted);
+  background: rgba(15, 19, 26, 0.75);
+}
+
+.admin-actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+}
+
+/* Controles de formularios y botones compartidos */
+.ip-control {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--ip-border);
+  border-radius: 8px;
+  background: #0d1117;
+  color: var(--ip-text);
+  padding: 0.58rem 0.72rem;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.ip-control:focus {
+  border-color: var(--ip-accent);
+}
+
+#searchInvoiceInput,
+#filterInvoiceCurrency,
+#searchClientInput {
+  width: auto;
+  min-width: 210px;
+  max-width: 320px;
+}
+
+.ip-btn-neon {
+  background: var(--ip-accent);
+  color: #07130c;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ip-btn-olive {
+  background: #5d8f52;
+  color: #ffffff;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ip-btn-dark {
+  background: #181e28;
+  color: var(--ip-text);
+  border: 1px solid var(--ip-border);
+  border-radius: 8px;
+  padding: 0.55rem 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ip-btn-ghost {
+  background: #242b35;
+  color: #ffffff;
+  border: 1px solid #3c4554;
+  border-radius: 6px;
+  padding: 0.65rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ip-btn-danger {
+  background: #ef233c;
+  color: #ffffff;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.6rem 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ip-btn-success {
+  background: #55a64b;
+  color: #ffffff;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.65rem 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Facturación */
 #adminProtectedShell.ip-invoice-shell {
   max-width: 1380px;
   margin: 0 auto;
@@ -384,21 +556,11 @@ body.admin-authorized #adminLoginGate {
   min-width: 0;
 }
 
-#adminProtectedShell .ip-control {
-  width: 100%;
-  min-width: 0;
+#adminProtectedShell .ip-form-grid .ip-control {
   border: 0;
-  background: #0d1117;
-  color: var(--ip-text);
+  border-radius: 0;
   padding: 0.5rem 0.6rem;
   font-size: 0.85rem;
-  outline: none;
-}
-
-#adminProtectedShell .ip-cloud-box .ip-control,
-#adminProtectedShell .ip-seller-add .ip-control {
-  border: 1px solid var(--ip-border);
-  border-radius: 8px;
 }
 
 #adminProtectedShell .ip-seller-add {
@@ -416,52 +578,21 @@ body.admin-authorized #adminLoginGate {
   gap: 0.35rem;
 }
 
-#adminProtectedShell .ip-seller-chip {
+.ip-seller-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.22rem 0.5rem;
-  border-radius: 6px;
+  gap: 0.45rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px;
   background: #11161f;
   border: 1px solid var(--ip-border);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 #adminProtectedShell .ip-panel-actions {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-}
-
-#adminProtectedShell .ip-btn-neon {
-  background: var(--ip-accent);
-  color: #07130c;
-  border: 0;
-  border-radius: 8px;
-  padding: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-#adminProtectedShell .ip-btn-olive {
-  background: #5d8f52;
-  color: #ffffff;
-  border: 0;
-  border-radius: 8px;
-  padding: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-#adminProtectedShell .ip-btn-dark {
-  background: #181e28;
-  color: var(--ip-text);
-  border: 1px solid var(--ip-border);
-  border-radius: 8px;
-  padding: 0.55rem 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
 }
 
 /* Hoja de recibo */
@@ -478,15 +609,21 @@ body.admin-authorized #adminLoginGate {
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
 }
 
-#adminProtectedShell .ip-sheet-head {
+.sheet-doc-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 1rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 2px solid var(--ip-green-dark);
   margin-bottom: 0.75rem;
-  font-size: 0.9rem;
+}
+
+.sheet-doc-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1f4e1f;
 }
 
 #adminProtectedShell .ip-meta-table,
@@ -585,72 +722,67 @@ body.admin-authorized #adminLoginGate {
   margin-top: 0.9rem;
 }
 
-#adminProtectedShell .ip-btn-ghost {
-  background: #242b35;
-  color: #ffffff;
-  border: 1px solid #3c4554;
-  border-radius: 6px;
-  padding: 0.65rem 1rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-#adminProtectedShell .ip-btn-danger {
-  background: #ef233c;
-  color: #ffffff;
-  border: 0;
-  border-radius: 6px;
-  padding: 0.65rem 1.05rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-#adminProtectedShell .ip-btn-success {
-  background: #55a64b;
-  color: #ffffff;
-  border: 0;
-  border-radius: 6px;
-  padding: 0.65rem 1.15rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
+/* Responsive */
 @media (max-width: 1024px) {
+  .admin-topbar {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .admin-nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.5rem;
+    padding-bottom: 0.25rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-nav-link {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .admin-two-col,
+  .admin-kpi-grid,
   #adminProtectedShell .ip-invoice-layout {
     grid-template-columns: 1fr;
   }
 }
 
-/* =========================================================
-   CABECERA DE LA NOTA DE ENTREGA (PANTALLA E IMPRESIÓN)
-========================================================= */
-.sheet-doc-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
+@media (max-width: 640px) {
+  .admin-shell,
+  #adminProtectedShell.ip-invoice-shell {
+    padding: 0.85rem;
+  }
+
+  .admin-section-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #searchInvoiceInput,
+  #filterInvoiceCurrency,
+  #searchClientInput {
+    width: 100%;
+    max-width: none;
+  }
+
+  .admin-login-card input,
+  .ip-control {
+    font-size: 16px;
+  }
 }
 
-.sheet-doc-title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #1f4e1f;
-}
-
-/* =========================================================
-   IMPRESIÓN LIMPIA EN PDF (SOLO LA NOTA DE ENTREGA)
-========================================================= */
+/* Impresión limpia en PDF: solo la Nota de Entrega a color */
 @media print {
   @page {
     size: letter portrait;
     margin: 8mm;
   }
 
-  /* 1. Forzar colores verdes en impresión */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -667,7 +799,6 @@ body.admin-authorized #adminLoginGate {
     overflow: visible !important;
   }
 
-  /* 2. Ocultar topbar, login, botones y cualquier columna que NO contenga el recibo */
   body > :not(#adminProtectedShell):not(#adminDashboard),
   .admin-topbar,
   #adminLoginGate,
@@ -681,7 +812,6 @@ body.admin-authorized #adminLoginGate {
     display: none !important;
   }
 
-  /* 3. Aplanar los contenedores que sí envuelven el recibo */
   #adminProtectedShell,
   #adminDashboard,
   .ip-invoice-shell,
@@ -695,10 +825,8 @@ body.admin-authorized #adminLoginGate {
     border: none !important;
     background: #ffffff !important;
     box-shadow: none !important;
-    grid-template-columns: 1fr !important;
   }
 
-  /* 4. Recibo en flujo normal (ocupa solo 1 página) */
   #invoiceSheet,
   .ip-invoice-sheet {
     position: static !important;
@@ -707,7 +835,6 @@ body.admin-authorized #adminLoginGate {
     max-width: 100% !important;
     margin: 0 !important;
     padding: 4mm !important;
-    box-sizing: border-box !important;
     background: #ffffff !important;
     color: #111827 !important;
     border: 2px solid #1f4e1f !important;
@@ -716,182 +843,8 @@ body.admin-authorized #adminLoginGate {
     page-break-inside: avoid;
   }
 
-  .sheet-doc-header {
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: flex-start !important;
-    gap: 0.75rem !important;
-    flex-wrap: wrap !important;
-  }
-
   .sheet-doc-meta {
     font-size: 0.85rem !important;
     white-space: nowrap !important;
   }
-
-  #invoiceSheet table {
-    width: 100% !important;
-    table-layout: fixed !important;
-    border-collapse: collapse !important;
-  }
-
-  #invoiceSheet th,
-  #invoiceSheet td {
-    word-wrap: break-word !important;
-    overflow-wrap: break-word !important;
-  }
-}
-
-@media (max-width: 960px) {
-  .admin-two-col,
-  .admin-kpi-grid {
-    grid-template-columns: 1fr;
-  }
-}
-/* Base segura para evitar desbordes */
-html,
-body {
-  width: 100%;
-  overflow-x: hidden;
-}
-
-/* Login: centrado perfecto en cualquier pantalla */
-.admin-gate {
-  width: 100%;
-  min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(1rem, 3vw, 2rem);
-  box-sizing: border-box;
-}
-
-.admin-login-card {
-  width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 2.25rem) clamp(1.15rem, 4vw, 2rem);
-  box-sizing: border-box;
-}
-
-.admin-login-card input,
-.admin-login-card button[type="submit"] {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-/* Tablet y pantallas medianas (<= 1024px) */
-@media (max-width: 1024px) {
-  .admin-topbar {
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-  }
-
-  .admin-nav {
-    order: 3;
-    width: 100%;
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: 0.5rem;
-    padding-bottom: 0.25rem;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .admin-nav-link {
-    white-space: nowrap;
-    flex: 0 0 auto;
-  }
-
-  .admin-two-col,
-  .ip-invoice-shell {
-    grid-template-columns: 1fr !important;
-  }
-}
-
-/* Celular (<= 640px) */
-@media (max-width: 640px) {
-  .admin-shell {
-    padding: 0.85rem;
-  }
-
-  .admin-section-head {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .admin-section-head input,
-  .admin-section-head select {
-    width: 100%;
-  }
-
-  /* Tablas con scroll horizontal en lugar de romper el layout */
-  .admin-table-wrap,
-  table {
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  /* Evitar zoom automático en iOS al enfocar inputs */
-  .admin-login-card input,
-  .ip-control {
-    font-size: 16px;
-  }
-}
-/* Cabecera de Facturas: input y select en línea, sin estirarse a 100% */
-.admin-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-  margin-bottom: 1.25rem;
-}
-
-.admin-toolbar,
-.admin-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-#searchInvoiceInput,
-#filterInvoiceCurrency {
-  width: auto;
-  min-width: 210px;
-  max-width: 300px;
-}
-
-/* Contenedor de tabla limpio (NO poner display: block directo a <table>) */
-.admin-table-card,
-.admin-table-wrap {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  border-radius: 14px;
-}
-
-#invoicesTable,
-.admin-table {
-  width: 100%;
-  min-width: 760px;
-  border-collapse: collapse;
-}
-
-#invoicesTable th,
-#invoicesTable td {
-  padding: 0.85rem 1rem;
-  white-space: nowrap;
-  vertical-align: middle;
-  text-align: left;
-}
-
-.admin-actions-cell {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex-wrap: nowrap;
 }
