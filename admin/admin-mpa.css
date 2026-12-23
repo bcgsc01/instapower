@@ -622,33 +622,67 @@ body.admin-authorized #adminLoginGate {
 }
 
 /* =========================================================
-   IMPRESIÓN LIMPIA EN PDF (SOLO EL RECIBO)
+   CABECERA DE LA NOTA DE ENTREGA (PANTALLA E IMPRESIÓN)
+========================================================= */
+.sheet-doc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.sheet-doc-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1f4e1f;
+}
+
+/* =========================================================
+   IMPRESIÓN LIMPIA EN PDF (SOLO EL RECIBO A COLOR)
 ========================================================= */
 @media print {
   @page {
-    size: auto;
-    margin: 8mm;
+    size: letter portrait;
+    margin: 10mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   html,
   body {
     height: auto !important;
     min-height: 0 !important;
-    overflow: visible;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
     background: #ffffff !important;
   }
 
+  /* Ocultar todo excepto el recibo */
   .site-header,
   .hero,
   .site-footer,
   .whatsapp-float,
   .lightbox,
   .admin-auth-modal,
+  #adminLoginGate,
   .admin-topbar,
   .admin-config-panel,
   .admin-history-card,
   .sheet-form-card,
-  .receipt-side-buttons {
+  .receipt-side-buttons,
+  .ip-invoice-form,
+  .ip-invoice-actions,
+  .admin-actions,
+  button {
     display: none !important;
   }
 
@@ -662,211 +696,143 @@ body.admin-authorized #adminLoginGate {
   #adminDashboard.section,
   #adminDashboard.section-alt,
   #adminDashboard .container,
+  #adminProtectedShell,
   .billing-workspace,
-  .billing-right-col {
+  .billing-right-col,
+  .ip-invoice-shell {
     display: block !important;
     height: auto !important;
-    overflow: visible;
+    width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
+    overflow: visible !important;
     background: #ffffff !important;
     box-shadow: none !important;
+    grid-template-columns: 1fr !important;
   }
 
-  #printableReceiptArea,
-  #printableReceiptArea * {
-    visibility: visible !important;
-  }
-
-  #printableReceiptArea {
+  /* Mostrar solo el cuadro de la derecha */
+  #invoiceSheet,
+  .ip-invoice-sheet {
     display: block !important;
-    position: static !important;
     width: 100% !important;
     max-width: 100% !important;
-    margin: 0 !important;
-    padding: 6mm !important;
-    border: 2px solid #000000 !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
     background: #ffffff !important;
-    color: #000000 !important;
+    color: #111827 !important;
+    border: 2px solid #1f4e1f !important;
     box-shadow: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 
-  #printableReceiptArea table {
-    display: table !important;
-    width: 100% !important;
-    border-collapse: collapse !important;
-  }
-
-  #printableReceiptArea tr {
-    display: table-row !important;
-  }
-
-  #printableReceiptArea th,
-  #printableReceiptArea td {
-    display: table-cell !important;
-  }
-
-  .green-cell {
-    background: #386624 !important;
+  /* Mantener verdes y contrastes */
+  #invoiceSheet th,
+  #invoiceSheet .sheet-label-green,
+  #invoiceSheet [class*="green"] {
+    background-color: #2d5a27 !important;
     color: #ffffff !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
-  #adminProtectedShell.ip-invoice-shell {
-    padding: 0;
-    max-width: none;
-  }
-
-  #adminProtectedShell .ip-sheet {
-    box-shadow: none;
-    border: 1px solid var(--ip-border);
-  }
-}
-.admin-shell {
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem 3rem;
-}
-
-.admin-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
-
-.admin-section-head h1 {
-  margin: 0;
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 1.6rem;
-}
-
-.admin-muted {
-  margin: 0.25rem 0 0;
-  color: var(--ip-muted);
-  font-size: 0.9rem;
-}
-
-.admin-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-.admin-toolbar .ip-control {
-  width: auto;
-  min-width: 220px;
-  border: 1px solid var(--ip-border);
-  border-radius: 8px;
-}
-
-.admin-card {
-  background: var(--ip-surface-elevated);
-  border: 1px solid var(--ip-border);
-  border-radius: 14px;
-  padding: 1.25rem;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
-}
-
-.admin-table-wrap {
-  overflow-x: auto;
-}
-
-.admin-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.88rem;
-}
-
-.admin-table th,
-.admin-table td {
-  text-align: left;
-  padding: 0.75rem 0.85rem;
-  border-bottom: 1px solid var(--ip-border);
-}
-
-.admin-table th {
-  color: var(--ip-muted);
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-}
-
-.admin-empty {
-  text-align: center;
-  color: var(--ip-muted);
-  padding: 1.5rem 0.5rem;
-}
-
-.admin-two-col {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
-}
-
-.admin-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
-
-.kpi-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.kpi-label {
-  color: var(--ip-muted);
-  font-size: 0.82rem;
-}
-
-.kpi-value {
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 1.65rem;
-  color: var(--ip-accent);
-}
-
-.admin-inline-form {
-  display: flex;
-  gap: 0.65rem;
-  margin-bottom: 1rem;
-}
-
-.admin-inline-form .ip-control {
-  flex: 1;
-  border: 1px solid var(--ip-border);
-  border-radius: 8px;
-}
-
-.admin-stack-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.admin-stack-form .ip-control {
-  border: 1px solid var(--ip-border);
-  border-radius: 8px;
-}
-
-.admin-list-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 0.75rem;
 }
 
 @media (max-width: 960px) {
   .admin-two-col,
   .admin-kpi-grid {
     grid-template-columns: 1fr;
+  }
+}
+/* Base segura para evitar desbordes */
+html,
+body {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+/* Login: centrado perfecto en cualquier pantalla */
+.admin-gate {
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1rem, 3vw, 2rem);
+  box-sizing: border-box;
+}
+
+.admin-login-card {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 2.25rem) clamp(1.15rem, 4vw, 2rem);
+  box-sizing: border-box;
+}
+
+.admin-login-card input,
+.admin-login-card button[type="submit"] {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Tablet y pantallas medianas (<= 1024px) */
+@media (max-width: 1024px) {
+  .admin-topbar {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .admin-nav {
+    order: 3;
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.5rem;
+    padding-bottom: 0.25rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-nav-link {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .admin-two-col,
+  .ip-invoice-shell {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Celular (<= 640px) */
+@media (max-width: 640px) {
+  .admin-shell {
+    padding: 0.85rem;
+  }
+
+  .admin-section-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-section-head input,
+  .admin-section-head select {
+    width: 100%;
+  }
+
+  /* Tablas con scroll horizontal en lugar de romper el layout */
+  .admin-table-wrap,
+  table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Evitar zoom automático en iOS al enfocar inputs */
+  .admin-login-card input,
+  .ip-control {
+    font-size: 16px;
   }
 }
