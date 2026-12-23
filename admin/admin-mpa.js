@@ -334,6 +334,7 @@ function renderInvoicesTable(facturas = []) {
   const tbody = document.getElementById("invoicesTableBody");
   if (!tbody) return;
 
+  const isOwner = currentAdminDoc?.role === "owner";
   const search = (document.getElementById("searchInvoiceInput")?.value || "")
     .trim()
     .toLowerCase();
@@ -373,7 +374,10 @@ function renderInvoicesTable(facturas = []) {
         <td>${escapeHtml(vendedor)}</td>
         <td>${escapeHtml(moneda)}</td>
         <td>${escapeHtml(totalTexto)}</td>
-        <td><button type="button" class="ip-btn-dark" data-invoice-id="${escapeHtml(f.id)}">Ver / Imprimir</button></td>
+        <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+          <button type="button" class="ip-btn-dark" data-invoice-id="${escapeHtml(f.id)}">Ver / Imprimir</button>
+          ${isOwner ? `<button type="button" class="ip-btn-danger" data-delete-invoice="${escapeHtml(f.id)}">Borrar</button>` : ""}
+        </td>
       </tr>`;
     })
     .join("");
@@ -599,14 +603,36 @@ function bindInvoicesTableControls() {
 
   if (tbody && tbody.dataset.bound !== "true") {
     tbody.dataset.bound = "true";
-    tbody.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-invoice-id]");
-      if (!btn) return;
-      const factura = invoiceState.facturas.find((item) => item.id === btn.dataset.invoiceId);
-      if (!factura) return;
+    tbody.addEventListener("click", async (e) => {
+      const viewBtn = e.target.closest("[data-invoice-id]");
+      if (viewBtn) {
+        const factura = invoiceState.facturas.find((item) => item.id === viewBtn.dataset.invoiceId);
+        if (!factura) return;
 
-      sessionStorage.setItem("ip_print_invoice", JSON.stringify(factura));
-      window.location.href = "./facturacion.html?print=1";
+        sessionStorage.setItem("ip_print_invoice", JSON.stringify(factura));
+        window.location.href = "./facturacion.html?print=1";
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-delete-invoice]");
+      if (!delBtn) return;
+
+      if (currentAdminDoc?.role !== "owner") {
+        alert("Solo el owner puede eliminar facturas.");
+        return;
+      }
+
+      const invoiceId = delBtn.dataset.deleteInvoice;
+      if (!confirm("¿Eliminar esta factura permanentemente de Firestore?")) return;
+
+      try {
+        await deleteDoc(doc(db, "facturas", invoiceId));
+        invoiceState.facturas = invoiceState.facturas.filter((item) => item.id !== invoiceId);
+        renderInvoicesTable(invoiceState.facturas);
+      } catch (err) {
+        console.error("Error al eliminar factura:", err);
+        alert("No se pudo eliminar la factura. Verifica tus permisos en Firestore.");
+      }
     });
   }
 
