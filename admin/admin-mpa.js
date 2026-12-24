@@ -1151,6 +1151,28 @@ window.renderSellersList = renderSellersList;
 window.renderAnalytics = renderAnalytics;
 
 async function loadPageData(page) {
+  async function loadPageData(page) {
+  try {
+    const initialConfig = await loadConfiguracion();
+    invoiceState.config = initialConfig;
+    renderConfigForm(initialConfig);
+  } catch (err) {
+    console.warn("Config inicial no disponible:", err?.code || err);
+  }
+
+  try {
+    subscribeConfiguracion((config) => {
+      renderConfigForm(config);
+      if (page === "facturacion") renderInvoiceTotals();
+      if (page === "analitica" && invoiceState.facturas.length) {
+        window.renderAnalytics?.(invoiceState.facturas, config);
+      }
+    });
+  } catch (err) {
+    console.warn("Stream de configuración detenido:", err?.code || err);
+  }
+  // ... resto del switch(page)
+}
   subscribeConfiguracion((config) => {
     renderConfigForm(config);
     if (page === "facturacion") renderInvoiceTotals();
