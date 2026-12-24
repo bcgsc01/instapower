@@ -8,7 +8,7 @@ import {
   browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
-  getFirestore,
+  initializeFirestore,
   collection,
   doc,
   getDoc,
@@ -35,7 +35,10 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+const db = initializeFirestore(app, {
+  experimentalForceLongPolling: true,
+  useFetchStreams: false
+});
 
 await setPersistence(auth, browserLocalPersistence).catch(() => {});
 
@@ -155,7 +158,6 @@ async function getAdminProfile(user) {
   const data = snap.data();
   return data?.active === true ? data : null;
 }
-
 loginForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearPasswordError();
@@ -187,7 +189,9 @@ loginForm?.addEventListener("submit", async (e) => {
         ? "Contraseña incorrecta. Verifica e inténtalo de nuevo."
         : code === "permission-denied"
           ? "Sin permisos en Firestore para leer admins/{uid}."
-          : `Error al ingresar (${code || "desconocido"}).`;
+          : code === "unavailable"
+            ? "Firestore cortó la conexión (ERR_CONNECTION_CLOSED). Revisa red/VPN/firewall o prueba long polling."
+            : `Error al ingresar (${code || "desconocido"}).`;
   showPasswordError(msg);
 } finally {
     if (loginSubmitBtn) loginSubmitBtn.disabled = false;
