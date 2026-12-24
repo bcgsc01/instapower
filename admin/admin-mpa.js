@@ -1333,9 +1333,6 @@ function applyInvoiceToSheet(factura) {
     wordsEl.textContent = String(factura.amountInWords);
   }
 }
-function applyInvoiceToSheet(factura) {
-  // ...
-}
 
 function formatDeliveryNumber(num) {
   const n = Math.max(1, Number(num) || 1);
@@ -1360,10 +1357,6 @@ function setDeliveryNumberInput(value) {
   const el = document.getElementById("invNroEntrega") || document.getElementById("invNumero");
   if (el) el.value = formatted;
   syncSheetMeta();
-}
-
-async function loadPageData(page) {
-  // ...
 }
 
 async function loadPageData(page) {
