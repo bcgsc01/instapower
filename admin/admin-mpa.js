@@ -1024,6 +1024,7 @@ function renderClientsTable(clientes = invoiceState.clientes) {
   const tbody = document.getElementById("clientsTableBody");
   if (!tbody) return;
 
+  const isOwner = currentAdminDoc?.role === "owner";
   const searchEl = document.getElementById("searchClientInput");
   const rawTerm = (searchEl?.value || "").trim().toLowerCase();
   const normTerm = normalizeClientSearch(rawTerm);
@@ -1071,7 +1072,7 @@ function renderClientsTable(clientes = invoiceState.clientes) {
         <td>${escapeHtml(direccion)}</td>
         <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
           <button type="button" class="ip-btn-dark" data-use-client="${escapeHtml(id)}">Facturar</button>
-          <button type="button" class="ip-btn-dark" data-delete-client="${escapeHtml(id)}">Borrar</button>
+          ${isOwner ? `<button type="button" class="ip-btn-dark" data-delete-client="${escapeHtml(id)}">Borrar</button>` : ""}
         </td>
       </tr>`;
     })
@@ -1136,6 +1137,7 @@ function renderSellersList(vendedores = invoiceState.vendedores) {
   invoiceState.vendedores = normalized;
   renderSellerSelector(normalized);
 
+ const isOwner = currentAdminDoc?.role === "owner";
   const container = document.getElementById("sellersListContainer");
   if (!container) return;
 
@@ -1149,12 +1151,12 @@ function renderSellersList(vendedores = invoiceState.vendedores) {
       (v) => `
         <li class="ip-seller-chip">
           <span>${escapeHtml(v.nombre)}</span>
-          <button type="button" data-delete-seller="${escapeHtml(v.id)}" aria-label="Eliminar vendedor">×</button>
+          ${isOwner ? `<button type="button" data-delete-seller="${escapeHtml(v.id)}" aria-label="Eliminar vendedor">×</button>` : ""}
         </li>
       `
     )
     .join("");
-}
+  }
 
 function bindSellersControls() {
   const form = document.getElementById("addSellerForm");
