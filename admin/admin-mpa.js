@@ -284,11 +284,84 @@ async function loadConfiguracion() {
 function subscribeConfiguracion(onUpdate) {
   if (unsubscribeConfig) unsubscribeConfig();
   const ref = doc(db, "configuracion", "general");
-  unsubscribeConfig = onSnapshot(ref, (snap) => {
-    const data = snap.exists() ? snap.data() : null;
-    invoiceState.config = data;
-    onUpdate?.(data);
+  unsubscribeConfig = onSnapshot(
+    ref,
+    (snap) => {
+      const data = snap.exists() ? snap.data() : null;
+      invoiceState.config = data;
+      onUpdate?.(data);
+    },
+    (err) => {
+      console.warn("Stream de configuración detenido:", err?.code || err);
+    }
+  );
+}
+
+async function loadPageData(page) {
+  try {
+    const initialConfig = await loadConfiguracion();
+    invoiceState.config = initialConfig;
+    renderConfigForm(initialConfig);
+  } catch (err) {
+    console.warn("Config inicial no disponible:", err?.code || err);
+  }
+
+  subscribeConfiguracion((config) => {
+    renderConfigForm(config);
+    if (page === "facturacion") renderInvoiceTotals();
+    if (page === "analitica" && invoiceState.facturas.length) {
+      window.renderAnalytics?.(invoiceState.facturas, config);
+    }
   });
+
+  switch (page) {
+    case "facturacion": {
+      const [clientes, vendedores] = await Promise.all([loadClientes(), loadVendedores()]);
+      renderClientSelector(clientes);
+      renderSellerSelector(vendedores);
+      bindInvoiceActions();
+
+      const savedClientRaw = sessionStorage.getItem("ip_selected_client");
+      if (savedClientRaw) {
+        sessionStorage.removeItem("ip_selected_client");
+        try {
+          fillClientFields(JSON.parse(savedClientRaw));
+        } catch {}
+      }
+
+      renderInvoiceTotals();
+      break;
+    }
+    case "facturas": {
+      bindInvoicesTableControls();
+      renderInvoicesTable(await loadFacturas(250));
+      break;
+    }
+    case "clientes": {
+      bindClientsControls();
+      renderClientsTable(await loadClientes());
+      break;
+    }
+    case "vendedores": {
+      bindSellersControls();
+      renderSellersList(await loadVendedores());
+      break;
+    }
+    case "precios": {
+      bindInvoiceActions();
+      renderConfigForm(await loadConfiguracion());
+      break;
+    }
+    case "analitica": {
+      const [config, facturas] = await Promise.all([loadConfiguracion(), loadFacturas(250)]);
+      invoiceState.config = config;
+      invoiceState.facturas = facturas;
+      renderAnalytics(facturas, config);
+      break;
+    }
+    default:
+      break;
+  }
 }
 
 async function loadClientes() {
@@ -423,14 +496,53 @@ function fillClientFields(client) {
   setTxt("sheetCedula", idDoc);
 }
 
-function bindClientSelector() {
-  const select = document.getElementById("cloudClientSelect");
-  if (!select || select.dataset.bound === "true") return;
-  select.dataset.bound = "true";
-  select.addEventListener("change", () => {
-    const client = invoiceState.clientes.find((c) => c.id === select.value) || null;
-    fillClientFields(client);
-  });
+function bindClientsControls() {
+  const searchInput = document.getElementById("searchClientInput");
+  if (searchInput && searchInput.dataset.bound !== "true") {
+    searchInput.dataset.bound = "true";
+    const triggerFilter = () => renderClientsTable(invoiceState.clientes);
+    searchInput.addEventListener("input", triggerFilter);
+    searchInput.addEventListener("search", triggerFilter);
+  }
+
+  const tbody = document.getElementById("clientsTableBody");
+  if (tbody && tbody.dataset.bound !== "true") {
+    tbody.dataset.bound = "true";
+    tbody.addEventListener("click", async (e) => {
+      const useBtn = e.target.closest("[data-use-client]");
+      if (useBtn) {
+        const client = invoiceState.clientes.find(
+          (c) => String(c.id) === String(useBtn.dataset.useClient)
+        );
+        if (client) {
+          sessionStorage.setItem("ip_selected_client", JSON.stringify(client));
+        }
+        window.location.href = "./facturacion.html";
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-delete-client]");
+      if (!delBtn) return;
+
+      const clientId = delBtn.dataset.deleteClient;
+      if (!clientId) return;
+      if (!confirm("¿Eliminar este cliente de Firestore?")) return;
+
+      delBtn.disabled = true;
+      try {
+        await deleteDoc(doc(db, "clientes", clientId));
+        invoiceState.clientes = invoiceState.clientes.filter(
+          (c) => String(c.id) !== String(clientId)
+        );
+        renderClientsTable(invoiceState.clientes);
+      } catch (err) {
+        console.error("Error al eliminar cliente:", err);
+        alert("No se pudo eliminar el cliente. Verifica tus permisos en Firestore.");
+      } finally {
+        delBtn.disabled = false;
+      }
+    });
+  }
 }
 
 function renderClientSelector(clientes = []) {
@@ -1150,8 +1262,7 @@ window.renderClientsTable = renderClientsTable;
 window.renderSellersList = renderSellersList;
 window.renderAnalytics = renderAnalytics;
 
-async function loadPageData(page) {
-  async function loadPageData(page) {
+  async function loadPageData(page) { {
   try {
     const initialConfig = await loadConfiguracion();
     invoiceState.config = initialConfig;
@@ -1233,26 +1344,29 @@ async function loadPageData(page) {
 }
 
 onAuthStateChanged(auth, async (user) => {
-  const adminProfile = await getAdminProfile(user);
-  currentAdminDoc = adminProfile;
-  if (!adminProfile) {
-    if (user) await signOut(auth);
-    document.body.classList.remove("admin-authorized");
-    document.body.classList.add("admin-locked");
-    if (shell) shell.hidden = true;
-    return;
-  }
-
-  clearPasswordError();
-  document.body.classList.remove("admin-locked");
-  document.body.classList.add("admin-authorized");
-  if (shell) shell.hidden = false;
-  if (userBadge) userBadge.textContent = user.email || "Admin";
-
-  const page = shell?.dataset.adminPage || "";
   try {
+    const adminProfile = await getAdminProfile(user);
+    currentAdminDoc = adminProfile;
+    if (!adminProfile) {
+      if (user) await signOut(auth).catch(() => {});
+      document.body.classList.remove("admin-authorized");
+      document.body.classList.add("admin-locked");
+      if (shell) shell.hidden = true;
+      return;
+    }
+
+    clearPasswordError();
+    document.body.classList.remove("admin-locked");
+    document.body.classList.add("admin-authorized");
+    if (shell) shell.hidden = false;
+    if (userBadge) userBadge.textContent = user.email || "Admin";
+
+    const page = shell?.dataset.adminPage || "";
     await loadPageData(page);
   } catch (err) {
-    console.error(`Error cargando datos para "${page}":`, err);
+    console.error("AUTH_STATE_ERR:", err);
+    if (err?.code === "unavailable") {
+      showPasswordError("Firestore cortó la conexión (ERR_CONNECTION_CLOSED). Revisa red/VPN/firewall.");
+    }
   }
 });
