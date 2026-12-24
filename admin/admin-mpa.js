@@ -1105,7 +1105,10 @@ function bindClientsControls() {
       }
 
       const delBtn = e.target.closest("[data-delete-client]");
-      if (!delBtn) return;
+        if (currentAdminDoc?.role !== "owner") {
+          alert("Solo el owner puede eliminar clientes.");
+          return;
+        }
 
       const clientId = delBtn.dataset.deleteClient;
       if (!clientId) return;
@@ -1182,9 +1185,18 @@ function bindSellersControls() {
     container.dataset.bound = "true";
     container.addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-delete-seller]");
-      if (!btn) return;
-      await deleteDoc(doc(db, "vendedores", btn.dataset.deleteSeller));
-      renderSellersList(await loadVendedores());
+        if (!btn) return;
+        if (currentAdminDoc?.role !== "owner") {
+          alert("Solo el owner puede eliminar vendedores.");
+          return;
+        }
+      try {
+        await deleteDoc(doc(db, "vendedores", btn.dataset.deleteSeller));
+        renderSellersList(await loadVendedores());
+      } catch (err) {
+        console.error("Error al eliminar vendedor:", err);
+        alert("No se pudo eliminar el vendedor. Verifica tus permisos en Firestore.");
+      }
     });
   }
 }
