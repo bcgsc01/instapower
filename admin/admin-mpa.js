@@ -652,64 +652,6 @@ function renderInvoiceTotals() {
   if (totEl) totEl.textContent = formatMoney(total, currency);
   if (wordsEl) wordsEl.textContent = formatAmountInWords(total, currency);
 }
-// 1. Fuera de todo: nivel principal del archivo (por ejemplo, justo antes de renderSellerSelector)
-function syncSheetSeller() {
-  const seller = (document.getElementById("invVendedor")?.value || "InstaPower").trim() || "InstaPower";
-  const sheetSellerEl =
-    document.getElementById("sheetVendedor") ||
-    document.getElementById("sheetSeller") ||
-    document.querySelector('[data-sheet-field="seller"]');
-  if (sheetSellerEl) {
-    sheetSellerEl.textContent = seller;
-  }
-}
-
-// 2. Dentro de bindInvoicesTableControls(): solo la llamas y la conectas al change
-const sellerSelect = document.getElementById("invVendedor");
-if (sellerSelect && sellerSelect.dataset.bound !== "true") {
-  sellerSelect.dataset.bound = "true";
-  sellerSelect.addEventListener("change", syncSheetSeller);
-}
-syncSheetSeller();
-
-// 3. El bloque de tbody queda limpio, SIN function syncSheetSeller() adentro
-if (tbody && tbody.dataset.bound !== "true") {
-  tbody.dataset.bound = "true";
-  tbody.addEventListener("click", async (e) => {
-    const viewBtn = e.target.closest("[data-invoice-id]");
-    if (viewBtn) {
-      const factura = invoiceState.facturas.find((item) => item.id === viewBtn.dataset.invoiceId);
-      if (!factura) return;
-
-      sessionStorage.setItem("ip_print_invoice", JSON.stringify(factura));
-      window.location.href = "./facturacion.html?print=1";
-      return;
-    }
-
-    // ... resto del código del botón borrar ...
-  });
-}
-
-function bindInvoicesTableControls() {
-  const searchInput = document.getElementById("searchInvoiceInput");
-  const currencySelect = document.getElementById("filterInvoiceCurrency");
-  const tbody = document.getElementById("invoicesTableBody");
-
-  if (searchInput && searchInput.dataset.bound !== "true") {
-    searchInput.dataset.bound = "true";
-    searchInput.addEventListener("input", () => renderInvoicesTable(invoiceState.facturas));
-  }
-
-  if (currencySelect && currencySelect.dataset.bound !== "true") {
-    currencySelect.dataset.bound = "true";
-    currencySelect.addEventListener("change", () => renderInvoicesTable(invoiceState.facturas));
-  }
-    const sellerSelect = document.getElementById("invVendedor");
-  if (sellerSelect && sellerSelect.dataset.bound !== "true") {
-    sellerSelect.dataset.bound = "true";
-    sellerSelect.addEventListener("change", syncSheetSeller);
-  }
-syncSheetSeller();
 
   if (tbody && tbody.dataset.bound !== "true") {
     tbody.dataset.bound = "true";
@@ -985,16 +927,31 @@ if (savePdfBtn && savePdfBtn.dataset.bound !== "true") {
       }
     });
   }
+ function syncSheetSeller() {
+  const seller = (document.getElementById("invVendedor")?.value || "InstaPower").trim() || "InstaPower";
+  const sheetSellerEl =
+    document.getElementById("sheetVendedor") ||
+    document.getElementById("sheetSeller") ||
+    document.querySelector('[data-sheet-field="seller"]');
+  if (sheetSellerEl) {
+    sheetSellerEl.textContent = seller;
+  }
 }
 
 function bindInvoiceActions() {
   bindInvoicesTableControls();
 }
-
 function renderClientsTable(clientes = invoiceState.clientes) {
   invoiceState.clientes = Array.isArray(clientes) ? clientes : [];
   const tbody = document.getElementById("clientsTableBody");
   if (!tbody) return;
+  const sellerSelect = document.getElementById("invVendedor");
+    if (sellerSelect && sellerSelect.dataset.bound !== "true") {
+      sellerSelect.dataset.bound = "true";
+      sellerSelect.addEventListener("change", syncSheetSeller);
+      sellerSelect.addEventListener("input", syncSheetSeller);
+    }
+  syncSheetSeller();
 
   const searchEl = document.getElementById("searchClientInput");
   const rawTerm = (searchEl?.value || "").trim().toLowerCase();
