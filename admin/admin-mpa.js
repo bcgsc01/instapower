@@ -890,16 +890,19 @@ function bindInvoicesTableControls() {
 
       const originalTitle = document.title;
       const safeVendedor = vendedor.replace(/[\\/:*?"<>|]/g, "-");
-      document.title = `Instapower Nº entrega${numero} ${fecha} ${safeVendedor}`;
+        document.title = `Instapower Nº entrega ${numero} ${fecha} ${safeVendedor}`;
 
       const restoreTitle = () => {
-        document.title = originalTitle;
-        window.removeEventListener("afterprint", restoreTitle);
-      };
-      window.addEventListener("afterprint", restoreTitle);
+          document.title = originalTitle;
+          window.removeEventListener("afterprint", restoreTitle);
+        };
+        window.addEventListener("afterprint", restoreTitle);
 
-      window.print();
-    });
+        // Permite que el navegador actualice el título antes de abrir el diálogo PDF
+        setTimeout(() => {
+          window.print();
+        }, 150);
+     });
   }
 
   const ratesForm = document.getElementById("ratesConfigForm");
@@ -1261,6 +1264,66 @@ function renderAnalytics(facturas = [], config = invoiceState.config) {
 window.renderClientsTable = renderClientsTable;
 window.renderSellersList = renderSellersList;
 window.renderAnalytics = renderAnalytics;
+function resolveInvoiceDateIso(factura) {
+  if (factura?.date) return String(factura.date);
+  const ts = factura?.createdAt;
+  const dt =
+    typeof ts?.toDate === "function"
+      ? ts.toDate()
+      : typeof ts?.seconds === "number"
+        ? new Date(ts.seconds * 1000)
+        : null;
+  if (!dt || Number.isNaN(dt.getTime())) return "";
+  return dt.toISOString().split("T")[0];
+}
+
+function applyInvoiceToSheet(factura) {
+  if (!factura) return;
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val != null) el.value = val;
+  };
+
+  const deliveryNum = String(factura.deliveryNumber || factura.numero || "");
+  const dateIso = resolveInvoiceDateIso(factura);
+  const seller = String(factura.seller || factura.vendedor || "InstaPower").trim() || "InstaPower";
+  const currency = normalizeCurrency(factura.currency || factura.moneda || "USD");
+
+  setVal("invNroEntrega", deliveryNum);
+  setVal("invNumero", deliveryNum);
+  setVal("invFecha", dateIso);
+  setVal("invNombre", factura.clientName ?? "");
+  setVal("invDireccion", factura.clientAddress ?? "");
+  setVal("invTelefono", factura.clientPhone ?? "");
+  setVal("invCedula", factura.clientId ?? "");
+  setVal("invVendedor", seller);
+  setVal("invMoneda", currency);
+
+  const rawRate = Number(factura.rate);
+  const savedRate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : getCurrencyRate(currency);
+  const factor = currency === "USD" ? 1 : savedRate > 0 ? savedRate : 1;
+
+  const shippingDoc = Number(factura.shipping) || 0;
+  setVal("invFlete", (shippingDoc / factor).toFixed(2));
+
+  const linesArr = Array.isArray(factura.lines) ? factura.lines : [];
+  invoiceState.lines = linesArr.map((l) => ({
+    producto: String(l?.product ?? ""),
+    cantidad: Number(l?.qty) || 0,
+    descripcion: String(l?.description ?? ""),
+    precio: (Number(l?.unitPrice) || 0) / factor
+  }));
+
+  syncSheetMeta();
+  renderInvoiceTotals();
+
+  // Conserva exactamente el texto guardado si existe
+  const wordsEl = document.getElementById("sheetWords") || document.getElementById("sheetTotalWords");
+  if (wordsEl && factura.amountInWords) {
+    wordsEl.textContent = String(factura.amountInWords);
+  }
+}
 
 async function loadPageData(page) {
   try {
@@ -1280,7 +1343,7 @@ async function loadPageData(page) {
   });
 
   switch (page) {
-    case "facturacion": {
+case "facturacion": {
       const [clientes, vendedores] = await Promise.all([loadClientes(), loadVendedores()]);
       renderClientSelector(clientes);
       renderSellerSelector(vendedores);
@@ -1296,6 +1359,37 @@ async function loadPageData(page) {
 
       syncSheetMeta();
       renderInvoiceTotals();
+
+      const printInvoiceRaw = sessionStorage.getItem("ip_print_invoice");
+      const wantsPrint = new URLSearchParams(window.location.search).get("print") === "1";
+      if (printInvoiceRaw) {
+        sessionStorage.removeItem("ip_print_invoice");
+        try {
+          const factura = JSON.parse(printInvoiceRaw);
+          applyInvoiceToSheet(factura);
+          if (wantsPrint) {
+            const numero = String(factura.deliveryNumber || factura.numero || "0000");
+            const fechaRaw = resolveInvoiceDateIso(factura);
+            const fecha = fechaRaw.includes("-")
+              ? fechaRaw.split("-").reverse().join("-")
+              : fechaRaw.replaceAll("/", "-") || "sin-fecha";
+            const vendedor = String(factura.seller || factura.vendedor || "InstaPower").trim() || "InstaPower";
+            const safeVendedor = vendedor.replace(/[\\/:*?"<>|]/g, "-");
+
+            const originalTitle = document.title;
+            document.title = `Instapower Nº entrega ${numero} ${fecha} ${safeVendedor}`;
+            const restoreTitle = () => {
+              document.title = originalTitle;
+              window.removeEventListener("afterprint", restoreTitle);
+            };
+            window.addEventListener("afterprint", restoreTitle);
+
+            setTimeout(() => window.print(), 250);
+          }
+        } catch (err) {
+          console.error("No se pudo cargar la factura para imprimir:", err);
+        }
+      }
       break;
     }
     case "facturas": {
