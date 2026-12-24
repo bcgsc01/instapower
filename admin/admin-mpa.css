@@ -799,34 +799,33 @@ body.admin-authorized #adminLoginGate {
     overflow: visible !important;
   }
 
-  body > :not(#adminProtectedShell):not(#adminDashboard),
+  /* Ocultar todo excepto la hoja de Nota de Entrega */
   .admin-topbar,
   #adminLoginGate,
+  .ip-panel,
+  .ip-sheet-actions,
   button,
-  .receipt-side-buttons,
-  .ip-invoice-actions,
   .admin-actions,
-  #adminProtectedShell > *:not(:has(#invoiceSheet)):not(:has(.ip-invoice-sheet)),
-  .ip-invoice-shell > *:not(:has(#invoiceSheet)):not(:has(.ip-invoice-sheet)),
-  .billing-workspace > *:not(:has(#invoiceSheet)):not(:has(.ip-invoice-sheet)) {
+  .receipt-side-buttons,
+  .ip-invoice-actions {
     display: none !important;
   }
 
   #adminProtectedShell,
-  #adminDashboard,
-  .ip-invoice-shell,
-  .billing-workspace,
-  .billing-right-col {
+  #adminProtectedShell.ip-invoice-shell,
+  #adminProtectedShell .ip-invoice-layout,
+  #adminProtectedShell .ip-sheet-column {
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    border: none !important;
+    border: 0 !important;
     background: #ffffff !important;
     box-shadow: none !important;
   }
 
+  #adminProtectedShell .ip-sheet,
   #invoiceSheet,
   .ip-invoice-sheet {
     position: static !important;
@@ -834,10 +833,10 @@ body.admin-authorized #adminLoginGate {
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    padding: 4mm !important;
+    padding: 6mm !important;
     background: #ffffff !important;
     color: #111827 !important;
-    border: 2px solid #1f4e1f !important;
+    border: 2px solid #2e5928 !important;
     box-shadow: none !important;
     break-inside: avoid;
     page-break-inside: avoid;
