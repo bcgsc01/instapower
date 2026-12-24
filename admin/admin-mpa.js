@@ -153,11 +153,22 @@ function highlightCurrentNav() {
 
 async function getAdminProfile(user) {
   if (!user) return null;
-  const snap = await getDoc(doc(db, "admins", user.uid));
-  if (!snap.exists()) return null;
-  const data = snap.data();
-  return data?.active === true ? data : null;
+  const ref = doc(db, "admins", user.uid);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return data?.active === true ? data : null;
+  } catch (err) {
+    if (err?.code !== "unavailable") throw err;
+    await new Promise((r) => setTimeout(r, 800));
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return data?.active === true ? data : null;
+  }
 }
+
 loginForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearPasswordError();
@@ -180,20 +191,20 @@ loginForm?.addEventListener("submit", async (e) => {
       showPasswordError("Tu cuenta no tiene permisos administrativos activos.");
     }
   } catch (err) {
-  console.error("LOGIN_ERR:", err?.code, err?.message, err);
-  const code = err?.code || "";
-  const msg =
-    code === "auth/too-many-requests"
-      ? "Demasiados intentos. Espera un momento e inténtalo de nuevo."
-      : code === "auth/wrong-password" || code === "auth/invalid-credential"
-        ? "Contraseña incorrecta. Verifica e inténtalo de nuevo."
-        : code === "permission-denied"
-          ? "Sin permisos en Firestore para leer admins/{uid}."
-          : code === "unavailable"
-            ? "Firestore cortó la conexión (ERR_CONNECTION_CLOSED). Revisa red/VPN/firewall o prueba long polling."
-            : `Error al ingresar (${code || "desconocido"}).`;
-  showPasswordError(msg);
-} finally {
+    console.error("LOGIN_ERR:", err?.code, err?.message, err);
+    const code = err?.code || "";
+    const msg =
+      code === "auth/too-many-requests"
+        ? "Demasiados intentos. Espera un momento e inténtalo de nuevo."
+        : code === "auth/wrong-password" || code === "auth/invalid-credential"
+          ? "Contraseña incorrecta. Verifica e inténtalo de nuevo."
+          : code === "permission-denied"
+            ? "Sin permisos en Firestore para leer admins/{uid}."
+            : code === "unavailable"
+              ? "Firestore cortó la conexión (ERR_CONNECTION_CLOSED). Revisa red/VPN/firewall o prueba long polling."
+              : `Error al ingresar (${code || "desconocido"}).`;
+    showPasswordError(msg);
+  } finally {
     if (loginSubmitBtn) loginSubmitBtn.disabled = false;
   }
 });
@@ -297,73 +308,6 @@ function subscribeConfiguracion(onUpdate) {
   );
 }
 
-async function loadPageData(page) {
-  try {
-    const initialConfig = await loadConfiguracion();
-    invoiceState.config = initialConfig;
-    renderConfigForm(initialConfig);
-  } catch (err) {
-    console.warn("Config inicial no disponible:", err?.code || err);
-  }
-
-  subscribeConfiguracion((config) => {
-    renderConfigForm(config);
-    if (page === "facturacion") renderInvoiceTotals();
-    if (page === "analitica" && invoiceState.facturas.length) {
-      window.renderAnalytics?.(invoiceState.facturas, config);
-    }
-  });
-
-  switch (page) {
-    case "facturacion": {
-      const [clientes, vendedores] = await Promise.all([loadClientes(), loadVendedores()]);
-      renderClientSelector(clientes);
-      renderSellerSelector(vendedores);
-      bindInvoiceActions();
-
-      const savedClientRaw = sessionStorage.getItem("ip_selected_client");
-      if (savedClientRaw) {
-        sessionStorage.removeItem("ip_selected_client");
-        try {
-          fillClientFields(JSON.parse(savedClientRaw));
-        } catch {}
-      }
-
-      renderInvoiceTotals();
-      break;
-    }
-    case "facturas": {
-      bindInvoicesTableControls();
-      renderInvoicesTable(await loadFacturas(250));
-      break;
-    }
-    case "clientes": {
-      bindClientsControls();
-      renderClientsTable(await loadClientes());
-      break;
-    }
-    case "vendedores": {
-      bindSellersControls();
-      renderSellersList(await loadVendedores());
-      break;
-    }
-    case "precios": {
-      bindInvoiceActions();
-      renderConfigForm(await loadConfiguracion());
-      break;
-    }
-    case "analitica": {
-      const [config, facturas] = await Promise.all([loadConfiguracion(), loadFacturas(250)]);
-      invoiceState.config = config;
-      invoiceState.facturas = facturas;
-      renderAnalytics(facturas, config);
-      break;
-    }
-    default:
-      break;
-  }
-}
-
 async function loadClientes() {
   const q = query(collection(db, "clientes"), orderBy("nombre", "asc"));
   const snap = await getDocs(q);
@@ -409,6 +353,20 @@ function setConfigStatus(message, isError = false) {
   }
   el.textContent = message;
   el.style.color = isError ? "#fca5a5" : "var(--accent, #00e676)";
+}
+
+function getInvoiceCurrency(f = {}) {
+  return normalizeCurrency(f.currency || f.moneda || "USD");
+}
+
+function getInvoiceSeller(f = {}) {
+  return String(f.seller || f.vendedor || "InstaPower").trim() || "InstaPower";
+}
+
+function getInvoiceTotal(f = {}) {
+  const raw = f.total ?? f.subtotal ?? 0;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : 0;
 }
 
 function renderInvoicesTable(facturas = []) {
@@ -471,10 +429,30 @@ function renderInvoicesTable(facturas = []) {
     .join("");
 }
 
+function normalizeClientSearch(value = "") {
+  return String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function getClientIdDoc(client = {}) {
+  return (
+    client?.ciRif ??
+    client?.ci_rif ??
+    client?.cedula ??
+    client?.ci ??
+    client?.rif ??
+    client?.dni ??
+    ""
+  );
+}
+
+function getClientPhone(client = {}) {
+  return client?.telefono ?? client?.celular ?? client?.phone ?? "";
+}
+
 function fillClientFields(client) {
   const name = client?.nombre || client?.razonSocial || "";
   const address = client?.direccion || client?.address || "";
-  const phone = client?.telefono || client?.celular || client?.phone || "";
+  const phone = getClientPhone(client);
   const idDoc = getClientIdDoc(client);
 
   const setVal = (id, val) => {
@@ -496,53 +474,14 @@ function fillClientFields(client) {
   setTxt("sheetCedula", idDoc);
 }
 
-function bindClientsControls() {
-  const searchInput = document.getElementById("searchClientInput");
-  if (searchInput && searchInput.dataset.bound !== "true") {
-    searchInput.dataset.bound = "true";
-    const triggerFilter = () => renderClientsTable(invoiceState.clientes);
-    searchInput.addEventListener("input", triggerFilter);
-    searchInput.addEventListener("search", triggerFilter);
-  }
-
-  const tbody = document.getElementById("clientsTableBody");
-  if (tbody && tbody.dataset.bound !== "true") {
-    tbody.dataset.bound = "true";
-    tbody.addEventListener("click", async (e) => {
-      const useBtn = e.target.closest("[data-use-client]");
-      if (useBtn) {
-        const client = invoiceState.clientes.find(
-          (c) => String(c.id) === String(useBtn.dataset.useClient)
-        );
-        if (client) {
-          sessionStorage.setItem("ip_selected_client", JSON.stringify(client));
-        }
-        window.location.href = "./facturacion.html";
-        return;
-      }
-
-      const delBtn = e.target.closest("[data-delete-client]");
-      if (!delBtn) return;
-
-      const clientId = delBtn.dataset.deleteClient;
-      if (!clientId) return;
-      if (!confirm("¿Eliminar este cliente de Firestore?")) return;
-
-      delBtn.disabled = true;
-      try {
-        await deleteDoc(doc(db, "clientes", clientId));
-        invoiceState.clientes = invoiceState.clientes.filter(
-          (c) => String(c.id) !== String(clientId)
-        );
-        renderClientsTable(invoiceState.clientes);
-      } catch (err) {
-        console.error("Error al eliminar cliente:", err);
-        alert("No se pudo eliminar el cliente. Verifica tus permisos en Firestore.");
-      } finally {
-        delBtn.disabled = false;
-      }
-    });
-  }
+function bindClientSelector() {
+  const select = document.getElementById("cloudClientSelect");
+  if (!select || select.dataset.bound === "true") return;
+  select.dataset.bound = "true";
+  select.addEventListener("change", () => {
+    const client = invoiceState.clientes.find((c) => c.id === select.value) || null;
+    fillClientFields(client);
+  });
 }
 
 function renderClientSelector(clientes = []) {
@@ -591,9 +530,10 @@ function renderSellerSelector(vendedores = []) {
 }
 
 function renderConfigForm(config) {
-  const products = Array.isArray(config?.productos) && config.productos.length
-    ? config.productos
-    : invoiceState.productos;
+  const products =
+    Array.isArray(config?.productos) && config.productos.length
+      ? config.productos
+      : invoiceState.productos;
   invoiceState.productos = products;
 
   const prodSelect = document.getElementById("invProducto");
@@ -624,7 +564,7 @@ function renderConfigForm(config) {
   setNum("rateDepositoInput", rates.DEPOSITO);
   setNum("rateUsdtInput", rates.USDT);
 
- const isOwner = currentAdminDoc?.role === "owner";
+  const isOwner = currentAdminDoc?.role === "owner";
   const badge = document.getElementById("ownerModeBadge");
   if (badge) badge.textContent = isOwner ? "Modo Owner (Edición activa)" : "Solo lectura";
 
@@ -787,25 +727,25 @@ function bindInvoicesTableControls() {
   }
 
   const addBtn = document.getElementById("addLineBtn");
-if (addBtn && addBtn.dataset.bound !== "true") {
-  addBtn.dataset.bound = "true";
-  addBtn.addEventListener("click", () => {
-    const selectedOpt = prodSelect?.selectedOptions?.[0];
-    const producto = selectedOpt?.dataset?.nombre?.trim() || prodSelect?.value?.trim() || "";
-    const cantidad = parseFloat(document.getElementById("invCantidad")?.value) || 1;
-    const descripcion = document.getElementById("invDescripcion")?.value?.trim() || "";
-    const priceInput =
-      document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
+  if (addBtn && addBtn.dataset.bound !== "true") {
+    addBtn.dataset.bound = "true";
+    addBtn.addEventListener("click", () => {
+      const selectedOpt = prodSelect?.selectedOptions?.[0];
+      const producto = selectedOpt?.dataset?.nombre?.trim() || prodSelect?.value?.trim() || "";
+      const cantidad = parseFloat(document.getElementById("invCantidad")?.value) || 1;
+      const descripcion = document.getElementById("invDescripcion")?.value?.trim() || "";
+      const priceInput =
+        document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
 
-    const isOwner = currentAdminDoc?.role === "owner";
-    const catalogPrice = parseFloat(selectedOpt?.dataset?.precioUsd) || 0;
-    const precio = isOwner ? (parseFloat(priceInput?.value) || catalogPrice) : catalogPrice;
+      const isOwner = currentAdminDoc?.role === "owner";
+      const catalogPrice = parseFloat(selectedOpt?.dataset?.precioUsd) || 0;
+      const precio = isOwner ? parseFloat(priceInput?.value) || catalogPrice : catalogPrice;
 
-    if (!producto) return alert("Selecciona un producto primero.");
-    invoiceState.lines.push({ producto, cantidad, descripcion, precio });
-    renderInvoiceTotals();
-  });
-}
+      if (!producto) return alert("Selecciona un producto primero.");
+      invoiceState.lines.push({ producto, cantidad, descripcion, precio });
+      renderInvoiceTotals();
+    });
+  }
 
   const fleteInput = document.getElementById("invFlete");
   if (fleteInput && fleteInput.dataset.bound !== "true") {
@@ -834,11 +774,13 @@ if (addBtn && addBtn.dataset.bound !== "true") {
     regBtn.addEventListener("click", async () => {
       const nombre = document.getElementById("invNombre")?.value?.trim() || "";
       if (!nombre) return alert("Escribe el nombre o razón social del cliente.");
+      const cedula = document.getElementById("invCedula")?.value?.trim() || "";
       await addDoc(collection(db, "clientes"), {
         nombre,
         direccion: document.getElementById("invDireccion")?.value?.trim() || "",
         telefono: document.getElementById("invTelefono")?.value?.trim() || "",
-        cedula: document.getElementById("invCedula")?.value?.trim() || "",
+        ciRif: cedula,
+        cedula,
         createdAt: serverTimestamp()
       });
       renderClientSelector(await loadClientes());
@@ -857,23 +799,28 @@ if (addBtn && addBtn.dataset.bound !== "true") {
       const total = (subtotalUsd + shippingUsd) * rate;
 
       await addDoc(collection(db, "facturas"), {
-        numero:
+        deliveryNumber:
           document.getElementById("invNroEntrega")?.value?.trim() ||
           document.getElementById("invNumero")?.value?.trim() ||
           "",
-        fecha: document.getElementById("invFecha")?.value || "",
-        clienteNombre: document.getElementById("invNombre")?.value?.trim() || "",
-        clienteDireccion: document.getElementById("invDireccion")?.value?.trim() || "",
-        clienteTelefono: document.getElementById("invTelefono")?.value?.trim() || "",
-        clienteCedula: document.getElementById("invCedula")?.value?.trim() || "",
-        vendedor: document.getElementById("invVendedor")?.value || "InstaPower",
-        moneda: currency,
-        tasaAplicada: rate,
+        date: document.getElementById("invFecha")?.value || "",
+        clientName: document.getElementById("invNombre")?.value?.trim() || "",
+        clientAddress: document.getElementById("invDireccion")?.value?.trim() || "",
+        clientPhone: document.getElementById("invTelefono")?.value?.trim() || "",
+        clientId: document.getElementById("invCedula")?.value?.trim() || "",
+        seller: document.getElementById("invVendedor")?.value || "InstaPower",
+        currency,
+        rate,
         subtotal: subtotalUsd * rate,
-        flete: shippingUsd * rate,
+        shipping: shippingUsd * rate,
         total,
-        totalEnLetras: formatAmountInWords(total, currency),
-        lineas: invoiceState.lines,
+        amountInWords: formatAmountInWords(total, currency),
+        lines: invoiceState.lines.map((l) => ({
+          product: l.producto,
+          qty: l.cantidad,
+          description: l.descripcion,
+          unitPrice: l.precio * rate
+        })),
         createdAt: serverTimestamp()
       });
       window.print();
@@ -980,25 +927,6 @@ if (addBtn && addBtn.dataset.bound !== "true") {
 function bindInvoiceActions() {
   bindInvoicesTableControls();
 }
-function normalizeClientSearch(value = "") {
-  return String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-function getClientIdDoc(client = {}) {
-  return (
-    client?.ciRif ??
-    client?.ci_rif ??
-    client?.cedula ??
-    client?.ci ??
-    client?.rif ??
-    client?.dni ??
-    ""
-  );
-}
-
-function getClientPhone(client = {}) {
-  return client?.telefono ?? client?.celular ?? client?.phone ?? "";
-}
 
 function renderClientsTable(clientes = invoiceState.clientes) {
   invoiceState.clientes = Array.isArray(clientes) ? clientes : [];
@@ -1059,7 +987,16 @@ function renderClientsTable(clientes = invoiceState.clientes) {
     .join("");
 }
 
-const tbody = document.getElementById("clientsTableBody");
+function bindClientsControls() {
+  const searchInput = document.getElementById("searchClientInput");
+  if (searchInput && searchInput.dataset.bound !== "true") {
+    searchInput.dataset.bound = "true";
+    const triggerFilter = () => renderClientsTable(invoiceState.clientes);
+    searchInput.addEventListener("input", triggerFilter);
+    searchInput.addEventListener("search", triggerFilter);
+  }
+
+  const tbody = document.getElementById("clientsTableBody");
   if (tbody && tbody.dataset.bound !== "true") {
     tbody.dataset.bound = "true";
     tbody.addEventListener("click", async (e) => {
@@ -1097,6 +1034,8 @@ const tbody = document.getElementById("clientsTableBody");
       }
     });
   }
+}
+
 function renderSellersList(vendedores = invoiceState.vendedores) {
   const normalized = vendedores.map((v) =>
     typeof v === "string"
@@ -1156,19 +1095,6 @@ function bindSellersControls() {
     });
   }
 }
-function getInvoiceCurrency(f = {}) {
-  return normalizeCurrency(f.currency || f.moneda || "USD");
-}
-
-function getInvoiceSeller(f = {}) {
-  return String(f.seller || f.vendedor || "InstaPower").trim() || "InstaPower";
-}
-
-function getInvoiceTotal(f = {}) {
-  const raw = f.total ?? f.subtotal ?? 0;
-  const num = Number(raw);
-  return Number.isFinite(num) ? num : 0;
-}
 
 function renderAnalytics(facturas = [], config = invoiceState.config) {
   invoiceState.config = config || invoiceState.config;
@@ -1200,7 +1126,6 @@ function renderAnalytics(facturas = [], config = invoiceState.config) {
     const total = getInvoiceTotal(f);
     const rate = getCurrencyRate(currency);
 
-    // Si el documento ya guarda rate/tasaAplicada, úsala como respaldo si no hay tasa en config
     const fallbackRate = Number(f.rate ?? f.tasaAplicada ?? 1);
     const effectiveRate =
       currency === "USD"
@@ -1262,7 +1187,7 @@ window.renderClientsTable = renderClientsTable;
 window.renderSellersList = renderSellersList;
 window.renderAnalytics = renderAnalytics;
 
-  async function loadPageData(page) { {
+async function loadPageData(page) {
   try {
     const initialConfig = await loadConfiguracion();
     invoiceState.config = initialConfig;
@@ -1271,19 +1196,6 @@ window.renderAnalytics = renderAnalytics;
     console.warn("Config inicial no disponible:", err?.code || err);
   }
 
-  try {
-    subscribeConfiguracion((config) => {
-      renderConfigForm(config);
-      if (page === "facturacion") renderInvoiceTotals();
-      if (page === "analitica" && invoiceState.facturas.length) {
-        window.renderAnalytics?.(invoiceState.facturas, config);
-      }
-    });
-  } catch (err) {
-    console.warn("Stream de configuración detenido:", err?.code || err);
-  }
-  // ... resto del switch(page)
-}
   subscribeConfiguracion((config) => {
     renderConfigForm(config);
     if (page === "facturacion") renderInvoiceTotals();
@@ -1293,7 +1205,7 @@ window.renderAnalytics = renderAnalytics;
   });
 
   switch (page) {
-   case "facturacion": {
+    case "facturacion": {
       const [clientes, vendedores] = await Promise.all([loadClientes(), loadVendedores()]);
       renderClientSelector(clientes);
       renderSellerSelector(vendedores);
@@ -1304,7 +1216,6 @@ window.renderAnalytics = renderAnalytics;
         sessionStorage.removeItem("ip_selected_client");
         try {
           fillClientFields(JSON.parse(savedClientRaw));
-          const idDoc = getClientIdDoc(clientes);
         } catch {}
       }
 
@@ -1316,7 +1227,7 @@ window.renderAnalytics = renderAnalytics;
       renderInvoicesTable(await loadFacturas(250));
       break;
     }
-     case "clientes": {
+    case "clientes": {
       bindClientsControls();
       renderClientsTable(await loadClientes());
       break;
