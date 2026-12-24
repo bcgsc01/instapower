@@ -752,6 +752,9 @@ function bindInvoicesTableControls() {
       try {
         await deleteDoc(doc(db, "facturas", invoiceId));
         invoiceState.facturas = invoiceState.facturas.filter((item) => item.id !== invoiceId);
+          const nextAfterDelete = getNextDeliveryNumber(invoiceState.facturas);
+          sessionStorage.setItem("ip_next_delivery_number", nextAfterDelete);
+          setDeliveryNumberInput(nextAfterDelete);
         renderInvoicesTable(invoiceState.facturas);
       } catch (err) {
         console.error("Error al eliminar factura:", err);
@@ -846,64 +849,70 @@ function bindInvoicesTableControls() {
   }
 
   const savePdfBtn = document.getElementById("savePdfBtn");
-  if (savePdfBtn && savePdfBtn.dataset.bound !== "true") {
-    savePdfBtn.dataset.bound = "true";
-    savePdfBtn.addEventListener("click", async () => {
-      const currency = document.getElementById("invMoneda")?.value || "USD";
-      const rate = getCurrencyRate(currency);
-      const shippingUsd = parseFloat(document.getElementById("invFlete")?.value) || 0;
-      const subtotalUsd = invoiceState.lines.reduce((sum, l) => sum + l.cantidad * l.precio, 0);
-      const total = (subtotalUsd + shippingUsd) * rate;
+if (savePdfBtn && savePdfBtn.dataset.bound !== "true") {
+  savePdfBtn.dataset.bound = "true";
+  savePdfBtn.addEventListener("click", async () => {
+    const currency = document.getElementById("invMoneda")?.value || "USD";
+    const rate = getCurrencyRate(currency);
+    const shippingUsd = parseFloat(document.getElementById("invFlete")?.value) || 0;
+    const subtotalUsd = invoiceState.lines.reduce((sum, l) => sum + l.cantidad * l.precio, 0);
+    const total = (subtotalUsd + shippingUsd) * rate;
 
-      const numero =
-        document.getElementById("invNroEntrega")?.value?.trim() ||
-        document.getElementById("invNumero")?.value?.trim() ||
-        "0000";
-      const fechaRaw = document.getElementById("invFecha")?.value || "";
-      const fecha = fechaRaw.includes("-")
-        ? fechaRaw.split("-").reverse().join("-")
-        : fechaRaw.replaceAll("/", "-") || "sin-fecha";
-      const vendedor = (document.getElementById("invVendedor")?.value || "InstaPower").trim();
+    const numero =
+      document.getElementById("invNroEntrega")?.value?.trim() ||
+      document.getElementById("invNumero")?.value?.trim() ||
+      "0000";
+    const fechaRaw = document.getElementById("invFecha")?.value || "";
+    const fecha = fechaRaw.includes("-")
+      ? fechaRaw.split("-").reverse().join("-")
+      : fechaRaw.replaceAll("/", "-") || "sin-fecha";
+    const vendedor = (document.getElementById("invVendedor")?.value || "InstaPower").trim();
 
-      await addDoc(collection(db, "facturas"), {
-        deliveryNumber: numero,
-        date: fechaRaw,
-        clientName: document.getElementById("invNombre")?.value?.trim() || "",
-        clientAddress: document.getElementById("invDireccion")?.value?.trim() || "",
-        clientPhone: document.getElementById("invTelefono")?.value?.trim() || "",
-        clientId: document.getElementById("invCedula")?.value?.trim() || "",
-        seller: vendedor,
-        currency,
-        rate,
-        subtotal: subtotalUsd * rate,
-        shipping: shippingUsd * rate,
-        total,
-        amountInWords: formatAmountInWords(total, currency),
-        lines: invoiceState.lines.map((l) => ({
-          product: l.producto,
-          qty: l.cantidad,
-          description: l.descripcion,
-          unitPrice: l.precio * rate
-        })),
-        createdAt: serverTimestamp()
-      });
+    await addDoc(collection(db, "facturas"), {
+      deliveryNumber: numero,
+      date: fechaRaw,
+      clientName: document.getElementById("invNombre")?.value?.trim() || "",
+      clientAddress: document.getElementById("invDireccion")?.value?.trim() || "",
+      clientPhone: document.getElementById("invTelefono")?.value?.trim() || "",
+      clientId: document.getElementById("invCedula")?.value?.trim() || "",
+      seller: vendedor,
+      currency,
+      rate,
+      subtotal: subtotalUsd * rate,
+      shipping: shippingUsd * rate,
+      total,
+      amountInWords: formatAmountInWords(total, currency),
+      lines: invoiceState.lines.map((l) => ({
+        product: l.producto,
+        qty: l.cantidad,
+        description: l.descripcion,
+        unitPrice: l.precio * rate
+      })),
+      createdAt: serverTimestamp()
+    });
 
-      const originalTitle = document.title;
-      const safeVendedor = vendedor.replace(/[\\/:*?"<>|]/g, "-");
-        document.title = `Instapower Nº entrega ${numero} ${fecha} ${safeVendedor}`;
+    const originalTitle = document.title;
+    const safeVendedor = vendedor.replace(/[\\/:*?"<>|]/g, "-");
+    document.title = `Instapower Nº entrega ${numero} ${fecha} ${safeVendedor}`;
 
-      const restoreTitle = () => {
-          document.title = originalTitle;
-          window.removeEventListener("afterprint", restoreTitle);
-        };
-        window.addEventListener("afterprint", restoreTitle);
+    const restoreTitle = () => {
+      document.title = originalTitle;
+      window.removeEventListener("afterprint", restoreTitle);
+    };
+    window.addEventListener("afterprint", restoreTitle);
 
-        // Permite que el navegador actualice el título antes de abrir el diálogo PDF
-        setTimeout(() => {
-          window.print();
-        }, 150);
-     });
-  }
+    // Permite que el navegador actualice el título antes de abrir el diálogo PDF
+    setTimeout(() => {
+      window.print();
+
+      const currentNum = parseInt(String(numero).replace(/\D/g, ""), 10) || 0;
+      invoiceState.facturas.unshift({ deliveryNumber: numero });
+      setDeliveryNumberInput(
+        Math.max(currentNum + 1, parseInt(getNextDeliveryNumber(invoiceState.facturas), 10))
+      );
+    }, 150);
+  });
+}
 
   const ratesForm = document.getElementById("ratesConfigForm");
   if (ratesForm && ratesForm.dataset.bound !== "true") {
@@ -1324,6 +1333,38 @@ function applyInvoiceToSheet(factura) {
     wordsEl.textContent = String(factura.amountInWords);
   }
 }
+function applyInvoiceToSheet(factura) {
+  // ...
+}
+
+function formatDeliveryNumber(num) {
+  const n = Math.max(1, Number(num) || 1);
+  return String(n).padStart(4, "0");
+}
+
+function getNextDeliveryNumber(facturas = []) {
+  let maxNum = 0;
+  for (const f of facturas) {
+    const raw = String(f?.deliveryNumber ?? f?.numero ?? f?.nroEntrega ?? "").trim();
+    const match = raw.match(/\d+/);
+    if (match) {
+      const val = parseInt(match[0], 10);
+      if (Number.isFinite(val) && val > maxNum) maxNum = val;
+    }
+  }
+  return formatDeliveryNumber(maxNum + 1);
+}
+
+function setDeliveryNumberInput(value) {
+  const formatted = formatDeliveryNumber(value);
+  const el = document.getElementById("invNroEntrega") || document.getElementById("invNumero");
+  if (el) el.value = formatted;
+  syncSheetMeta();
+}
+
+async function loadPageData(page) {
+  // ...
+}
 
 async function loadPageData(page) {
   try {
@@ -1343,8 +1384,16 @@ async function loadPageData(page) {
   });
 
   switch (page) {
-case "facturacion": {
-      const [clientes, vendedores] = await Promise.all([loadClientes(), loadVendedores()]);
+    case "facturacion": {
+      const printInvoiceRaw = sessionStorage.getItem("ip_print_invoice");
+      const wantsPrint = new URLSearchParams(window.location.search).get("print") === "1";
+
+      const [clientes, vendedores, facturas] = await Promise.all([
+        loadClientes(),
+        loadVendedores(),
+        loadFacturas(250)
+      ]);
+      invoiceState.facturas = facturas;
       renderClientSelector(clientes);
       renderSellerSelector(vendedores);
       bindInvoiceActions();
@@ -1360,8 +1409,6 @@ case "facturacion": {
       syncSheetMeta();
       renderInvoiceTotals();
 
-      const printInvoiceRaw = sessionStorage.getItem("ip_print_invoice");
-      const wantsPrint = new URLSearchParams(window.location.search).get("print") === "1";
       if (printInvoiceRaw) {
         sessionStorage.removeItem("ip_print_invoice");
         try {
@@ -1389,6 +1436,8 @@ case "facturacion": {
         } catch (err) {
           console.error("No se pudo cargar la factura para imprimir:", err);
         }
+      } else {
+        setDeliveryNumberInput(getNextDeliveryNumber(facturas));
       }
       break;
     }
