@@ -524,9 +524,13 @@ function syncSheetMeta() {
   const dateEl = document.getElementById("sheetFecha") || document.getElementById("sheetDate");
   if (dateEl) dateEl.textContent = dateFormatted;
 
-  const numEl = document.getElementById("sheetNroEntrega") || document.getElementById("sheetDeliveryNumber");
+  const numEl =
+    document.getElementById("sheetNroEntrega") ||
+    document.getElementById("sheetDeliveryNumber") ||
+    document.getElementById("sheetNumero") ||
+    document.getElementById("sheetNro") ||
+    document.querySelector('[data-sheet-field="deliveryNumber"], [data-sheet-field="numero"]');
   if (numEl) numEl.textContent = deliveryNumber;
-
   const setTxt = (id, val) => {
     const el = document.getElementById(id);
     if (el) el.textContent = val || "—";
