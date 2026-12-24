@@ -517,17 +517,6 @@ function renderSellerSelector(vendedores = []) {
     if (current) select.value = current;
   }
 
-  function syncSheetSeller() {
-  const seller = (document.getElementById("invVendedor")?.value || "InstaPower").trim() || "InstaPower";
-  const sheetSellerEl =
-    document.getElementById("sheetVendedor") ||
-    document.getElementById("sheetSeller") ||
-    document.querySelector('[data-sheet-field="seller"]');
-  if (sheetSellerEl) {
-    sheetSellerEl.textContent = seller;
-  }
-}
-
   const chipsList = document.getElementById("sellerChipsList");
   if (chipsList) {
     chipsList.innerHTML = "";
@@ -663,6 +652,43 @@ function renderInvoiceTotals() {
   if (totEl) totEl.textContent = formatMoney(total, currency);
   if (wordsEl) wordsEl.textContent = formatAmountInWords(total, currency);
 }
+// 1. Fuera de todo: nivel principal del archivo (por ejemplo, justo antes de renderSellerSelector)
+function syncSheetSeller() {
+  const seller = (document.getElementById("invVendedor")?.value || "InstaPower").trim() || "InstaPower";
+  const sheetSellerEl =
+    document.getElementById("sheetVendedor") ||
+    document.getElementById("sheetSeller") ||
+    document.querySelector('[data-sheet-field="seller"]');
+  if (sheetSellerEl) {
+    sheetSellerEl.textContent = seller;
+  }
+}
+
+// 2. Dentro de bindInvoicesTableControls(): solo la llamas y la conectas al change
+const sellerSelect = document.getElementById("invVendedor");
+if (sellerSelect && sellerSelect.dataset.bound !== "true") {
+  sellerSelect.dataset.bound = "true";
+  sellerSelect.addEventListener("change", syncSheetSeller);
+}
+syncSheetSeller();
+
+// 3. El bloque de tbody queda limpio, SIN function syncSheetSeller() adentro
+if (tbody && tbody.dataset.bound !== "true") {
+  tbody.dataset.bound = "true";
+  tbody.addEventListener("click", async (e) => {
+    const viewBtn = e.target.closest("[data-invoice-id]");
+    if (viewBtn) {
+      const factura = invoiceState.facturas.find((item) => item.id === viewBtn.dataset.invoiceId);
+      if (!factura) return;
+
+      sessionStorage.setItem("ip_print_invoice", JSON.stringify(factura));
+      window.location.href = "./facturacion.html?print=1";
+      return;
+    }
+
+    // ... resto del código del botón borrar ...
+  });
+}
 
 function bindInvoicesTableControls() {
   const searchInput = document.getElementById("searchInvoiceInput");
@@ -697,6 +723,7 @@ syncSheetSeller();
         window.location.href = "./facturacion.html?print=1";
         return;
       }
+      
 
       const delBtn = e.target.closest("[data-delete-invoice]");
       if (!delBtn) return;
