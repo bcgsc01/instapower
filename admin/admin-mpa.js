@@ -498,6 +498,45 @@ function renderClientSelector(clientes = []) {
   bindClientSelector();
 }
 
+function syncSheetSeller() {
+  const seller = (document.getElementById("invVendedor")?.value || "InstaPower").trim() || "InstaPower";
+  const sheetSellerEl =
+    document.getElementById("sheetVendedor") ||
+    document.getElementById("sheetSeller") ||
+    document.querySelector('[data-sheet-field="seller"]');
+  if (sheetSellerEl) {
+    sheetSellerEl.textContent = seller;
+  }
+}
+
+function syncSheetMeta() {
+  syncSheetSeller();
+
+  const dateRaw = document.getElementById("invFecha")?.value || "";
+  const dateFormatted = dateRaw.includes("-")
+    ? dateRaw.split("-").reverse().join("/")
+    : dateRaw || "—";
+  const deliveryNumber =
+    document.getElementById("invNroEntrega")?.value?.trim() ||
+    document.getElementById("invNumero")?.value?.trim() ||
+    "—";
+
+  const dateEl = document.getElementById("sheetFecha") || document.getElementById("sheetDate");
+  if (dateEl) dateEl.textContent = dateFormatted;
+
+  const numEl = document.getElementById("sheetNroEntrega") || document.getElementById("sheetDeliveryNumber");
+  if (numEl) numEl.textContent = deliveryNumber;
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val || "—";
+  };
+  setTxt("sheetNombre", document.getElementById("invNombre")?.value?.trim() || "—");
+  setTxt("sheetDireccion", document.getElementById("invDireccion")?.value?.trim() || "—");
+  setTxt("sheetTelefono", document.getElementById("invTelefono")?.value?.trim() || "—");
+  setTxt("sheetCedula", document.getElementById("invCedula")?.value?.trim() || "—");
+}
+
 function renderSellerSelector(vendedores = []) {
   const normalized = vendedores.map((v) =>
     typeof v === "string" ? { id: v, nombre: v } : { id: v.id, nombre: v.nombre || v.name || v.id }
@@ -516,6 +555,7 @@ function renderSellerSelector(vendedores = []) {
     }
     if (current) select.value = current;
   }
+  syncSheetSeller();
 
   const chipsList = document.getElementById("sellerChipsList");
   if (chipsList) {
@@ -653,6 +693,38 @@ function renderInvoiceTotals() {
   if (wordsEl) wordsEl.textContent = formatAmountInWords(total, currency);
 }
 
+function bindInvoicesTableControls() {
+  const searchInput = document.getElementById("searchInvoiceInput");
+  const currencySelect = document.getElementById("filterInvoiceCurrency");
+  const tbody = document.getElementById("invoicesTableBody");
+
+  if (searchInput && searchInput.dataset.bound !== "true") {
+    searchInput.dataset.bound = "true";
+    searchInput.addEventListener("input", () => renderInvoicesTable(invoiceState.facturas));
+  }
+
+  if (currencySelect && currencySelect.dataset.bound !== "true") {
+    currencySelect.dataset.bound = "true";
+    currencySelect.addEventListener("change", () => renderInvoicesTable(invoiceState.facturas));
+  }
+
+  const sellerSelect = document.getElementById("invVendedor");
+  if (sellerSelect && sellerSelect.dataset.bound !== "true") {
+    sellerSelect.dataset.bound = "true";
+    sellerSelect.addEventListener("change", syncSheetSeller);
+    sellerSelect.addEventListener("input", syncSheetSeller);
+  }
+
+  ["invFecha", "invNroEntrega", "invNumero", "invNombre", "invDireccion", "invTelefono", "invCedula"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && el.dataset.metaBound !== "true") {
+      el.dataset.metaBound = "true";
+      el.addEventListener("input", syncSheetMeta);
+      el.addEventListener("change", syncSheetMeta);
+    }
+  });
+  syncSheetMeta();
+
   if (tbody && tbody.dataset.bound !== "true") {
     tbody.dataset.bound = "true";
     tbody.addEventListener("click", async (e) => {
@@ -665,7 +737,6 @@ function renderInvoiceTotals() {
         window.location.href = "./facturacion.html?print=1";
         return;
       }
-      
 
       const delBtn = e.target.closest("[data-delete-invoice]");
       if (!delBtn) return;
@@ -775,62 +846,61 @@ function renderInvoiceTotals() {
   }
 
   const savePdfBtn = document.getElementById("savePdfBtn");
-if (savePdfBtn && savePdfBtn.dataset.bound !== "true") {
-  savePdfBtn.dataset.bound = "true";
-  savePdfBtn.addEventListener("click", async () => {
-    const currency = document.getElementById("invMoneda")?.value || "USD";
-    const rate = getCurrencyRate(currency);
-    const shippingUsd = parseFloat(document.getElementById("invFlete")?.value) || 0;
-    const subtotalUsd = invoiceState.lines.reduce((sum, l) => sum + l.cantidad * l.precio, 0);
-    const total = (subtotalUsd + shippingUsd) * rate;
+  if (savePdfBtn && savePdfBtn.dataset.bound !== "true") {
+    savePdfBtn.dataset.bound = "true";
+    savePdfBtn.addEventListener("click", async () => {
+      const currency = document.getElementById("invMoneda")?.value || "USD";
+      const rate = getCurrencyRate(currency);
+      const shippingUsd = parseFloat(document.getElementById("invFlete")?.value) || 0;
+      const subtotalUsd = invoiceState.lines.reduce((sum, l) => sum + l.cantidad * l.precio, 0);
+      const total = (subtotalUsd + shippingUsd) * rate;
 
-    const numero =
-      document.getElementById("invNroEntrega")?.value?.trim() ||
-      document.getElementById("invNumero")?.value?.trim() ||
-      "0000";
-    const fechaRaw = document.getElementById("invFecha")?.value || "";
-    const fecha = fechaRaw.includes("-")
-      ? fechaRaw.split("-").reverse().join("-")
-      : fechaRaw.replaceAll("/", "-") || "sin-fecha";
-    const vendedor = (document.getElementById("invVendedor")?.value || "InstaPower").trim();
+      const numero =
+        document.getElementById("invNroEntrega")?.value?.trim() ||
+        document.getElementById("invNumero")?.value?.trim() ||
+        "0000";
+      const fechaRaw = document.getElementById("invFecha")?.value || "";
+      const fecha = fechaRaw.includes("-")
+        ? fechaRaw.split("-").reverse().join("-")
+        : fechaRaw.replaceAll("/", "-") || "sin-fecha";
+      const vendedor = (document.getElementById("invVendedor")?.value || "InstaPower").trim();
 
-    await addDoc(collection(db, "facturas"), {
-      deliveryNumber: numero,
-      date: fechaRaw,
-      clientName: document.getElementById("invNombre")?.value?.trim() || "",
-      clientAddress: document.getElementById("invDireccion")?.value?.trim() || "",
-      clientPhone: document.getElementById("invTelefono")?.value?.trim() || "",
-      clientId: document.getElementById("invCedula")?.value?.trim() || "",
-      seller: vendedor,
-      currency,
-      rate,
-      subtotal: subtotalUsd * rate,
-      shipping: shippingUsd * rate,
-      total,
-      amountInWords: formatAmountInWords(total, currency),
-      lines: invoiceState.lines.map((l) => ({
-        product: l.producto,
-        qty: l.cantidad,
-        description: l.descripcion,
-        unitPrice: l.precio * rate
-      })),
-      createdAt: serverTimestamp()
+      await addDoc(collection(db, "facturas"), {
+        deliveryNumber: numero,
+        date: fechaRaw,
+        clientName: document.getElementById("invNombre")?.value?.trim() || "",
+        clientAddress: document.getElementById("invDireccion")?.value?.trim() || "",
+        clientPhone: document.getElementById("invTelefono")?.value?.trim() || "",
+        clientId: document.getElementById("invCedula")?.value?.trim() || "",
+        seller: vendedor,
+        currency,
+        rate,
+        subtotal: subtotalUsd * rate,
+        shipping: shippingUsd * rate,
+        total,
+        amountInWords: formatAmountInWords(total, currency),
+        lines: invoiceState.lines.map((l) => ({
+          product: l.producto,
+          qty: l.cantidad,
+          description: l.descripcion,
+          unitPrice: l.precio * rate
+        })),
+        createdAt: serverTimestamp()
+      });
+
+      const originalTitle = document.title;
+      const safeVendedor = vendedor.replace(/[\\/:*?"<>|]/g, "-");
+      document.title = `Instapower Nº entrega${numero} ${fecha} ${safeVendedor}`;
+
+      const restoreTitle = () => {
+        document.title = originalTitle;
+        window.removeEventListener("afterprint", restoreTitle);
+      };
+      window.addEventListener("afterprint", restoreTitle);
+
+      window.print();
     });
-
-    const originalTitle = document.title;
-    // Evita caracteres inválidos en nombres de archivo (/, \, :, *, ?, ", <, >, |)
-    const safeVendedor = vendedor.replace(/[\\/:*?"<>|]/g, "-");
-    document.title = `Instapower Nº entrega${numero} ${fecha} ${safeVendedor}`;
-
-    const restoreTitle = () => {
-      document.title = originalTitle;
-      window.removeEventListener("afterprint", restoreTitle);
-    };
-    window.addEventListener("afterprint", restoreTitle);
-
-    window.print();
-  });
-}
+  }
 
   const ratesForm = document.getElementById("ratesConfigForm");
   if (ratesForm && ratesForm.dataset.bound !== "true") {
@@ -927,31 +997,16 @@ if (savePdfBtn && savePdfBtn.dataset.bound !== "true") {
       }
     });
   }
- function syncSheetSeller() {
-  const seller = (document.getElementById("invVendedor")?.value || "InstaPower").trim() || "InstaPower";
-  const sheetSellerEl =
-    document.getElementById("sheetVendedor") ||
-    document.getElementById("sheetSeller") ||
-    document.querySelector('[data-sheet-field="seller"]');
-  if (sheetSellerEl) {
-    sheetSellerEl.textContent = seller;
-  }
 }
 
 function bindInvoiceActions() {
   bindInvoicesTableControls();
 }
+
 function renderClientsTable(clientes = invoiceState.clientes) {
   invoiceState.clientes = Array.isArray(clientes) ? clientes : [];
   const tbody = document.getElementById("clientsTableBody");
   if (!tbody) return;
-  const sellerSelect = document.getElementById("invVendedor");
-    if (sellerSelect && sellerSelect.dataset.bound !== "true") {
-      sellerSelect.dataset.bound = "true";
-      sellerSelect.addEventListener("change", syncSheetSeller);
-      sellerSelect.addEventListener("input", syncSheetSeller);
-    }
-  syncSheetSeller();
 
   const searchEl = document.getElementById("searchClientInput");
   const rawTerm = (searchEl?.value || "").trim().toLowerCase();
@@ -1239,6 +1294,7 @@ async function loadPageData(page) {
         } catch {}
       }
 
+      syncSheetMeta();
       renderInvoiceTotals();
       break;
     }
