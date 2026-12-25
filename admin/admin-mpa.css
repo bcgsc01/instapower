@@ -900,6 +900,43 @@ body.admin-authorized #adminLoginGate {
     white-space: nowrap !important;
   }
 }
+/* Gráficas de Analítica */
+.ip-chart-wrap {
+  width: 100%;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ip-chart-wrap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ip-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--ip-muted);
+}
+
+.ip-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ip-chart-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
 /* Pestaña exclusiva Owner: Precio Costo */
 .ip-cost-summary {
   display: grid;
@@ -948,4 +985,39 @@ body.admin-authorized #adminLoginGate {
   .ip-cost-extra-row {
     grid-template-columns: minmax(0, 1fr) 110px auto;
   }
+}
+.ip-chart-wrap {
+  width: 100%;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ip-chart-wrap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ip-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--ip-muted);
+}
+
+.ip-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ip-chart-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
 }

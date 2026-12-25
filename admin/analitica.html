@@ -106,6 +106,53 @@
     <div id="analyticsBestProfit"></div>
   </div>
 </section>
+<section class="admin-card" style="margin-bottom:1.25rem;">
+  <div class="admin-filters" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:flex-end;">
+    <label class="admin-field" style="min-width:155px;">
+      <span>Desde</span>
+      <input id="analyticsDateFrom" type="date" class="ip-control" />
+    </label>
+    <label class="admin-field" style="min-width:155px;">
+      <span>Hasta</span>
+      <input id="analyticsDateTo" type="date" class="ip-control" />
+    </label>
+    <label class="admin-field" style="min-width:190px;">
+      <span>Vendedor</span>
+      <select id="analyticsSellerFilter" class="ip-control">
+        <option value="">Todos los vendedores</option>
+      </select>
+    </label>
+    <label class="admin-field" style="min-width:220px;">
+      <span>Producto</span>
+      <select id="analyticsProductFilter" class="ip-control">
+        <option value="">Todos los productos</option>
+      </select>
+    </label>
+    <button id="analyticsResetFiltersBtn" type="button" class="ip-btn-dark">Limpiar filtros</button>
+  </div>
+</section>
+
+<section class="admin-two-col" style="margin-bottom:1.25rem;">
+  <div class="admin-card">
+    <h2 style="margin-top:0;">Evolución de ingresos (Área · USD eq.)</h2>
+    <div id="chartRevenueArea"></div>
+  </div>
+  <div class="admin-card">
+    <h2 style="margin-top:0;">Participación por moneda / método (Anillo)</h2>
+    <div id="chartCurrencyDonut"></div>
+  </div>
+</section>
+
+<section class="admin-two-col" style="margin-bottom:1.25rem;">
+  <div class="admin-card">
+    <h2 style="margin-top:0;">Ventas por vendedor (Barras · USD eq.)</h2>
+    <div id="chartSellerBars"></div>
+  </div>
+  <div class="admin-card">
+    <h2 style="margin-top:0;">Top productos (Líneas / Unidades vs USD)</h2>
+    <div id="chartProductsTrend"></div>
+  </div>
+</section>
 
   <section class="admin-kpi-grid">
     <article class="admin-card kpi-card">

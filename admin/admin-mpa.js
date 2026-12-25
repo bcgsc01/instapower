@@ -1695,6 +1695,267 @@ function setDeliveryNumberInput(value) {
   if (el) el.value = formatted;
   syncSheetMeta();
 }
+function getFilteredAnalyticsInvoices(facturas = invoiceState.facturas) {
+  const from = document.getElementById("analyticsDateFrom")?.value || "";
+  const to = document.getElementById("analyticsDateTo")?.value || "";
+  const seller = (document.getElementById("analyticsSellerFilter")?.value || "").trim();
+  const productKey = (document.getElementById("analyticsProductFilter")?.value || "").trim();
+
+  return (Array.isArray(facturas) ? facturas : []).filter((f) => {
+    const iso = resolveInvoiceDateIso(f);
+    if (from && (!iso || iso < from)) return false;
+    if (to && (!iso || iso > to)) return false;
+
+    if (seller && getInvoiceSeller(f) !== seller) return false;
+
+    if (productKey) {
+      const lines = Array.isArray(f?.lines) ? f.lines : [];
+      const matchesProduct = lines.some((l) => {
+        const name = String(l?.product || l?.description || "").trim();
+        return normalizeCostKey(name) === productKey;
+      });
+      if (!matchesProduct) return false;
+    }
+
+    return true;
+  });
+}
+
+function populateAnalyticsFilterOptions(facturas = []) {
+  const sellerSel = document.getElementById("analyticsSellerFilter");
+  const prodSel = document.getElementById("analyticsProductFilter");
+
+  if (sellerSel) {
+    const prev = sellerSel.value;
+    const sellers = [...new Set(facturas.map((f) => getInvoiceSeller(f)))].sort((a, b) =>
+      a.localeCompare(b, "es")
+    );
+    sellerSel.innerHTML =
+      `<option value="">Todos los vendedores</option>` +
+      sellers.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+    if (sellers.includes(prev)) sellerSel.value = prev;
+  }
+
+  if (prodSel) {
+    const prev = prodSel.value;
+    const products = new Map();
+    for (const f of facturas) {
+      for (const l of Array.isArray(f?.lines) ? f.lines : []) {
+        const name = String(l?.product || l?.description || "").trim();
+        const key = normalizeCostKey(name);
+        if (key && !products.has(key)) products.set(key, name);
+      }
+    }
+    const sorted = [...products.entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
+    prodSel.innerHTML =
+      `<option value="">Todos los productos</option>` +
+      sorted.map(([k, name]) => `<option value="${escapeHtml(k)}">${escapeHtml(name)}</option>`).join("");
+    if (products.has(prev)) prodSel.value = prev;
+  }
+}
+
+function renderAnalyticsCharts(facturas = []) {
+  const areaEl = document.getElementById("chartRevenueArea");
+  const donutEl = document.getElementById("chartCurrencyDonut");
+  const barsEl = document.getElementById("chartSellerBars");
+  const trendEl = document.getElementById("chartProductsTrend");
+  if (!areaEl && !donutEl && !barsEl && !trendEl) return;
+
+  const palette = ["#00e676", "#38bdf8", "#a855f7", "#f59e0b", "#fb7185", "#2dd4bf"];
+
+  // 1. Área: ingresos USD eq. por fecha
+  if (areaEl) {
+    const byDate = new Map();
+    for (const f of facturas) {
+      const iso = resolveInvoiceDateIso(f) || "Sin fecha";
+      const currency = getInvoiceCurrency(f);
+      const total = getInvoiceTotal(f);
+      const rate = getCurrencyRate(currency);
+      const usdEq = currency === "USD" ? total : rate > 0 ? total / rate : total;
+      byDate.set(iso, (byDate.get(iso) || 0) + usdEq);
+    }
+    const points = [...byDate.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    if (!points.length) {
+      areaEl.innerHTML = `<p class="admin-empty">Sin datos para el rango seleccionado.</p>`;
+    } else {
+      const w = 520, h = 210, padL = 44, padR = 16, padT = 16, padB = 34;
+      const maxVal = Math.max(...points.map((p) => p[1]), 1);
+      const stepX = points.length > 1 ? (w - padL - padR) / (points.length - 1) : 0;
+      const coords = points.map(([label, val], i) => ({
+        label,
+        val,
+        x: padL + (points.length > 1 ? i * stepX : (w - padL - padR) / 2),
+        y: padT + (1 - val / maxVal) * (h - padT - padB)
+      }));
+      const linePath = coords.map((c, i) => `${i ? "L" : "M"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+      const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(h - padB).toFixed(1)} L${coords[0].x.toFixed(1)},${(h - padB).toFixed(1)} Z`;
+
+      areaEl.innerHTML = `<div class="ip-chart-wrap"><svg viewBox="0 0 ${w} ${h}">
+        <defs>
+          <linearGradient id="ipAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#00e676" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#00e676" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#2b303a"/>
+        <path d="${areaPath}" fill="url(#ipAreaGrad)"/>
+        <path d="${linePath}" fill="none" stroke="#00e676" stroke-width="2.5"/>
+        ${coords
+          .map(
+            (c) => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#00e676"/>
+            <text x="${c.x.toFixed(1)}" y="${h - 10}" fill="#9aa4b2" font-size="10" text-anchor="middle">${escapeHtml(c.label.slice(5))}</text>`
+          )
+          .join("")}
+      </svg></div>`;
+    }
+  }
+
+  // 2. Anillo: distribución por moneda
+  if (donutEl) {
+    const byCurr = new Map();
+    for (const f of facturas) {
+      const curr = getInvoiceCurrency(f);
+      const total = getInvoiceTotal(f);
+      const rate = getCurrencyRate(curr);
+      const usdEq = curr === "USD" ? total : rate > 0 ? total / rate : total;
+      byCurr.set(curr, (byCurr.get(curr) || 0) + usdEq);
+    }
+    const entries = [...byCurr.entries()].sort((a, b) => b[1] - a[1]);
+    const sum = entries.reduce((acc, [, v]) => acc + v, 0);
+    if (!sum) {
+      donutEl.innerHTML = `<p class="admin-empty">Sin datos de moneda.</p>`;
+    } else {
+      const r = 64, c = 2 * Math.PI * r;
+      let offset = 0;
+      const circles = entries
+        .map(([curr, val], i) => {
+          const frac = val / sum;
+          const dash = frac * c;
+          const color = palette[i % palette.length];
+          const seg = `<circle cx="95" cy="95" r="${r}" fill="none" stroke="${color}" stroke-width="22"
+            stroke-dasharray="${dash.toFixed(1)} ${(c - dash).toFixed(1)}"
+            stroke-dashoffset="${(-offset).toFixed(1)}" transform="rotate(-90 95 95)"/>`;
+          offset += dash;
+          return seg;
+        })
+        .join("");
+
+      donutEl.innerHTML = `<div class="ip-chart-wrap" style="flex-direction:column;">
+        <svg viewBox="0 0 190 190" style="max-width:190px;">${circles}
+          <text x="95" y="100" fill="#ffffff" font-size="14" font-weight="700" text-anchor="middle">$${sum.toFixed(0)}</text>
+        </svg>
+        <div class="ip-chart-legend">
+          ${entries
+            .map(
+              ([curr, val], i) =>
+                `<span><i class="ip-chart-dot" style="background:${palette[i % palette.length]}"></i>${escapeHtml(curr)} ${((val / sum) * 100).toFixed(0)}%</span>`
+            )
+            .join("")}
+        </div>
+      </div>`;
+    }
+  }
+
+  // 3. Barras: ventas por vendedor
+  if (barsEl) {
+    const bySeller = new Map();
+    for (const f of facturas) {
+      const s = getInvoiceSeller(f);
+      const curr = getInvoiceCurrency(f);
+      const total = getInvoiceTotal(f);
+      const rate = getCurrencyRate(curr);
+      const usdEq = curr === "USD" ? total : rate > 0 ? total / rate : total;
+      bySeller.set(s, (bySeller.get(s) || 0) + usdEq);
+    }
+    const rows = [...bySeller.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const maxVal = Math.max(...rows.map((r) => r[1]), 1);
+    barsEl.innerHTML = rows.length
+      ? `<div style="display:grid;gap:0.65rem;">
+          ${rows
+            .map(
+              ([name, val], i) => `<div>
+                <div style="display:flex;justify-content:space-between;font-size:0.86rem;margin-bottom:0.25rem;">
+                  <span>${escapeHtml(name)}</span><strong>$${val.toFixed(2)}</strong>
+                </div>
+                <div style="height:10px;background:#0d1117;border-radius:999px;overflow:hidden;">
+                  <div style="height:100%;width:${((val / maxVal) * 100).toFixed(1)}%;background:${palette[i % palette.length]};border-radius:999px;"></div>
+                </div>
+              </div>`
+            )
+            .join("")}
+        </div>`
+      : `<p class="admin-empty">Sin datos por vendedor.</p>`;
+  }
+
+  // 4. Barras horizontales / tendencia top productos
+  if (trendEl) {
+    const byProd = new Map();
+    for (const f of facturas) {
+      const curr = getInvoiceCurrency(f);
+      const rate = getCurrencyRate(curr);
+      for (const l of Array.isArray(f?.lines) ? f.lines : []) {
+        const name = String(l?.product || l?.description || "Producto").trim();
+        const key = normalizeCostKey(name);
+        const qty = Number(l?.qty ?? l?.cantidad) || 0;
+        const total = Number(l?.total ?? qty * (Number(l?.unitPrice) || 0)) || 0;
+        const usdEq = curr === "USD" ? total : rate > 0 ? total / rate : total;
+        const cur = byProd.get(key) || { name, qty: 0, usdEq: 0 };
+        cur.qty += qty;
+        cur.usdEq += usdEq;
+        byProd.set(key, cur);
+      }
+    }
+    const top = [...byProd.values()].sort((a, b) => b.usdEq - a.usdEq).slice(0, 5);
+    const maxUsd = Math.max(...top.map((t) => t.usdEq), 1);
+    trendEl.innerHTML = top.length
+      ? `<div style="display:grid;gap:0.65rem;">
+          ${top
+            .map(
+              (t, i) => `<div>
+                <div style="display:flex;justify-content:space-between;font-size:0.86rem;margin-bottom:0.25rem;">
+                  <span>${escapeHtml(t.name)} (${t.qty} und.)</span><strong>$${t.usdEq.toFixed(2)}</strong>
+                </div>
+                <div style="height:10px;background:#0d1117;border-radius:999px;overflow:hidden;">
+                  <div style="height:100%;width:${((t.usdEq / maxUsd) * 100).toFixed(1)}%;background:${palette[(i + 2) % palette.length]};border-radius:999px;"></div>
+                </div>
+              </div>`
+            )
+            .join("")}
+        </div>`
+      : `<p class="admin-empty">Sin productos en el filtro actual.</p>`;
+  }
+}
+
+function applyAnalyticsFilters() {
+  const isOwner = currentAdminDoc?.role === "owner";
+  const filtered = getFilteredAnalyticsInvoices(invoiceState.facturas);
+  renderAnalytics(filtered, invoiceState.config);
+  renderProductAnalytics(filtered, isOwner, costosCache);
+  renderAnalyticsCharts(filtered);
+}
+
+function bindAnalyticsFilters() {
+  const ids = ["analyticsDateFrom", "analyticsDateTo", "analyticsSellerFilter", "analyticsProductFilter"];
+  ids.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && el.dataset.bound !== "true") {
+      el.dataset.bound = "true";
+      el.addEventListener("change", applyAnalyticsFilters);
+    }
+  });
+
+  const resetBtn = document.getElementById("analyticsResetFiltersBtn");
+  if (resetBtn && resetBtn.dataset.bound !== "true") {
+    resetBtn.dataset.bound = "true";
+    resetBtn.addEventListener("click", () => {
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      applyAnalyticsFilters();
+    });
+  }
+}
 
 async function loadPageData(page) {
   try {
@@ -1709,9 +1970,8 @@ async function loadPageData(page) {
     renderConfigForm(config);
     if (page === "facturacion") renderInvoiceTotals();
     if (page === "analitica" && invoiceState.facturas.length) {
-      const isOwner = currentAdminDoc?.role === "owner";
-      window.renderAnalytics?.(invoiceState.facturas, config);
-      renderProductAnalytics(invoiceState.facturas, isOwner);
+      populateAnalyticsFilterOptions(invoiceState.facturas);
+      applyAnalyticsFilters();
     }
   });
 
@@ -1807,8 +2067,9 @@ async function loadPageData(page) {
       invoiceState.config = config;
       invoiceState.facturas = facturas;
       costosCache = costos;
-      renderAnalytics(facturas, config);
-      renderProductAnalytics(facturas, isOwner, costosCache);
+      populateAnalyticsFilterOptions(facturas);
+      bindAnalyticsFilters();
+      applyAnalyticsFilters();
       break;
     }
     default:
