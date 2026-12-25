@@ -1033,3 +1033,28 @@ body.admin-authorized #adminLoginGate {
     font-size: 0.82rem;
   }
 }
+
+/* Separación vertical entre secciones de Analítica */
+#adminProtectedShell .admin-two-col {
+  margin-bottom: 1.25rem;
+}
+
+/* Misma altura visual en tarjetas emparejadas de Analítica */
+#analyticsTopProducts,
+#analyticsBestProfit {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Centrado limpio en cabeceras de tabla (incluyendo Top productos) */
+#analyticsTopProducts .admin-table--compact th,
+#analyticsTopProducts .admin-table--compact td {
+  vertical-align: middle;
+  line-height: 1.3;
+}
+
+#analyticsTopProducts .admin-table--compact th {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
