@@ -1021,3 +1021,49 @@ body.admin-authorized #adminLoginGate {
   border-radius: 999px;
   display: inline-block;
 }
+/* Evita desbordes en tarjetas y tablas de Analítica en móvil */
+#adminProtectedShell .admin-two-col > *,
+#adminProtectedShell .admin-kpi-grid > *,
+#adminProtectedShell .admin-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#analyticsTopProducts {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#analyticsTopProducts .admin-table--compact {
+  min-width: 460px;
+  width: 100%;
+}
+
+#analyticsBestProfit,
+#analyticsBestProfit p {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  #adminProtectedShell .admin-filters {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+
+  #adminProtectedShell .admin-filters .ip-control,
+  #adminProtectedShell .admin-filters button {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  #analyticsTopProducts .admin-table th,
+  #analyticsTopProducts .admin-table td {
+    padding: 0.65rem 0.6rem;
+    font-size: 0.82rem;
+  }
+}

@@ -1533,6 +1533,24 @@ function renderProductAnalytics(invoices = [], isOwner = false, costsMap = costo
   const profitContainer = document.getElementById("analyticsBestProfit");
   if (!topContainer) return;
 
+  topContainer.innerHTML = ranked.length
+    ? `<table class="admin-table admin-table--compact">
+        <thead><tr><th>Producto</th><th>Unidades</th><th>Ingresos USD eq.</th></tr></thead>
+        <tbody>
+          ${ranked
+            .slice(0, 8)
+            .map(
+              (r) => `<tr>
+                <td>${escapeHtml(r.name)}</td>
+                <td>${escapeHtml(r.qty)}</td>
+                <td>$${r.usdEq.toFixed(2)}</td>
+              </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>`
+    : `<p class="admin-empty">Sin líneas de productos para mostrar.</p>`;
+
   const statsMap = new Map();
 
   for (const inv of invoices) {
