@@ -776,6 +776,37 @@ body.admin-authorized #adminLoginGate {
   }
 }
 
+/* Contenedor deslizable de la nota de entrega */
+#adminProtectedShell .ip-sheet-column {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  #adminProtectedShell .ip-sheet {
+    width: 720px;
+    min-width: 720px;
+    max-width: none;
+  }
+
+  #adminProtectedShell .ip-meta-table,
+  #adminProtectedShell .ip-items-table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  #adminProtectedShell .ip-meta-table th,
+  #adminProtectedShell .ip-meta-table td,
+  #adminProtectedShell .ip-items-table th,
+  #adminProtectedShell .ip-items-table td {
+    white-space: nowrap;
+  }
+}
+
 @media print {
   @page {
     size: letter portrait;
@@ -867,32 +898,5 @@ body.admin-authorized #adminLoginGate {
   .sheet-doc-meta {
     font-size: 0.85rem !important;
     white-space: nowrap !important;
-  }
-}
-
-/* ===== Scroll deslizable de la Nota de Entrega en móvil y tablet ===== */
-.ip-sheet-column,
-.invoice-sheet-wrap,
-.delivery-sheet-wrapper {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-@media (max-width: 768px) {
-  .ip-sheet,
-  #invoiceSheet,
-  .ip-invoice-sheet {
-    min-width: 680px;
-    width: max-content;
-  }
-
-  .ip-sheet th,
-  .ip-sheet td,
-  #invoiceSheet th,
-  #invoiceSheet td {
-    white-space: nowrap;
   }
 }
