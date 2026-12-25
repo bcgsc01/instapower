@@ -60,6 +60,7 @@ const eyeOffIcon = toggleBtn?.querySelector(".icon-eye-off");
 
 const CURRENCY_META = {
   USD: { prefix: "USD", locale: "es-VE", wordsLabel: "DOLARES AMERICANOS", rateKey: "USD" },
+  ZELLE: { prefix: "Zelle", locale: "en-US", wordsLabel: "DOLARES ZELLE", rateKey: "ZELLE" },
   VES: { prefix: "Bs", locale: "es-VE", wordsLabel: "BOLIVARES", rateKey: "VES" },
   COP: { prefix: "COP", locale: "es-CO", wordsLabel: "PESOS COLOMBIANOS", rateKey: "COP" },
   NEQUI: { prefix: "Nequi", locale: "es-CO", wordsLabel: "PESOS NEQUI", rateKey: "NEQUI" },
@@ -259,7 +260,7 @@ function normalizeCurrency(currency = "USD") {
 
 function getCurrencyRate(currency) {
   const code = normalizeCurrency(currency);
-  if (code === "USD") return 1;
+  if (code === "USD" || code === "ZELLE") return 1;
   const cfg = invoiceState.config || {};
   const rates = cfg.rates || {};
   const rate = Number(rates[code] ?? cfg.tasaBcv ?? 1);
