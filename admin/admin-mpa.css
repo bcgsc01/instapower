@@ -776,7 +776,6 @@ body.admin-authorized #adminLoginGate {
   }
 }
 
-/* Impresión limpia en PDF: solo la Nota de Entrega a color */
 @media print {
   @page {
     size: letter portrait;
@@ -832,6 +831,7 @@ body.admin-authorized #adminLoginGate {
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
     margin: 0 !important;
     padding: 6mm !important;
     background: #ffffff !important;
@@ -840,106 +840,31 @@ body.admin-authorized #adminLoginGate {
     box-shadow: none !important;
     break-inside: avoid;
     page-break-inside: avoid;
+    overflow: visible !important;
+  }
+
+  /* Evita que la descripción desplace o pise otras columnas en el PDF */
+  #invoiceSheet table,
+  .ip-sheet table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  #invoiceSheet th,
+  #invoiceSheet td,
+  .ip-sheet th,
+  .ip-sheet td,
+  #sheetItemsBody td {
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    padding: 6px 8px !important;
+    vertical-align: middle !important;
   }
 
   .sheet-doc-meta {
     font-size: 0.85rem !important;
     white-space: nowrap !important;
-  }
-}
-/* Navegación superior adaptable en móviles y tablets */
-.admin-topbar,
-.admin-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-}
-
-.admin-nav {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  gap: 0.4rem;
-  padding-bottom: 0.25rem;
-}
-
-.admin-nav::-webkit-scrollbar {
-  display: none;
-}
-
-.admin-nav-link {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-/* Contenedor de la nota de entrega con desplazamiento horizontal limpio en pantallas pequeñas */
-.invoice-sheet-wrap,
-.delivery-sheet-wrapper {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Evita que las cabeceras de tabla rompan palabras a la mitad */
-.invoice-sheet th,
-.invoice-sheet td,
-#sheetItemsBody th,
-#sheetItemsBody td {
-  white-space: nowrap;
-  word-break: normal;
-  overflow-wrap: normal;
-}
-
-/* Tablets (hasta 1024px) */
-@media (max-width: 1024px) {
-  .admin-layout,
-  .facturacion-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .admin-user-badge,
-  #adminUserBadge {
-    max-width: 220px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-/* Celulares (hasta 640px) */
-@media (max-width: 640px) {
-  .invoice-header,
-  .sheet-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
-  }
-
-  .invoice-sheet,
-  .delivery-sheet {
-    min-width: 640px; /* Mantiene proporciones legibles haciendo scroll horizontal en vez de partir palabras */
-    font-size: 12px;
-  }
-
-  .invoice-sheet th,
-  .invoice-sheet td {
-    padding: 6px 8px;
-  }
-}
-
-/* Conserva el formato original al guardar/imprimir PDF */
-@media print {
-  .invoice-sheet-wrap,
-  .delivery-sheet-wrapper {
-    overflow: visible;
-  }
-
-  .invoice-sheet,
-  .delivery-sheet {
-    min-width: 0;
-    width: 100%;
   }
 }
