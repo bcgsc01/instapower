@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>InstaPower · Precio Costo</title>
+  <link rel="stylesheet" href="./admin.css" />
+</head>
+<body class="admin-locked">
+  <!-- Mismo #adminLoginGate que en facturacion.html -->
+
+  <div id="adminProtectedShell" class="admin-shell" data-admin-page="costos" hidden>
+    <header class="admin-topbar">
+      <div class="admin-brand">
+        <span id="adminUserBadge" class="admin-badge">Admin</span>
+      </div>
+      <nav class="admin-nav">
+        <a class="admin-nav-link" data-page="facturacion" href="./facturacion.html">Facturación</a>
+        <a class="admin-nav-link" data-page="facturas" href="./facturas.html">Facturas</a>
+        <a class="admin-nav-link" data-page="clientes" href="./clientes.html">Clientes</a>
+        <a class="admin-nav-link" data-page="vendedores" href="./vendedores.html">Vendedores</a>
+        <a class="admin-nav-link" data-page="precios" href="./precios.html">Precios</a>
+        <a class="admin-nav-link" data-page="analitica" href="./analitica.html">Analítica</a>
+        <a class="admin-nav-link" data-page="costos" data-owner-only="true" href="./costos.html" hidden>Precio Costo 🔒</a>
+      </nav>
+      <div class="admin-actions">
+        <button id="adminLogoutBtn" type="button" class="btn-logout">Salir</button>
+      </div>
+    </header>
+
+    <main id="costosOwnerContent">
+      <div class="admin-section-head">
+        <div>
+          <h1>Precio Costo</h1>
+          <p class="admin-muted">Exclusivo para Owner · Sincronizado con catálogo y analítica</p>
+        </div>
+        <select id="costProductSelect" class="ip-control" style="max-width:320px;"></select>
+      </div>
+
+      <section class="admin-card" style="display:grid;gap:1rem;">
+        <div class="admin-two-col">
+          <label class="admin-field">
+            <span>Costo base (USD)</span>
+            <input id="costBaseInput" type="number" step="0.01" min="0" class="ip-control" />
+          </label>
+          <label class="admin-field">
+            <span>Flete marítimo (USD)</span>
+            <input id="costFreightInput" type="number" step="0.01" min="0" class="ip-control" />
+          </label>
+          <label class="admin-field">
+            <span>Publicidad / Ads (USD)</span>
+            <input id="costAdsInput" type="number" step="0.01" min="0" class="ip-control" />
+          </label>
+          <label class="admin-field">
+            <span>Margen objetivo (%)</span>
+            <input id="costMarginInput" type="number" step="0.1" min="0" max="95" class="ip-control" />
+          </label>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+            <strong>Otros gastos</strong>
+            <button id="addExtraCostBtn" type="button" class="ip-btn-dark">+ Añadir otro gasto</button>
+          </div>
+          <div id="extraCostsList" style="display:grid;gap:0.5rem;"></div>
+        </div>
+
+        <div class="admin-card" style="background:#0f131a;display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;">
+          <div><span class="admin-muted">Costo total unitario</span><strong id="costTotalPreview">$0.00</strong></div>
+          <div><span class="admin-muted">Precio venta sugerido</span><strong id="costSuggestedPreview">$0.00</strong></div>
+          <label class="admin-field" style="min-width:170px;">
+            <span>Precio venta actual (USD)</span>
+            <input id="costSellingPriceInput" type="number" step="0.01" min="0" class="ip-control" />
+          </label>
+          <div><span class="admin-muted">Diferencia vs sugerido</span><strong id="costDiffPreview">0.0%</strong></div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+          <label style="display:flex;gap:0.5rem;align-items:center;cursor:pointer;">
+            <input id="syncCatalogPriceCheckbox" type="checkbox" checked />
+            <span>Actualizar precio en catálogo (<code>configuracion/general</code>)</span>
+          </label>
+          <button id="saveProductCostBtn" type="button" class="ip-btn-neon">Guardar en Firestore</button>
+        </div>
+        <p id="costStatusMsg" class="admin-muted"></p>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./admin-mpa.js"></script>
+</body>
+</html>

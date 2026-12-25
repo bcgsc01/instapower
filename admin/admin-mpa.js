@@ -308,6 +308,225 @@ function subscribeConfiguracion(onUpdate) {
     }
   );
 }
+const COSTS_COLLECTION = "costosProductos";
+let costosCache = new Map();
+let extraCostsDraft = [];
+
+function normalizeCostKey(name = "") {
+  return String(name || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
+function computeCostBreakdown({
+  costoBaseUsd = 0,
+  fleteMaritimoUsd = 0,
+  publicidadUsd = 0,
+  otrosGastos = [],
+  margenObjetivoPct = 0,
+  precioVentaActualUsd = 0
+}) {
+  const base = Number(costoBaseUsd) || 0;
+  const freight = Number(fleteMaritimoUsd) || 0;
+  const ads = Number(publicidadUsd) || 0;
+  const extrasTotal = (Array.isArray(otrosGastos) ? otrosGastos : []).reduce(
+    (acc, item) => acc + (Number(item?.amountUsd) || 0),
+    0
+  );
+
+  const costoTotalUsd = base + freight + ads + extrasTotal;
+  const marginRatio = Math.min(Math.max(Number(margenObjetivoPct) || 0, 0), 95) / 100;
+  const precioSugeridoUsd = marginRatio < 1 ? costoTotalUsd / (1 - marginRatio) : costoTotalUsd;
+  const selling = Number(precioVentaActualUsd) || 0;
+  const diffVsSuggestedPct =
+    precioSugeridoUsd > 0 ? ((selling - precioSugeridoUsd) / precioSugeridoUsd) * 100 : 0;
+
+  return {
+    costoTotalUsd,
+    precioSugeridoUsd,
+    diffVsSuggestedPct
+  };
+}
+
+async function loadCostosProductos(isOwner) {
+  costosCache = new Map();
+  if (!isOwner) return costosCache;
+
+  const snap = await getDocs(collection(db, COSTS_COLLECTION));
+  snap.forEach((docSnap) => {
+    const data = docSnap.data() || {};
+    costosCache.set(docSnap.id, { id: docSnap.id, ...data });
+  });
+  return costosCache;
+}
+
+function renderExtraCostsInputs() {
+  const list = document.getElementById("extraCostsList");
+  if (!list) return;
+  list.innerHTML = "";
+
+  extraCostsDraft.forEach((item, idx) => {
+    const row = document.createElement("div");
+    row.style.cssText = "display:grid;grid-template-columns:1fr 140px auto;gap:0.5rem;";
+
+    const labelInput = document.createElement("input");
+    labelInput.type = "text";
+    labelInput.className = "ip-control";
+    labelInput.placeholder = `Gasto extra ${idx + 1}`;
+    labelInput.value = item.label || "";
+    labelInput.addEventListener("input", () => {
+      extraCostsDraft[idx].label = labelInput.value;
+    });
+
+    const amountInput = document.createElement("input");
+    amountInput.type = "number";
+    amountInput.step = "0.01";
+    amountInput.min = "0";
+    amountInput.className = "ip-control";
+    amountInput.value = item.amountUsd ?? 0;
+    amountInput.addEventListener("input", () => {
+      extraCostsDraft[idx].amountUsd = Number(amountInput.value) || 0;
+      refreshCostPreviews();
+    });
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "ip-btn-dark";
+    removeBtn.textContent = "×";
+    removeBtn.addEventListener("click", () => {
+      extraCostsDraft.splice(idx, 1);
+      renderExtraCostsInputs();
+      refreshCostPreviews();
+    });
+
+    row.append(labelInput, amountInput, removeBtn);
+    list.appendChild(row);
+  });
+}
+
+function refreshCostPreviews() {
+  const base = Number(document.getElementById("costBaseInput")?.value) || 0;
+  const freight = Number(document.getElementById("costFreightInput")?.value) || 0;
+  const ads = Number(document.getElementById("costAdsInput")?.value) || 0;
+  const margin = Number(document.getElementById("costMarginInput")?.value) || 0;
+  const selling = Number(document.getElementById("costSellingPriceInput")?.value) || 0;
+
+  const { costoTotalUsd, precioSugeridoUsd, diffVsSuggestedPct } = computeCostBreakdown({
+    costoBaseUsd: base,
+    fleteMaritimoUsd: freight,
+    publicidadUsd: ads,
+    otrosGastos: extraCostsDraft,
+    margenObjetivoPct: margin,
+    precioVentaActualUsd: selling
+  });
+
+  const totalEl = document.getElementById("costTotalPreview");
+  const sugEl = document.getElementById("costSuggestedPreview");
+  const diffEl = document.getElementById("costDiffPreview");
+  if (totalEl) totalEl.textContent = `$${costoTotalUsd.toFixed(2)}`;
+  if (sugEl) sugEl.textContent = `$${precioSugeridoUsd.toFixed(2)}`;
+  if (diffEl) {
+    const sign = diffVsSuggestedPct > 0 ? "+" : "";
+    diffEl.textContent = `${sign}${diffVsSuggestedPct.toFixed(1)}%`;
+  }
+}
+
+async function bindCostosPage() {
+  const select = document.getElementById("costProductSelect");
+  if (!select) return;
+
+  const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
+  await loadCostosProductos(true);
+
+  select.innerHTML = catalog
+    .map((p, i) => {
+      const id = String(p.id || p.sku || p.nombre || `prod-${i}`);
+      const name = p.nombre || p.name || id;
+      return `<option value="${id}" data-name="${name}">${name}</option>`;
+    })
+    .join("");
+
+  const loadSelectedProduct = () => {
+    const id = select.value;
+    const prod = catalog.find((p, i) => String(p.id || p.sku || p.nombre || `prod-${i}`) === id) || {};
+    const saved = costosCache.get(id) || {};
+
+    document.getElementById("costBaseInput").value = saved.costoBaseUsd ?? 0;
+    document.getElementById("costFreightInput").value = saved.fleteMaritimoUsd ?? 0;
+    document.getElementById("costAdsInput").value = saved.publicidadUsd ?? 0;
+    document.getElementById("costMarginInput").value = saved.margenObjetivoPct ?? 35;
+    document.getElementById("costSellingPriceInput").value =
+      saved.precioVentaActualUsd ?? prod.precioUsd ?? 0;
+
+    extraCostsDraft = Array.isArray(saved.otrosGastos) ? saved.otrosGastos.map((x) => ({ ...x })) : [];
+    renderExtraCostsInputs();
+    refreshCostPreviews();
+  };
+
+  select.addEventListener("change", loadSelectedProduct);
+
+  ["costBaseInput", "costFreightInput", "costAdsInput", "costMarginInput", "costSellingPriceInput"].forEach(
+    (id) => {
+      document.getElementById(id)?.addEventListener("input", refreshCostPreviews);
+    }
+  );
+
+  document.getElementById("addExtraCostBtn")?.addEventListener("click", () => {
+    extraCostsDraft.push({ label: "", amountUsd: 0 });
+    renderExtraCostsInputs();
+    refreshCostPreviews();
+  });
+
+  document.getElementById("saveProductCostBtn")?.addEventListener("click", async () => {
+    const statusEl = document.getElementById("costStatusMsg");
+    const productId = select.value;
+    if (!productId) return;
+
+    const option = select.selectedOptions[0];
+    const productName = option?.dataset?.name || productId;
+
+    const payload = {
+      productId,
+      productName,
+      normalizedKey: normalizeCostKey(productName),
+      costoBaseUsd: Number(document.getElementById("costBaseInput")?.value) || 0,
+      fleteMaritimoUsd: Number(document.getElementById("costFreightInput")?.value) || 0,
+      publicidadUsd: Number(document.getElementById("costAdsInput")?.value) || 0,
+      otrosGastos: extraCostsDraft.filter((x) => (Number(x.amountUsd) || 0) > 0 || (x.label || "").trim()),
+      margenObjetivoPct: Number(document.getElementById("costMarginInput")?.value) || 0,
+      precioVentaActualUsd: Number(document.getElementById("costSellingPriceInput")?.value) || 0,
+      updatedAt: serverTimestamp()
+    };
+
+    const calc = computeCostBreakdown(payload);
+    payload.costoTotalUsd = calc.costoTotalUsd;
+    payload.precioSugeridoUsd = calc.precioSugeridoUsd;
+
+    await setDoc(doc(db, COSTS_COLLECTION, productId), payload, { merge: true });
+    costosCache.set(productId, payload);
+
+    const syncCatalog = Boolean(document.getElementById("syncCatalogPriceCheckbox")?.checked);
+    if (syncCatalog && Array.isArray(invoiceState?.config?.productos)) {
+      const updatedProducts = invoiceState.config.productos.map((p, i) => {
+        const pid = String(p.id || p.sku || p.nombre || `prod-${i}`);
+        return pid === productId ? { ...p, precioUsd: payload.precioVentaActualUsd } : p;
+      });
+      await setDoc(
+        doc(db, "configuracion", "general"),
+        { productos: updatedProducts, updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+      invoiceState.config.productos = updatedProducts;
+    }
+
+    if (statusEl) {
+      statusEl.textContent = `Guardado ${productName} (Costo total: $${payload.costoTotalUsd.toFixed(2)}).`;
+    }
+  });
+
+  loadSelectedProduct();
+}
 
 async function loadClientes() {
   const q = query(collection(db, "clientes"), orderBy("nombre", "asc"));
@@ -1106,10 +1325,12 @@ function bindClientsControls() {
       }
 
       const delBtn = e.target.closest("[data-delete-client]");
-        if (currentAdminDoc?.role !== "owner") {
-          alert("Solo el owner puede eliminar clientes.");
-          return;
-        }
+      if (!delBtn) return;
+
+      if (currentAdminDoc?.role !== "owner") {
+        alert("Solo el owner puede eliminar clientes.");
+        return;
+      }
 
       const clientId = delBtn.dataset.deleteClient;
       if (!clientId) return;
@@ -1305,6 +1526,103 @@ function resolveInvoiceDateIso(factura) {
   return dt.toISOString().split("T")[0];
 }
 
+function renderProductAnalytics(invoices = [], isOwner = false, costsMap = costosCache) {
+  const effectiveCosts = costsMap instanceof Map ? costsMap : costosCache;
+  const topContainer = document.getElementById("analyticsTopProducts");
+  const profitCard = document.getElementById("analyticsProfitCard");
+  const profitContainer = document.getElementById("analyticsBestProfit");
+  if (!topContainer) return;
+
+  const statsMap = new Map();
+
+  for (const inv of invoices) {
+    const lines = Array.isArray(inv?.lines) ? inv.lines : [];
+    const rate = getCurrencyRate(inv?.currency || "USD");
+
+    for (const line of lines) {
+      const name = String(line?.product || line?.description || "Producto").trim();
+      const key = normalizeCostKey(name);
+      const qty = Number(line?.qty ?? line?.cantidad) || 0;
+      const lineTotal = Number(line?.total ?? qty * (Number(line?.unitPrice) || 0)) || 0;
+      const usdEq = rate > 0 ? lineTotal / rate : lineTotal;
+
+      const current = statsMap.get(key) || {
+        name,
+        qty: 0,
+        usdEq: 0,
+        unitSumUsd: 0,
+        samples: 0
+      };
+      current.qty += qty;
+      current.usdEq += usdEq;
+      if (qty > 0) {
+        current.unitSumUsd += usdEq / qty;
+        current.samples += 1;
+      }
+      statsMap.set(key, current);
+    }
+  }
+
+  const ranked = Array.from(statsMap.values()).sort((a, b) => b.usdEq - a.usdEq);
+
+  topContainer.innerHTML = ranked.length
+    ? `<table class="admin-table" style="min-width:0;">
+        <thead><tr><th>Producto</th><th>Unidades</th><th>Ingresos USD eq.</th></tr></thead>
+        <tbody>
+          ${ranked
+            .slice(0, 8)
+            .map(
+              (r) => `<tr>
+                <td>${escapeHtml(r.name)}</td>
+                <td>${escapeHtml(r.qty)}</td>
+                <td>$${r.usdEq.toFixed(2)}</td>
+              </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>`
+    : `<p class="admin-empty">Sin líneas de productos para mostrar.</p>`;
+
+  if (!profitCard || !profitContainer) return;
+  if (!isOwner || effectiveCosts.size === 0) {
+    profitCard.hidden = true;
+    return;
+  }
+
+  const costByKey = new Map();
+  effectiveCosts.forEach((c) => {
+    const k = c.normalizedKey || normalizeCostKey(c.productName || c.productId || "");
+    if (k) costByKey.set(k, Number(c.costoTotalUsd) || 0);
+  });
+
+  const profitRows = Array.from(statsMap.entries())
+    .filter(([key]) => costByKey.has(key))
+    .map(([key, r]) => {
+      const costUnit = costByKey.get(key) || 0;
+      const avgSaleUnit = r.samples > 0 ? r.unitSumUsd / r.samples : 0;
+      const profitUnit = avgSaleUnit - costUnit;
+      const profitTotal = profitUnit * r.qty;
+      const ratio = costUnit > 0 ? profitUnit / costUnit : 0;
+      return { ...r, costUnit, avgSaleUnit, profitUnit, profitTotal, ratio };
+    })
+    .sort((a, b) => b.profitTotal - a.profitTotal);
+
+  profitCard.hidden = false;
+  if (!profitRows.length) {
+    profitContainer.innerHTML = `<p class="admin-empty">Configura costos en Precio Costo para calcular beneficios.</p>`;
+    return;
+  }
+
+  const leader = profitRows[0];
+  profitContainer.innerHTML = `
+    <p style="margin-top:0;">
+      <strong>Líder:</strong> ${escapeHtml(leader.name)}<br/>
+      <strong>Beneficio unitario:</strong> $${leader.profitUnit.toFixed(2)} (Venta prom. $${leader.avgSaleUnit.toFixed(2)} − Costo $${leader.costUnit.toFixed(2)})<br/>
+      <strong>Beneficio acumulado:</strong> $${leader.profitTotal.toFixed(2)} · <strong>Ratio B/C:</strong> ${(leader.ratio * 100).toFixed(1)}%
+    </p>
+  `;
+}
+
 function applyInvoiceToSheet(factura) {
   if (!factura) return;
 
@@ -1391,7 +1709,9 @@ async function loadPageData(page) {
     renderConfigForm(config);
     if (page === "facturacion") renderInvoiceTotals();
     if (page === "analitica" && invoiceState.facturas.length) {
+      const isOwner = currentAdminDoc?.role === "owner";
       window.renderAnalytics?.(invoiceState.facturas, config);
+      renderProductAnalytics(invoiceState.facturas, isOwner);
     }
   });
 
@@ -1473,11 +1793,22 @@ async function loadPageData(page) {
       renderConfigForm(await loadConfiguracion());
       break;
     }
+    case "costos": {
+      await bindCostosPage();
+      break;
+    }
     case "analitica": {
-      const [config, facturas] = await Promise.all([loadConfiguracion(), loadFacturas(250)]);
+      const isOwner = currentAdminDoc?.role === "owner";
+      const [config, facturas, costos] = await Promise.all([
+        loadConfiguracion(),
+        loadFacturas(250),
+        loadCostosProductos(isOwner)
+      ]);
       invoiceState.config = config;
       invoiceState.facturas = facturas;
+      costosCache = costos;
       renderAnalytics(facturas, config);
+      renderProductAnalytics(facturas, isOwner, costosCache);
       break;
     }
     default:
@@ -1486,14 +1817,32 @@ async function loadPageData(page) {
 }
 
 onAuthStateChanged(auth, async (user) => {
+  const page = shell?.dataset.adminPage || document.body.dataset.adminPage || "";
   try {
     const adminProfile = await getAdminProfile(user);
     currentAdminDoc = adminProfile;
+
     if (!adminProfile) {
       if (user) await signOut(auth).catch(() => {});
       document.body.classList.remove("admin-authorized");
       document.body.classList.add("admin-locked");
       if (shell) shell.hidden = true;
+      document.querySelectorAll('[data-owner-only="true"]').forEach((el) => {
+        el.hidden = true;
+      });
+      if (page === "costos") {
+        window.location.replace("./facturacion.html");
+      }
+      return;
+    }
+
+    const isOwner = adminProfile.role === "owner";
+    document.querySelectorAll('[data-owner-only="true"]').forEach((el) => {
+      el.hidden = !isOwner;
+    });
+
+    if (page === "costos" && !isOwner) {
+      window.location.replace("./facturacion.html");
       return;
     }
 
@@ -1501,9 +1850,8 @@ onAuthStateChanged(auth, async (user) => {
     document.body.classList.remove("admin-locked");
     document.body.classList.add("admin-authorized");
     if (shell) shell.hidden = false;
-    if (userBadge) userBadge.textContent = user.email || "Admin";
+    if (userBadge) userBadge.textContent = user?.email || "Admin";
 
-    const page = shell?.dataset.adminPage || "";
     await loadPageData(page);
   } catch (err) {
     console.error("AUTH_STATE_ERR:", err);

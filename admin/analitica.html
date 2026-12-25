@@ -27,6 +27,7 @@
         <a class="admin-nav-link" data-page="vendedores.html" href="./vendedores.html">Vendedores</a>
         <a class="admin-nav-link" data-page="precios.html" href="./precios.html">Tasas y Precios</a>
         <a class="admin-nav-link" data-page="analitica.html" href="./analitica.html">Analítica</a>
+        <a class="admin-nav-link" data-page="costos" data-owner-only="true" href="./costos.html" hidden>Precio Costo 🔒</a>
       </nav>
 
       <div class="admin-actions">
@@ -95,12 +96,16 @@
     </section>
 
    <main id="adminProtectedShell" class="admin-shell" data-admin-page="analitica" hidden>
-  <section class="admin-section-head">
-    <div>
-      <h1>Analítica</h1>
-      <p class="admin-muted">Resumen de facturación y rendimiento por vendedor y moneda.</p>
-    </div>
-  </section>
+  <section class="admin-two-col" style="margin-top:1.25rem;">
+  <div class="admin-card">
+    <h2 style="margin-top:0;">Top productos (Unidades e Ingresos USD eq.)</h2>
+    <div id="analyticsTopProducts"></div>
+  </div>
+  <div class="admin-card" id="analyticsProfitCard" hidden>
+    <h2 style="margin-top:0;">Mayor costo/beneficio por venta (Owner)</h2>
+    <div id="analyticsBestProfit"></div>
+  </div>
+</section>
 
   <section class="admin-kpi-grid">
     <article class="admin-card kpi-card">

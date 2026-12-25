@@ -900,3 +900,52 @@ body.admin-authorized #adminLoginGate {
     white-space: nowrap !important;
   }
 }
+/* Pestaña exclusiva Owner: Precio Costo */
+.ip-cost-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  background: #0f131a;
+  border: 1px solid var(--ip-border);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.ip-cost-summary strong {
+  display: block;
+  margin-top: 0.35rem;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.35rem;
+  color: var(--ip-accent);
+}
+
+.ip-cost-extra-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.ip-cost-diff-pos {
+  color: var(--ip-accent) !important;
+}
+
+.ip-cost-diff-neg {
+  color: #fca5a5 !important;
+}
+
+@media (max-width: 1024px) {
+  .ip-cost-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ip-cost-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .ip-cost-extra-row {
+    grid-template-columns: minmax(0, 1fr) 110px auto;
+  }
+}
