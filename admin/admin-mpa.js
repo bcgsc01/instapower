@@ -948,10 +948,14 @@ async function bindInventarioPage() {
       let stockActual = Number(existing.stockActual) || 0;
       let qtyDelta = 0;
 
-      if (type === "entrada" || type === "devolucion") {
+     if (type === "entrada") {
         qtyDelta = qty;
         ingresadasTotal += qty;
         stockActual += qty;
+      } else if (type === "devolucion") {
+        const applied = Math.min(stockActual, qty);
+        qtyDelta = -applied;
+        stockActual -= applied;
       } else if (type === "ajuste") {
         qtyDelta = qty - stockActual;
         stockActual = qty;
