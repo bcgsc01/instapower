@@ -966,20 +966,150 @@ async function renameInventoryProductSku(oldId, newSkuRaw) {
   return newId;
 }
 
+function getNextSkuSequence() {
+  let maxSeq = 0;
+  const checkValue = (val) => {
+    const sku = normalizeSku(val);
+    if (!sku) return;
+    const n = parseInt(sku.replace("SKU-", ""), 10);
+    if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+  };
+
+  inventarioCache.forEach((item, id) => {
+    checkValue(id);
+    checkValue(item?.productId);
+    checkValue(item?.sku);
+  });
+
+  const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
+  for (const p of catalog) {
+    checkValue(p?.id);
+    checkValue(p?.sku);
+  }
+
+  return `SKU-${String(maxSeq + 1).padStart(4, "0")}`;
+}
+
+function populateDefineSkuSelect() {
+  const select = document.getElementById("defProdSelect");
+  const skuInput = document.getElementById("defSkuInput");
+  if (!select) return;
+
+  const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
+  const optionsMap = new Map();
+
+  catalog.forEach((p, idx) => {
+    const name = String(p.nombre || p.name || p.id || `Producto ${idx + 1}`).trim();
+    const id = normalizeInventoryDocId(p.id || p.sku || name, name);
+    optionsMap.set(id, { id, name });
+  });
+
+  inventarioCache.forEach((item, id) => {
+    if (!optionsMap.has(id)) {
+      optionsMap.set(id, { id, name: item.productName || id });
+    }
+  });
+
+  const prev = select.value;
+  const entries = [...optionsMap.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
+  select.innerHTML = entries
+    .map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.name)}</option>`)
+    .join("");
+
+  if (prev && optionsMap.has(prev)) {
+    select.value = prev;
+  }
+
+  const syncInput = () => {
+    if (!skuInput) return;
+    const currentId = select.value;
+    const item = inventarioCache.get(currentId);
+    const existingSku = normalizeSku(item?.sku || item?.productId || currentId);
+    skuInput.value = existingSku || getNextSkuSequence();
+  };
+
+  if (select.dataset.bound !== "true") {
+    select.dataset.bound = "true";
+    select.addEventListener("change", syncInput);
+  }
+  syncInput();
+}
+
+function bindDefineProductSku() {
+  const select = document.getElementById("defProdSelect");
+  const skuInput = document.getElementById("defSkuInput");
+  const genBtn = document.getElementById("generateNextSkuBtn");
+  const saveBtn = document.getElementById("saveProductSkuBtn");
+  const statusEl = document.getElementById("defSkuStatusMsg");
+  if (!select || !skuInput || !saveBtn) return;
+
+  populateDefineSkuSelect();
+
+  if (genBtn && genBtn.dataset.bound !== "true") {
+    genBtn.dataset.bound = "true";
+    genBtn.addEventListener("click", () => {
+      skuInput.value = getNextSkuSequence();
+      if (statusEl) statusEl.textContent = `Secuencia sugerida: ${skuInput.value}`;
+    });
+  }
+
+  if (saveBtn.dataset.bound !== "true") {
+    saveBtn.dataset.bound = "true";
+    saveBtn.addEventListener("click", async () => {
+      if (currentAdminDoc?.role !== "owner") {
+        alert("Solo el owner puede definir o cambiar SKUs.");
+        return;
+      }
+
+      const currentId = select.value;
+      const targetSku = normalizeSku(skuInput.value);
+      if (!currentId || !targetSku) {
+        alert("Usa el formato SKU-#### (ej. SKU-0001).");
+        return;
+      }
+
+      saveBtn.disabled = true;
+      try {
+        let finalId = currentId;
+        if (currentId !== targetSku) {
+          const renamed = await renameInventoryProductSku(currentId, targetSku);
+          if (!renamed) return;
+          finalId = renamed;
+        } else {
+          await setDoc(
+            doc(db, INVENTORY_COLLECTION, finalId),
+            { productId: finalId, sku: finalId, updatedAt: serverTimestamp() },
+            { merge: true }
+          );
+        }
+
+        populateDefineSkuSelect();
+        select.value = finalId;
+        skuInput.value = finalId;
+        if (statusEl) statusEl.textContent = `SKU ${finalId} guardado.`;
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+  }
+}
+
 async function bindInventarioPage() {
   const isOwner = currentAdminDoc?.role === "owner";
   await Promise.all([loadInventario(), loadMovimientosInventario(150)]);
   populateInventoryProductSelect();
+  populateDefineSkuSelect();
+  bindDefineProductSku();
   renderInventoryTable();
   renderInventoryMovementsTable();
 
   const exportCsvBtn = document.getElementById("exportMovementsCsvBtn");
-if (exportCsvBtn && exportCsvBtn.dataset.bound !== "true") {
-  exportCsvBtn.dataset.bound = "true";
-  exportCsvBtn.addEventListener("click", () => {
-    exportMovementsToCsv(movimientosCache);
-  });
-}
+  if (exportCsvBtn && exportCsvBtn.dataset.bound !== "true") {
+    exportCsvBtn.dataset.bound = "true";
+    exportCsvBtn.addEventListener("click", () => {
+      exportMovementsToCsv(movimientosCache);
+    });
+  }
 
   const requireStockToggle = document.getElementById("requireStockToggle");
   if (requireStockToggle) {
@@ -1056,6 +1186,7 @@ if (exportCsvBtn && exportCsvBtn.dataset.bound !== "true") {
       syncBtn.disabled = true;
       try {
         await syncCatalogToInventory();
+        populateDefineSkuSelect();
       } finally {
         syncBtn.disabled = false;
       }
@@ -1071,17 +1202,8 @@ if (exportCsvBtn && exportCsvBtn.dataset.bound !== "true") {
         alert("Solo el owner puede registrar entradas o ajustes.");
         return;
       }
-
-      let productId = prodSelect?.value || "";
+      const productId = prodSelect?.value || "";
       if (!productId) return;
-
-      const skuInput = document.getElementById("invSkuInput");
-      const requestedSku = normalizeSku(skuInput?.value || "");
-      if (requestedSku && requestedSku !== productId) {
-        const renamedId = await renameInventoryProductSku(productId, requestedSku);
-        if (!renamedId) return;
-        productId = renamedId;
-      }
 
       const productName = prodSelect?.selectedOptions?.[0]?.dataset?.name || productId;
       const type = typeSelect?.value || "entrada";
@@ -1089,8 +1211,6 @@ if (exportCsvBtn && exportCsvBtn.dataset.bound !== "true") {
       const minStock = Math.max(0, Math.floor(Number(document.getElementById("invMinStock")?.value) || 0));
       const note = document.getElementById("invMovNote")?.value?.trim() || "";
       const statusEl = document.getElementById("invStatusMsg");
-
-      if (!productId) return;
 
       const existing = inventarioCache.get(productId) || {
         productId,
@@ -1107,7 +1227,7 @@ if (exportCsvBtn && exportCsvBtn.dataset.bound !== "true") {
       let stockActual = Number(existing.stockActual) || 0;
       let qtyDelta = 0;
 
-     if (type === "entrada") {
+      if (type === "entrada") {
         qtyDelta = qty;
         ingresadasTotal += qty;
         stockActual += qty;
@@ -1161,10 +1281,14 @@ if (exportCsvBtn && exportCsvBtn.dataset.bound !== "true") {
       const loadBtn = e.target.closest("[data-inv-select]");
       if (loadBtn) {
         const selectedId = loadBtn.dataset.invSelect;
-        const skuInput = document.getElementById("invSkuInput");
-        if (skuInput) {
-          const item = inventarioCache.get(selectedId);
-          skuInput.value = normalizeSku(item?.productId || item?.sku || selectedId || "");
+        const item = inventarioCache.get(selectedId);
+        const defSelect = document.getElementById("defProdSelect");
+        const defSkuInput = document.getElementById("defSkuInput");
+        if (defSelect && [...defSelect.options].some((o) => o.value === selectedId)) {
+          defSelect.value = selectedId;
+          defSelect.dispatchEvent(new Event("change"));
+        } else if (defSkuInput) {
+          defSkuInput.value = normalizeSku(item?.productId || item?.sku || selectedId || "");
         }
         if (prodSelect) {
           prodSelect.value = selectedId;
@@ -1183,6 +1307,7 @@ if (exportCsvBtn && exportCsvBtn.dataset.bound !== "true") {
       await deleteDoc(doc(db, INVENTORY_COLLECTION, id));
       inventarioCache.delete(id);
       populateInventoryProductSelect();
+      populateDefineSkuSelect();
       renderInventoryTable();
     });
   }

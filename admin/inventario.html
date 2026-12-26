@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Inventario · InstaPower Admin </title>
+    <title>Inventario · InstaPower Admin</title>
     <link rel="stylesheet" href="../styles.css" />
     <link rel="stylesheet" href="./admin-mpa.css" />
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/instapower-logo-1.png" />
@@ -119,56 +119,71 @@
         </div>
       </div>
 
-<!-- Ingreso / Ajuste (Owner) + Resumen -->
+      <!-- Ingreso / Ajuste (Owner) + Resumen -->
       <div class="admin-two-col" style="margin-bottom:1.25rem;">
-        <div class="admin-card" data-owner-only="true">
-          <h2 style="margin:0 0 0.75rem;font-size:1.1rem;">Registrar movimiento</h2>
-          <form id="inventoryMovementForm" style="display:grid;gap:0.75rem;">
-            <div class="admin-field">
-              <label for="invSkuInput">SKU / ID producto (SKU-####)</label>
-              <input
-                id="invSkuInput"
-                type="text"
-                class="ip-control"
-                placeholder="Ej. SKU-0001"
-                pattern="^SKU-\d{4,}$"
-              />
+        <div style="display:grid;gap:1rem;" data-owner-only="true">
+          <!-- Definir producto "añadir SKU-####" -->
+          <section class="admin-card" id="defineProductSkuCard">
+            <h2 style="margin:0 0 0.75rem;font-size:1.1rem;">Definir producto</h2>
+            <div class="admin-grid-2" style="gap:0.75rem;">
+              <label class="admin-field">
+                Producto
+                <select id="defProdSelect" class="ip-control"></select>
+              </label>
+              <label class="admin-field">
+                SKU / ID producto (SKU-####)
+                <div style="display:flex;gap:0.5rem;">
+                  <input id="defSkuInput" type="text" class="ip-control" placeholder="SKU-0001" />
+                  <button type="button" id="generateNextSkuBtn" class="ip-btn-dark">Generar</button>
+                </div>
+              </label>
             </div>
-            <div class="admin-field">
-              <label for="invProdSelect">Producto</label>
-              <select id="invProdSelect" class="ip-control" required></select>
+            <div style="display:flex;gap:0.5rem;margin-top:0.75rem;align-items:center;">
+              <button type="button" id="saveProductSkuBtn" class="ip-btn-neon">Guardar SKU</button>
+              <span id="defSkuStatusMsg" class="admin-muted"></span>
             </div>
+          </section>
 
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.65rem;">
+          <!-- Registrar movimiento -->
+          <div class="admin-card">
+            <h2 style="margin:0 0 0.75rem;font-size:1.1rem;">Registrar movimiento</h2>
+            <form id="inventoryMovementForm" style="display:grid;gap:0.75rem;">
               <div class="admin-field">
-                <label for="invMovType">Tipo</label>
-                <select id="invMovType" class="ip-control">
-                  <option value="entrada">Entrada (+)</option>
-                  <option value="ajuste">Ajuste físico (=)</option>
-                  <option value="devolucion">Devolución (-)</option>
-                </select>
+                <label for="invProdSelect">Producto</label>
+                <select id="invProdSelect" class="ip-control" required></select>
               </div>
-              <div class="admin-field">
-                <label id="invQtyLabel" for="invMovQty">Unidades</label>
-                <input id="invMovQty" type="number" step="1" min="0" value="1" class="ip-control" required />
-              </div>
-              <div class="admin-field">
-                <label for="invMinStock">Mínimo alerta</label>
-                <input id="invMinStock" type="number" step="1" min="0" value="5" class="ip-control" />
-              </div>
-            </div>
 
-            <div class="admin-field">
-              <label for="invMovNote">Nota / lote / referencia</label>
-              <input id="invMovNote" type="text" class="ip-control" placeholder="Ej. Lote marítimo #12" />
-            </div>
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.65rem;">
+                <div class="admin-field">
+                  <label for="invMovType">Tipo</label>
+                  <select id="invMovType" class="ip-control">
+                    <option value="entrada">Entrada (+)</option>
+                    <option value="ajuste">Ajuste físico (=)</option>
+                    <option value="devolucion">Devolución (-)</option>
+                  </select>
+                </div>
+                <div class="admin-field">
+                  <label id="invQtyLabel" for="invMovQty">Unidades</label>
+                  <input id="invMovQty" type="number" step="1" min="0" value="1" class="ip-control" required />
+                </div>
+                <div class="admin-field">
+                  <label for="invMinStock">Mínimo alerta</label>
+                  <input id="invMinStock" type="number" step="1" min="0" value="5" class="ip-control" />
+                </div>
+              </div>
 
-            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">
-              <button id="saveInventoryMovBtn" type="submit" class="ip-btn-neon">Guardar movimiento</button>
-              <button id="syncCatalogToInvBtn" type="button" class="ip-btn-dark">Sincronizar catálogo</button>
-              <span id="invStatusMsg" class="admin-muted"></span>
-            </div>
-          </form>
+              <div class="admin-field">
+                <label for="invMovNote">Nota / lote / referencia</label>
+                <input id="invMovNote" type="text" class="ip-control" placeholder="Ej. Lote marítimo #12" />
+              </div>
+
+              <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">
+                <button id="saveInventoryMovBtn" type="submit" class="ip-btn-neon">Guardar movimiento</button>
+                <button id="syncCatalogToInvBtn" type="button" class="ip-btn-dark">Sincronizar catálogo</button>
+                <span id="invStatusMsg" class="admin-muted"></span>
+              </div>
+            </form>
+          </div>
         </div>
 
         <div class="admin-card">
@@ -207,7 +222,7 @@
         </table>
       </div>
 
-<!-- Historial de movimientos -->
+      <!-- Historial de movimientos -->
       <div class="admin-card">
         <div class="admin-section-head" style="margin-bottom:0.85rem;">
           <h2 style="margin:0;font-size:1.15rem;">Historial de movimientos</h2>
