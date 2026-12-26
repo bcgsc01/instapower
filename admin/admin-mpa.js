@@ -1703,22 +1703,35 @@ function renderInvoiceTotals() {
 }
 
 function resolveInventoryProductIdForLine(line = {}) {
+  const directSku = normalizeSku(line?.productId || line?.sku || line?.id || "");
+  if (directSku) return directSku;
+
+  const directId = String(line?.productId || line?.sku || "").trim();
+  if (directId && inventarioCache.has(directId)) return directId;
+
   const rawName = String(line?.product || line?.description || "").trim();
   const targetKey = normalizeCostKey(rawName);
   const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
 
-  const matchedCatalog = catalog.find((p, i) => {
+  const matchedCatalog = catalog.find((p) => {
     const pName = String(p?.nombre || p?.name || p?.id || "").trim();
-    return (
-      normalizeCostKey(pName) === targetKey ||
-      normalizeInventoryDocId(p?.id || p?.sku || pName, pName) ===
-        normalizeInventoryDocId("", rawName)
-    );
+    const pKey = normalizeCostKey(pName);
+    return pKey && (pKey === targetKey || targetKey.startsWith(pKey) || pKey.startsWith(targetKey));
   });
 
   if (matchedCatalog) {
-    const pName = String(matchedCatalog.nombre || matchedCatalog.name || matchedCatalog.id || rawName).trim();
-    return normalizeInventoryDocId(matchedCatalog.id || matchedCatalog.sku || pName, pName);
+    const candidateId = String(matchedCatalog.id || matchedCatalog.sku || "").trim();
+    const candidateSku = normalizeSku(candidateId);
+    if (candidateSku) return candidateSku;
+    if (candidateId && inventarioCache.has(candidateId)) return candidateId;
+    const pName = String(matchedCatalog.nombre || matchedCatalog.name || candidateId || rawName).trim();
+    return normalizeInventoryDocId(candidateId, pName);
+  }
+
+  for (const [docId, item] of inventarioCache.entries()) {
+    if (normalizeCostKey(item?.productName || "") === targetKey) {
+      return docId;
+    }
   }
 
   return normalizeInventoryDocId("", rawName);
@@ -2092,15 +2105,16 @@ function bindInvoicesTableControls() {
           description: l.descripcion,
           unitPrice: l.precio * rate
         }));
-        // Agrupar cantidades vendidas por producto de inventario
+
+        // Agrupar cantidades vendidas por producto de inventario (reutilizando linesPayload)
         const qtyByProduct = new Map();
-        for (const l of invoiceState.lines) {
-          const qty = Number(l.cantidad) || 0;
+        for (const item of linesPayload) {
+          const qty = Number(item.qty) || 0;
           if (qty <= 0) continue;
-          const productId = resolveInventoryProductIdForLine(l);
+          const productId = item.productId;
           const cur = qtyByProduct.get(productId) || {
             productId,
-            productName: l.producto || l.descripcion || productId,
+            productName: item.product || item.description || productId,
             qty: 0
           };
           cur.qty += qty;
