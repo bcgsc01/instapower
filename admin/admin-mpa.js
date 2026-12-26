@@ -535,7 +535,15 @@ const INVENTORY_MOVEMENTS_COLLECTION = "movimientosInventario";
 let inventarioCache = new Map();
 let movimientosCache = [];
 
+function normalizeSku(sku = "") {
+  const clean = String(sku || "").trim().toUpperCase();
+  return /^SKU-\d{4,}$/.test(clean) ? clean : "";
+}
+
 function normalizeInventoryDocId(productId = "", productName = "") {
+  const sku = normalizeSku(productId);
+  if (sku) return sku;
+
   const raw = String(productId || productName || "").trim();
   const slug = raw
     .toLowerCase()
@@ -711,17 +719,24 @@ function renderInventoryTable() {
   if (!tbody) return;
 
   const isOwner = currentAdminDoc?.role === "owner";
-  const search = (document.getElementById("searchInventoryInput")?.value || "").trim().toLowerCase();
+  const search = (document.getElementById("searchInventoryInput")?.value || "")
+    .trim()
+    .toLowerCase();
   const statusFilter = (document.getElementById("filterInventoryStatus")?.value || "").trim();
 
   const allItems = [...inventarioCache.values()].sort((a, b) =>
-    String(a.productName || a.id).localeCompare(String(b.productName || b.id), "es")
+    String(a.productName || a.id || "").localeCompare(String(b.productName || b.id || ""), "es")
   );
   renderInventoryKpis(allItems);
 
   const filtered = allItems.filter((item) => {
-    const name = String(item.productName || item.id || "").toLowerCase();
-    if (search && !name.includes(search)) return false;
+    const name = String(item.productName || "").toLowerCase();
+    const id = String(item.id || "").toLowerCase();
+    const sku = String(item.sku || item.productId || "").toLowerCase();
+    if (search && !name.includes(search) && !id.includes(search) && !sku.includes(search)) {
+      return false;
+    }
+
     const status = getInventoryStatus(item);
     if (statusFilter && status !== statusFilter) return false;
     return true;
@@ -735,8 +750,8 @@ function renderInventoryTable() {
 
   tbody.innerHTML = filtered
     .map((item) => {
-      const id = item.id;
-      const name = item.productName || id;
+      const id = String(item.id || "");
+      const name = item.productName || id || "—";
       const ing = Number(item.ingresadasTotal) || 0;
       const ven = Number(item.vendidasTotal) || 0;
       const rem = Number(item.stockActual) || 0;
@@ -825,12 +840,110 @@ async function syncCatalogToInventory() {
   if (statusEl) statusEl.textContent = "Catálogo sincronizado con inventario.";
 }
 
+async function renameInventoryProductSku(oldId, newSkuRaw) {
+  if (currentAdminDoc?.role !== "owner") {
+    alert("Solo el owner puede cambiar el SKU.");
+    return null;
+  }
+
+  const newId = normalizeSku(newSkuRaw);
+  if (!newId) {
+    alert("El SKU debe tener el formato SKU-#### (ej. SKU-0001).");
+    return null;
+  }
+  if (!oldId || oldId === newId) return oldId;
+
+  const existingOld = inventarioCache.get(oldId);
+  if (!existingOld) {
+    alert("No se encontró el registro actual en inventario.");
+    return null;
+  }
+  if (inventarioCache.has(newId)) {
+    alert(`Ya existe un producto en inventario con ${newId}.`);
+    return null;
+  }
+
+  const oldRef = doc(db, INVENTORY_COLLECTION, oldId);
+  const newRef = doc(db, INVENTORY_COLLECTION, newId);
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const oldSnap = await tx.get(oldRef);
+      const newSnap = await tx.get(newRef);
+      if (!oldSnap.exists()) throw new Error("NOT_FOUND");
+      if (newSnap.exists()) throw new Error("SKU_EXISTS");
+
+      const data = oldSnap.data() || {};
+      tx.set(newRef, {
+        ...data,
+        productId: newId,
+        sku: newId,
+        updatedAt: serverTimestamp()
+      });
+      tx.delete(oldRef);
+    });
+  } catch (err) {
+    if (err?.message === "SKU_EXISTS") {
+      alert(`Ya existe un producto en inventario con ${newId}.`);
+      return null;
+    }
+    if (err?.message === "NOT_FOUND") {
+      alert("No se encontró el documento origen en Firestore.");
+      return null;
+    }
+    console.error("Error renombrando SKU:", err);
+    alert("No se pudo cambiar el SKU en inventario.");
+    return null;
+  }
+
+  // Actualizar catálogo en configuracion/general si coincide nombre o id anterior
+  const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
+  const oldNameKey = normalizeCostKey(existingOld.productName || "");
+  let catalogChanged = false;
+
+  const updatedCatalog = catalog.map((p) => {
+    const pId = String(p?.id || p?.sku || "").trim().toUpperCase();
+    const pKey = normalizeCostKey(p?.nombre || p?.name || "");
+    if (pId === String(oldId).toUpperCase() || (oldNameKey && pKey === oldNameKey)) {
+      catalogChanged = true;
+      return { ...p, id: newId, sku: newId };
+    }
+    return p;
+  });
+
+  if (catalogChanged) {
+    await setDoc(
+      doc(db, "configuracion", "general"),
+      { productos: updatedCatalog, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    invoiceState.config = { ...(invoiceState.config || {}), productos: updatedCatalog };
+  }
+
+  // Sincronizar caché local
+  const { id: _ignored, ...rest } = existingOld;
+  inventarioCache.delete(oldId);
+  inventarioCache.set(newId, { id: newId, ...rest, productId: newId, sku: newId });
+
+  populateInventoryProductSelect();
+  renderInventoryTable();
+  return newId;
+}
+
 async function bindInventarioPage() {
   const isOwner = currentAdminDoc?.role === "owner";
   await Promise.all([loadInventario(), loadMovimientosInventario(150)]);
   populateInventoryProductSelect();
   renderInventoryTable();
   renderInventoryMovementsTable();
+
+  const exportCsvBtn = document.getElementById("exportMovementsCsvBtn");
+if (exportCsvBtn && exportCsvBtn.dataset.bound !== "true") {
+  exportCsvBtn.dataset.bound = "true";
+  exportCsvBtn.addEventListener("click", () => {
+    exportMovementsToCsv(movimientosCache);
+  });
+}
 
   const requireStockToggle = document.getElementById("requireStockToggle");
   if (requireStockToggle) {
@@ -923,7 +1036,17 @@ async function bindInventarioPage() {
         return;
       }
 
-      const productId = prodSelect?.value || "";
+      let productId = prodSelect?.value || "";
+      if (!productId) return;
+
+      const skuInput = document.getElementById("invSkuInput");
+      const requestedSku = normalizeSku(skuInput?.value || "");
+      if (requestedSku && requestedSku !== productId) {
+        const renamedId = await renameInventoryProductSku(productId, requestedSku);
+        if (!renamedId) return;
+        productId = renamedId;
+      }
+
       const productName = prodSelect?.selectedOptions?.[0]?.dataset?.name || productId;
       const type = typeSelect?.value || "entrada";
       const qty = Math.max(0, Math.floor(Number(document.getElementById("invMovQty")?.value) || 0));
@@ -1000,10 +1123,18 @@ async function bindInventarioPage() {
       if (currentAdminDoc?.role !== "owner") return;
 
       const loadBtn = e.target.closest("[data-inv-select]");
-      if (loadBtn && prodSelect) {
-        prodSelect.value = loadBtn.dataset.invSelect;
-        prodSelect.dispatchEvent(new Event("change"));
-        document.getElementById("invMovQty")?.focus();
+      if (loadBtn) {
+        const selectedId = loadBtn.dataset.invSelect;
+        const skuInput = document.getElementById("invSkuInput");
+        if (skuInput) {
+          const item = inventarioCache.get(selectedId);
+          skuInput.value = normalizeSku(item?.productId || item?.sku || selectedId || "");
+        }
+        if (prodSelect) {
+          prodSelect.value = selectedId;
+          prodSelect.dispatchEvent(new Event("change"));
+          document.getElementById("invMovQty")?.focus();
+        }
         return;
       }
 
@@ -1680,17 +1811,22 @@ function bindInvoicesTableControls() {
     addBtn.addEventListener("click", () => {
       const selectedOpt = prodSelect?.selectedOptions?.[0];
       const producto = selectedOpt?.dataset?.nombre?.trim() || prodSelect?.value?.trim() || "";
+      if (!producto) return alert("Selecciona un producto primero.");
+
       const cantidad = parseFloat(document.getElementById("invCantidad")?.value) || 1;
       const descripcion = document.getElementById("invDescripcion")?.value?.trim() || "";
       const priceInput =
         document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
-
       const isOwner = currentAdminDoc?.role === "owner";
       const catalogPrice = parseFloat(selectedOpt?.dataset?.precioUsd) || 0;
       const precio = isOwner ? parseFloat(priceInput?.value) || catalogPrice : catalogPrice;
 
-      if (!producto) return alert("Selecciona un producto primero.");
-      invoiceState.lines.push({ producto, cantidad, descripcion, precio });
+      const rawId = selectedOpt?.value?.trim() || "";
+      const sku =
+        normalizeSku(rawId) ||
+        resolveInventoryProductIdForLine({ product: producto, description: descripcion });
+
+      invoiceState.lines.push({ productId: sku, producto, cantidad, descripcion, precio });
       renderInvoiceTotals();
       validateInvoiceLinesStock({ showAlert: true });
     });
@@ -1787,12 +1923,14 @@ function bindInvoicesTableControls() {
         const vendedor = (document.getElementById("invVendedor")?.value || "InstaPower").trim();
 
         const linesPayload = invoiceState.lines.map((l) => ({
+          productId:
+            normalizeSku(l.productId) ||
+            resolveInventoryProductIdForLine({ product: l.producto, description: l.descripcion }),
           product: l.producto,
           qty: l.cantidad,
           description: l.descripcion,
           unitPrice: l.precio * rate
         }));
-
         // Agrupar cantidades vendidas por producto de inventario
         const qtyByProduct = new Map();
         for (const l of invoiceState.lines) {
