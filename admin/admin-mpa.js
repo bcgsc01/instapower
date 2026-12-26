@@ -349,7 +349,6 @@ function computeCostBreakdown({
     diffVsSuggestedPct
   };
 }
-
 async function loadCostosProductos(isOwner) {
   costosCache = new Map();
   if (!isOwner) return costosCache;
@@ -437,14 +436,15 @@ async function bindCostosPage() {
   const select = document.getElementById("costProductSelect");
   if (!select) return;
 
+  const isOwner = currentAdminDoc?.role === "owner";
   const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
-  await loadCostosProductos(true);
+  await loadCostosProductos(isOwner);
 
   select.innerHTML = catalog
     .map((p, i) => {
       const id = String(p.id || p.sku || p.nombre || `prod-${i}`);
-      const name = p.nombre || p.name || id;
-      return `<option value="${id}" data-name="${name}">${name}</option>`;
+      const name = String(p.nombre || p.name || id);
+      return `<option value="${escapeHtml(id)}" data-name="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
     })
     .join("");
 
@@ -465,66 +465,86 @@ async function bindCostosPage() {
     refreshCostPreviews();
   };
 
-  select.addEventListener("change", loadSelectedProduct);
+  if (select.dataset.bound !== "true") {
+    select.dataset.bound = "true";
+    select.addEventListener("change", loadSelectedProduct);
+  }
 
   ["costBaseInput", "costFreightInput", "costAdsInput", "costMarginInput", "costSellingPriceInput"].forEach(
     (id) => {
-      document.getElementById(id)?.addEventListener("input", refreshCostPreviews);
+      const el = document.getElementById(id);
+      if (el && el.dataset.bound !== "true") {
+        el.dataset.bound = "true";
+        el.addEventListener("input", refreshCostPreviews);
+      }
     }
   );
 
-  document.getElementById("addExtraCostBtn")?.addEventListener("click", () => {
-    extraCostsDraft.push({ label: "", amountUsd: 0 });
-    renderExtraCostsInputs();
-    refreshCostPreviews();
-  });
+  const addExtraBtn = document.getElementById("addExtraCostBtn");
+  if (addExtraBtn && addExtraBtn.dataset.bound !== "true") {
+    addExtraBtn.dataset.bound = "true";
+    addExtraBtn.addEventListener("click", () => {
+      extraCostsDraft.push({ label: "", amountUsd: 0 });
+      renderExtraCostsInputs();
+      refreshCostPreviews();
+    });
+  }
 
-  document.getElementById("saveProductCostBtn")?.addEventListener("click", async () => {
-    const statusEl = document.getElementById("costStatusMsg");
-    const productId = select.value;
-    if (!productId) return;
+  const saveCostBtn = document.getElementById("saveProductCostBtn");
+  if (saveCostBtn && saveCostBtn.dataset.bound !== "true") {
+    saveCostBtn.dataset.bound = "true";
+    saveCostBtn.addEventListener("click", async () => {
+      if (currentAdminDoc?.role !== "owner") {
+        alert("Solo el owner puede guardar costos.");
+        return;
+      }
 
-    const option = select.selectedOptions[0];
-    const productName = option?.dataset?.name || productId;
+      const statusEl = document.getElementById("costStatusMsg");
+      const productId = select.value;
+      if (!productId) return;
 
-    const payload = {
-      productId,
-      productName,
-      normalizedKey: normalizeCostKey(productName),
-      costoBaseUsd: Number(document.getElementById("costBaseInput")?.value) || 0,
-      fleteMaritimoUsd: Number(document.getElementById("costFreightInput")?.value) || 0,
-      publicidadUsd: Number(document.getElementById("costAdsInput")?.value) || 0,
-      otrosGastos: extraCostsDraft.filter((x) => (Number(x.amountUsd) || 0) > 0 || (x.label || "").trim()),
-      margenObjetivoPct: Number(document.getElementById("costMarginInput")?.value) || 0,
-      precioVentaActualUsd: Number(document.getElementById("costSellingPriceInput")?.value) || 0,
-      updatedAt: serverTimestamp()
-    };
+      const option = select.selectedOptions[0];
+      const productName = option?.dataset?.name || productId;
 
-    const calc = computeCostBreakdown(payload);
-    payload.costoTotalUsd = calc.costoTotalUsd;
-    payload.precioSugeridoUsd = calc.precioSugeridoUsd;
+      const payload = {
+        productId,
+        productName,
+        normalizedKey: normalizeCostKey(productName),
+        costoBaseUsd: Number(document.getElementById("costBaseInput")?.value) || 0,
+        fleteMaritimoUsd: Number(document.getElementById("costFreightInput")?.value) || 0,
+        publicidadUsd: Number(document.getElementById("costAdsInput")?.value) || 0,
+        otrosGastos: extraCostsDraft.filter((x) => (Number(x.amountUsd) || 0) > 0 || (x.label || "").trim()),
+        margenObjetivoPct: Number(document.getElementById("costMarginInput")?.value) || 0,
+        precioVentaActualUsd: Number(document.getElementById("costSellingPriceInput")?.value) || 0,
+        updatedAt: serverTimestamp()
+      };
 
-    await setDoc(doc(db, COSTS_COLLECTION, productId), payload, { merge: true });
-    costosCache.set(productId, payload);
+      const calc = computeCostBreakdown(payload);
+      payload.costoTotalUsd = calc.costoTotalUsd;
+      payload.precioSugeridoUsd = calc.precioSugeridoUsd;
 
-    const syncCatalog = Boolean(document.getElementById("syncCatalogPriceCheckbox")?.checked);
-    if (syncCatalog && Array.isArray(invoiceState?.config?.productos)) {
-      const updatedProducts = invoiceState.config.productos.map((p, i) => {
-        const pid = String(p.id || p.sku || p.nombre || `prod-${i}`);
-        return pid === productId ? { ...p, precioUsd: payload.precioVentaActualUsd } : p;
-      });
-      await setDoc(
-        doc(db, "configuracion", "general"),
-        { productos: updatedProducts, updatedAt: serverTimestamp() },
-        { merge: true }
-      );
-      invoiceState.config.productos = updatedProducts;
-    }
+      await setDoc(doc(db, COSTS_COLLECTION, productId), payload, { merge: true });
+      costosCache.set(productId, payload);
 
-    if (statusEl) {
-      statusEl.textContent = `Guardado ${productName} (Costo total: $${payload.costoTotalUsd.toFixed(2)}).`;
-    }
-  });
+      const syncCatalog = Boolean(document.getElementById("syncCatalogPriceCheckbox")?.checked);
+      if (syncCatalog && Array.isArray(invoiceState?.config?.productos)) {
+        const updatedProducts = invoiceState.config.productos.map((p, i) => {
+          const pid = String(p.id || p.sku || p.nombre || `prod-${i}`);
+          return pid === productId ? { ...p, precioUsd: payload.precioVentaActualUsd } : p;
+        });
+        await setDoc(
+          doc(db, "configuracion", "general"),
+          { productos: updatedProducts, updatedAt: serverTimestamp() },
+          { merge: true }
+        );
+        invoiceState.config.productos = updatedProducts;
+      }
+
+      if (statusEl) {
+        statusEl.textContent = `Guardado ${productName} (Costo total: $${payload.costoTotalUsd.toFixed(2)}).`;
+      }
+    });
+  }
 
   loadSelectedProduct();
 }
@@ -2153,23 +2173,40 @@ function bindInvoicesTableControls() {
       const originalBtnText = savePdfBtn.textContent;
       isSavingInvoice = true;
       savePdfBtn.disabled = true;
-      savePdfBtn.textContent = "Guardando...";
+      savePdfBtn.textContent = "Guardando";
 
       let transactionCompleted = false;
       let fallbackTimer = null;
+      let didResetAfterPrint = false;
+      const originalTitle = document.title;
+
+      let printFinished = false;
 
       const releaseBtn = () => {
         if (fallbackTimer) {
           clearTimeout(fallbackTimer);
           fallbackTimer = null;
         }
+        window.removeEventListener("afterprint", handleAfterPrint);
         savePdfBtn.disabled = false;
         savePdfBtn.textContent = originalBtnText;
         isSavingInvoice = false;
-        window.removeEventListener("afterprint", releaseBtn);
+      };
+
+      const handleAfterPrint = () => {
+        if (printFinished) return;
+        printFinished = true;
+
+        document.title = originalTitle;
+        if (!didResetAfterPrint) {
+          didResetAfterPrint = true;
+          resetInvoiceAfterSave();
+        }
+        releaseBtn();
       };
 
       try {
+        
         const currency = document.getElementById("invMoneda")?.value || "USD";
         const rate = getCurrencyRate(currency);
         const shippingUsd = parseFloat(document.getElementById("invFlete")?.value) || 0;
@@ -2367,19 +2404,12 @@ function bindInvoicesTableControls() {
         validateInvoiceLinesStock({ showAlert: false });
         if (document.getElementById("inventoryTableBody")) renderInventoryTable();
 
-        const originalTitle = document.title;
         const safeVendedor = vendedor.replace(/[\\/:*?"<>|]/g, "-");
         document.title = `Instapower Nº entrega ${numero} ${fecha} ${safeVendedor}`;
 
-        const restoreTitle = () => {
-          document.title = originalTitle;
-          window.removeEventListener("afterprint", restoreTitle);
-        };
-        window.addEventListener("afterprint", restoreTitle);
+        window.addEventListener("afterprint", handleAfterPrint, { once: true });
 
         setTimeout(() => {
-          window.print();
-
           const currentNum = parseInt(String(numero).replace(/\D/g, ""), 10) || 0;
           const savedInvoiceRecord = {
             id: invoiceId,
@@ -2402,13 +2432,19 @@ function bindInvoicesTableControls() {
           setDeliveryNumberInput(
             Math.max(currentNum + 1, parseInt(getNextDeliveryNumber(invoiceState.facturas), 10))
           );
+
+          if (typeof window.print === "function") {
+            window.print();
+          } else {
+            handleAfterPrint();
+          }
         }, 150);
       } finally {
         if (!transactionCompleted || typeof window.print !== "function") {
           releaseBtn();
         } else {
-          window.addEventListener("afterprint", releaseBtn, { once: true });
-          fallbackTimer = setTimeout(releaseBtn, 5000);
+          // Margen mayor que el setTimeout(150) + diálogo de impresión
+          fallbackTimer = setTimeout(handleAfterPrint, 15000);
         }
       }
     });
@@ -2697,6 +2733,50 @@ function bindSellersControls() {
       }
     });
   }
+}
+function resetInvoiceAfterSave() {
+  invoiceState.lines = [];
+
+  for (const id of [
+    "invFecha",
+    "invNombre",
+    "invDireccion",
+    "invTelefono",
+    "invCedula",
+    "invProducto",
+    "invDescripcion",
+    "cloudClientSelect"
+  ]) {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  }
+
+  const currencySel = document.getElementById("invMoneda");
+  if (currencySel) currencySel.value = "USD";
+
+  const qtyEl = document.getElementById("invCantidad");
+  if (qtyEl) qtyEl.value = "1";
+
+  const priceEl = document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
+  if (priceEl) priceEl.value = "0.00";
+
+  const freightEl = document.getElementById("invFlete");
+  if (freightEl) freightEl.value = "0.00";
+
+  const sellerSel = document.getElementById("invVendedor");
+  if (sellerSel) sellerSel.value = "InstaPower";
+
+  const hintEl = document.getElementById("invProdStockHint");
+  if (hintEl) hintEl.textContent = "";
+
+  const warningEl = document.getElementById("invLinesStockWarning");
+  if (warningEl) {
+    warningEl.hidden = true;
+    warningEl.textContent = "";
+  }
+
+  syncSheetMeta();
+  renderInvoiceTotals();
 }
 
 function renderAnalytics(facturas = [], config = invoiceState.config) {
