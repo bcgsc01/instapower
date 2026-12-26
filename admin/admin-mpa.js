@@ -2036,22 +2036,41 @@ function bindInvoicesTableControls() {
   if (clearFormBtn && clearFormBtn.dataset.bound !== "true") {
     clearFormBtn.dataset.bound = "true";
     clearFormBtn.addEventListener("click", () => {
+      const dateEl = document.getElementById("invFecha");
+      const nameEl = document.getElementById("invNombre");
+      const addrEl = document.getElementById("invDireccion");
+      const phoneEl = document.getElementById("invTelefono");
+      const idDocEl = document.getElementById("invCedula");
+      const clientSel = document.getElementById("cloudClientSelect");
+      const currencySel = document.getElementById("invMoneda");
       const prodSel = document.getElementById("invProducto");
       const qtyEl = document.getElementById("invCantidad");
       const descEl = document.getElementById("invDescripcion");
       const priceEl = document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
       const freightEl = document.getElementById("invFlete");
+      const sellerSel = document.getElementById("invVendedor");
       const hintEl = document.getElementById("invProdStockHint");
 
+      if (dateEl) dateEl.value = "";
+      if (nameEl) nameEl.value = "";
+      if (addrEl) addrEl.value = "";
+      if (phoneEl) phoneEl.value = "";
+      if (idDocEl) idDocEl.value = "";
+      if (clientSel) clientSel.value = "";
+
+      if (currencySel) currencySel.value = "USD";
       if (prodSel) prodSel.value = "";
-      if (qtyEl) qtyEl.value = "1";
+      if (qtyEl) qtyEl.value = "0";
       if (descEl) descEl.value = "";
       if (priceEl) priceEl.value = "0.00";
       if (freightEl) freightEl.value = "0.00";
+      if (sellerSel) sellerSel.value = "InstaPower";
       if (hintEl) hintEl.textContent = "";
+
+      syncSheetMeta();
+      renderInvoiceTotals();
     });
   }
-
   const deleteLastBtn = document.getElementById("deleteLastInvoiceBtn");
   if (deleteLastBtn) {
     const isOwner = currentAdminDoc?.role === "owner";
