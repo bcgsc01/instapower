@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>InstaPower Admin · Inventario</title>
+    <title>Inventario · InstaPower Admin </title>
+    <link rel="stylesheet" href="../styles.css" />
     <link rel="stylesheet" href="./admin-mpa.css" />
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/instapower-logo-1.png" />
     <link rel="apple-touch-icon" href="../assets/instapower-logo.png" />
@@ -118,22 +119,15 @@
         </div>
       </div>
 
-      <!-- Ingreso / Ajuste (Owner) + Stock actual -->
+<!-- Ingreso / Ajuste (Owner) + Resumen -->
       <div class="admin-two-col" style="margin-bottom:1.25rem;">
-        <div class="admin-card">
-          <h2 style="margin:0 0 0.75rem;font-size:1.1rem;">Resumen rápido</h2>
-          <p class="admin-muted" style="margin-top:0;">
-            Cada factura guardada en <strong>Facturación</strong> descontará automáticamente las unidades de sus líneas del stock físico.
-          </p>
-          <p class="admin-muted">
-            Usa <strong>Entrada (+)</strong> para mercancía nueva y <strong>Ajuste físico (=)</strong> para cuadrar conteos reales en almacén.
-          </p>
-
-          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin-top:0.85rem;" data-owner-only="true">
-            <input id="requireStockToggle" type="checkbox" />
-            <span>Exigir stock registrado y suficiente para facturar</span>
-          </label>
-        </div>
+        <div class="admin-card" data-owner-only="true">
+          <h2 style="margin:0 0 0.75rem;font-size:1.1rem;">Registrar movimiento</h2>
+          <form id="inventoryMovementForm" style="display:grid;gap:0.75rem;">
+            <div class="admin-field">
+              <label for="invProdSelect">Producto</label>
+              <select id="invProdSelect" class="ip-control" required></select>
+            </div>
 
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.65rem;">
               <div class="admin-field">
@@ -175,6 +169,11 @@
           <p class="admin-muted">
             Usa <strong>Entrada (+)</strong> para mercancía nueva y <strong>Ajuste físico (=)</strong> para cuadrar conteos reales en almacén.
           </p>
+
+          <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin-top:0.85rem;" data-owner-only="true">
+            <input id="requireStockToggle" type="checkbox" />
+            <span>Exigir stock registrado y suficiente para facturar</span>
+          </label>
         </div>
       </div>
 
@@ -198,28 +197,22 @@
         </table>
       </div>
 
-      <!-- Historial de movimientos -->
+<!-- Historial de movimientos -->
       <div class="admin-card">
         <div class="admin-section-head" style="margin-bottom:0.85rem;">
           <h2 style="margin:0;font-size:1.15rem;">Historial de movimientos</h2>
-          <select id="filterMovType" class="ip-control" style="width:auto;min-width:160px;">
-            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
-              <select id="filterMovType" class="ip-control" style="width:auto;min-width:160px;">
-                <option value="">Todos los tipos</option>
-                <option value="entrada">Entrada</option>
-                <option value="venta">Venta</option>
-                <option value="ajuste">Ajuste</option>
-                <option value="devolucion">Devolución</option>
-              </select>
-              <button id="exportMovementsCsvBtn" type="button" class="ip-btn-dark">Exportar CSV</button>
-            </div>
-            <option value="">Todos los tipos</option>
-            <option value="entrada">Entrada</option>
-            <option value="venta">Venta</option>
-            <option value="ajuste">Ajuste</option>
-            <option value="devolucion">Devolución</option>
-          </select>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            <select id="filterMovType" class="ip-control" style="width:auto;min-width:160px;">
+              <option value="">Todos los tipos</option>
+              <option value="entrada">Entrada</option>
+              <option value="venta">Venta</option>
+              <option value="ajuste">Ajuste</option>
+              <option value="devolucion">Devolución</option>
+            </select>
+            <button id="exportMovementsCsvBtn" type="button" class="ip-btn-dark">Exportar CSV</button>
+          </div>
         </div>
+
         <div class="admin-table-wrap">
           <table class="admin-table" style="min-width:680px;">
             <thead>
