@@ -539,6 +539,42 @@ function normalizeSku(sku = "") {
   const clean = String(sku || "").trim().toUpperCase();
   return /^SKU-\d{4,}$/.test(clean) ? clean : "";
 }
+function resolveLineProductId(line = {}) {
+  const directId = String(line?.productId ?? line?.sku ?? line?.id ?? "").trim();
+  if (directId) {
+    return normalizeSku(directId) || normalizeInventoryDocId(directId, "");
+  }
+
+  // Respaldo solo para facturas antiguas sin productId (sin usar description)
+  const rawName = String(line?.product ?? line?.nombre ?? "").trim();
+  if (!rawName) return "sin-id";
+
+  const targetKey = normalizeCostKey(rawName);
+  const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
+  const matched = catalog.find((p) => normalizeCostKey(p?.nombre || p?.name || "") === targetKey);
+  if (matched) {
+    const mId = String(matched.id || matched.sku || "").trim();
+    return normalizeSku(mId) || normalizeInventoryDocId(mId, matched.nombre || rawName);
+  }
+
+  return normalizeInventoryDocId("", rawName);
+}
+
+function getProductLabelById(productId, fallbackName = "") {
+  const cleanId = String(productId || "").trim();
+  const invItem = inventarioCache.get(cleanId);
+  if (invItem?.productName) return invItem.productName;
+
+  const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
+  const found = catalog.find((p, i) => {
+    const pid = String(p?.id || p?.sku || `prod-${i}`).trim();
+    const normPid = normalizeSku(pid) || normalizeInventoryDocId(pid, p?.nombre || p?.name || "");
+    return pid === cleanId || normPid === cleanId;
+  });
+  if (found?.nombre || found?.name) return found.nombre || found.name;
+
+  return fallbackName || cleanId || "Producto";
+}
 
 function normalizeInventoryDocId(productId = "", productName = "") {
   const sku = normalizeSku(productId);
@@ -2579,14 +2615,14 @@ function renderProductAnalytics(invoices = [], isOwner = false, costsMap = costo
     const rate = getCurrencyRate(inv?.currency || "USD");
 
     for (const line of lines) {
-      const name = String(line?.product || line?.description || "Producto").trim();
-      const key = normalizeCostKey(name);
+      const productId = resolveLineProductId(line);
       const qty = Number(line?.qty ?? line?.cantidad) || 0;
       const lineTotal = Number(line?.total ?? qty * (Number(line?.unitPrice) || 0)) || 0;
       const usdEq = rate > 0 ? lineTotal / rate : lineTotal;
 
-      const current = statsMap.get(key) || {
-        name,
+      const current = statsMap.get(productId) || {
+        productId,
+        name: getProductLabelById(productId, line?.product || productId),
         qty: 0,
         usdEq: 0,
         unitSumUsd: 0,
@@ -2598,12 +2634,11 @@ function renderProductAnalytics(invoices = [], isOwner = false, costsMap = costo
         current.unitSumUsd += usdEq / qty;
         current.samples += 1;
       }
-      statsMap.set(key, current);
+      statsMap.set(productId, current);
     }
   }
 
   const ranked = Array.from(statsMap.values()).sort((a, b) => b.usdEq - a.usdEq);
-
   const rangeDays = getAnalyticsRangeDays(invoices);
 
   topContainer.innerHTML = ranked.length
@@ -2621,8 +2656,7 @@ function renderProductAnalytics(invoices = [], isOwner = false, costsMap = costo
           ${ranked
             .slice(0, 8)
             .map((r) => {
-              const invId = resolveInventoryProductIdForLine({ product: r.name });
-              const invItem = inventarioCache.get(invId);
+              const invItem = inventarioCache.get(r.productId);
               const stockActual = invItem ? Number(invItem.stockActual) || 0 : null;
               const dailyPace = r.qty / rangeDays;
 
@@ -2634,12 +2668,11 @@ function renderProductAnalytics(invoices = [], isOwner = false, costsMap = costo
               } else if (dailyPace <= 0) {
                 coverageText = "∞";
               } else {
-                const days = stockActual / dailyPace;
-                coverageText = `${days.toFixed(1)} días`;
+                coverageText = `${(stockActual / dailyPace).toFixed(1)} días`;
               }
 
               return `<tr>
-                <td>${escapeHtml(r.name)}</td>
+                <td>${escapeHtml(r.name)} <small class="admin-muted">(${escapeHtml(r.productId)})</small></td>
                 <td>${escapeHtml(r.qty)}</td>
                 <td>$${r.usdEq.toFixed(2)}</td>
                 <td>${escapeHtml(stockActual === null ? "—" : stockActual)}</td>
@@ -2657,16 +2690,16 @@ function renderProductAnalytics(invoices = [], isOwner = false, costsMap = costo
     return;
   }
 
-  const costByKey = new Map();
-  effectiveCosts.forEach((c) => {
-    const k = c.normalizedKey || normalizeCostKey(c.productName || c.productId || "");
-    if (k) costByKey.set(k, Number(c.costoTotalUsd) || 0);
+  const costById = new Map();
+  effectiveCosts.forEach((c, docId) => {
+    const pid = String(c.productId || docId || "").trim();
+    if (pid) costById.set(pid, Number(c.costoTotalUsd) || 0);
   });
 
   const profitRows = Array.from(statsMap.entries())
-    .filter(([key]) => costByKey.has(key))
-    .map(([key, r]) => {
-      const costUnit = costByKey.get(key) || 0;
+    .filter(([productId]) => costById.has(productId))
+    .map(([productId, r]) => {
+      const costUnit = costById.get(productId) || 0;
       const avgSaleUnit = r.samples > 0 ? r.unitSumUsd / r.samples : 0;
       const profitUnit = avgSaleUnit - costUnit;
       const profitTotal = profitUnit * r.qty;
@@ -2684,7 +2717,7 @@ function renderProductAnalytics(invoices = [], isOwner = false, costsMap = costo
   const leader = profitRows[0];
   profitContainer.innerHTML = `
     <p style="margin-top:0;">
-      <strong>Líder:</strong> ${escapeHtml(leader.name)}<br/>
+      <strong>Líder:</strong> ${escapeHtml(leader.name)} (${escapeHtml(leader.productId)})<br/>
       <strong>Beneficio unitario:</strong> $${leader.profitUnit.toFixed(2)} (Venta prom. $${leader.avgSaleUnit.toFixed(2)} − Costo $${leader.costUnit.toFixed(2)})<br/>
       <strong>Beneficio acumulado:</strong> $${leader.profitTotal.toFixed(2)} · <strong>Ratio B/C:</strong> ${(leader.ratio * 100).toFixed(1)}%
     </p>
@@ -2722,7 +2755,8 @@ function applyInvoiceToSheet(factura) {
   setVal("invFlete", (shippingDoc / factor).toFixed(2));
 
   const linesArr = Array.isArray(factura.lines) ? factura.lines : [];
-  invoiceState.lines = linesArr.map((l) => ({
+    invoiceState.lines = linesArr.map((l) => ({
+    productId: resolveLineProductId(l),
     producto: String(l?.product ?? ""),
     cantidad: Number(l?.qty) || 0,
     descripcion: String(l?.description ?? ""),
@@ -2732,7 +2766,6 @@ function applyInvoiceToSheet(factura) {
   syncSheetMeta();
   renderInvoiceTotals();
 
-  // Conserva exactamente el texto guardado si existe
   const wordsEl = document.getElementById("sheetWords") || document.getElementById("sheetTotalWords");
   if (wordsEl && factura.amountInWords) {
     wordsEl.textContent = String(factura.amountInWords);
@@ -2767,7 +2800,7 @@ function getFilteredAnalyticsInvoices(facturas = invoiceState.facturas) {
   const from = document.getElementById("analyticsDateFrom")?.value || "";
   const to = document.getElementById("analyticsDateTo")?.value || "";
   const seller = (document.getElementById("analyticsSellerFilter")?.value || "").trim();
-  const productKey = (document.getElementById("analyticsProductFilter")?.value || "").trim();
+  const productIdFilter = (document.getElementById("analyticsProductFilter")?.value || "").trim();
 
   return (Array.isArray(facturas) ? facturas : []).filter((f) => {
     const iso = resolveInvoiceDateIso(f);
@@ -2776,12 +2809,9 @@ function getFilteredAnalyticsInvoices(facturas = invoiceState.facturas) {
 
     if (seller && getInvoiceSeller(f) !== seller) return false;
 
-    if (productKey) {
+    if (productIdFilter) {
       const lines = Array.isArray(f?.lines) ? f.lines : [];
-      const matchesProduct = lines.some((l) => {
-        const name = String(l?.product || l?.description || "").trim();
-        return normalizeCostKey(name) === productKey;
-      });
+      const matchesProduct = lines.some((l) => resolveLineProductId(l) === productIdFilter);
       if (!matchesProduct) return false;
     }
 
@@ -2807,17 +2837,22 @@ function populateAnalyticsFilterOptions(facturas = []) {
   if (prodSel) {
     const prev = prodSel.value;
     const products = new Map();
+
     for (const f of facturas) {
       for (const l of Array.isArray(f?.lines) ? f.lines : []) {
-        const name = String(l?.product || l?.description || "").trim();
-        const key = normalizeCostKey(name);
-        if (key && !products.has(key)) products.set(key, name);
+        const id = resolveLineProductId(l);
+        if (!products.has(id)) {
+          products.set(id, getProductLabelById(id, l?.product || id));
+        }
       }
     }
+
     const sorted = [...products.entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
     prodSel.innerHTML =
       `<option value="">Todos los productos</option>` +
-      sorted.map(([k, name]) => `<option value="${escapeHtml(k)}">${escapeHtml(name)}</option>`).join("");
+      sorted
+        .map(([id, label]) => `<option value="${escapeHtml(id)}">${escapeHtml(label)} (${escapeHtml(id)})</option>`)
+        .join("");
     if (products.has(prev)) prodSel.value = prev;
   }
 }
@@ -2955,22 +2990,26 @@ function renderAnalyticsCharts(facturas = []) {
       : `<p class="admin-empty">Sin datos por vendedor.</p>`;
   }
 
-  // 4. Barras horizontales / tendencia top productos
+  //4. Barras horizontales / tendencia top productos
   if (trendEl) {
     const byProd = new Map();
     for (const f of facturas) {
       const curr = getInvoiceCurrency(f);
       const rate = getCurrencyRate(curr);
       for (const l of Array.isArray(f?.lines) ? f.lines : []) {
-        const name = String(l?.product || l?.description || "Producto").trim();
-        const key = normalizeCostKey(name);
+        const productId = resolveLineProductId(l);
         const qty = Number(l?.qty ?? l?.cantidad) || 0;
         const total = Number(l?.total ?? qty * (Number(l?.unitPrice) || 0)) || 0;
         const usdEq = curr === "USD" ? total : rate > 0 ? total / rate : total;
-        const cur = byProd.get(key) || { name, qty: 0, usdEq: 0 };
+        const cur = byProd.get(productId) || {
+          productId,
+          name: getProductLabelById(productId, l?.product || productId),
+          qty: 0,
+          usdEq: 0
+        };
         cur.qty += qty;
         cur.usdEq += usdEq;
-        byProd.set(key, cur);
+        byProd.set(productId, cur);
       }
     }
     const top = [...byProd.values()].sort((a, b) => b.usdEq - a.usdEq).slice(0, 5);
@@ -2981,7 +3020,7 @@ function renderAnalyticsCharts(facturas = []) {
             .map(
               (t, i) => `<div>
                 <div style="display:flex;justify-content:space-between;font-size:0.86rem;margin-bottom:0.25rem;">
-                  <span>${escapeHtml(t.name)} (${t.qty} und.)</span><strong>$${t.usdEq.toFixed(2)}</strong>
+                  <span>${escapeHtml(t.name)} <small style="opacity:.7">(${escapeHtml(t.productId)})</small> (${t.qty} und.)</span><strong>$${t.usdEq.toFixed(2)}</strong>
                 </div>
                 <div style="height:10px;background:#0d1117;border-radius:999px;overflow:hidden;">
                   <div style="height:100%;width:${((t.usdEq / maxUsd) * 100).toFixed(1)}%;background:${palette[(i + 2) % palette.length]};border-radius:999px;"></div>
