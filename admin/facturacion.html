@@ -27,6 +27,7 @@
         <a class="admin-nav-link" data-page="vendedores.html" href="./vendedores.html">Vendedores</a>
         <a class="admin-nav-link" data-page="precios.html" href="./precios.html">Tasas y Precios</a>
         <a class="admin-nav-link" data-page="analitica.html" href="./analitica.html">Analítica</a>
+        <a class="admin-nav-link" data-page="inventario.html" data-owner-only="true" href="./inventario.html" hidden>Inventario 🔒</a>
         <a class="admin-nav-link" data-page="costos" data-owner-only="true" href="./costos.html" hidden>Precio Costo 🔒</a>
       </nav>
       
@@ -139,6 +140,7 @@
 
         <label class="ip-lbl" for="invProducto">Producto</label>
         <select id="invProducto" class="ip-control">
+          <span id="invProdStockHint" class="inv-stock-pill"></span>
           <option value="">-- Seleccione producto --</option>
           <option value="Mini UPS TTN">Mini UPS TTN</option>
           <option value="Audífonos TWS 895B">Audífonos TWS 895B</option>
@@ -253,6 +255,16 @@
         <button id="savePdfBtn" type="button" class="ip-btn-success">GUARDAR PDF</button>
       </div>
     </section>
+  </div>
+    <!-- Panel de controles (NO imprimible) -->
+  <div class="invoice-controls no-print">
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <button id="addLineBtn" type="button" class="ip-btn-neon">Agregar línea</button>
+      <button id="clearLinesBtn" type="button" class="ip-btn-dark">Limpiar líneas</button>
+    </div>
+
+    <!-- Aviso acumulado de stock fuera de la hoja imprimible -->
+    <div id="invLinesStockWarning" class="inv-stock-alert" hidden></div>
   </div>
 </main>
 

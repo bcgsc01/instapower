@@ -17,6 +17,7 @@ import {
   deleteDoc,
   onSnapshot,
   addDoc,
+  runTransaction,
   serverTimestamp,
   limit,
   orderBy,
@@ -528,6 +529,494 @@ async function bindCostosPage() {
   loadSelectedProduct();
 }
 
+const INVENTORY_COLLECTION = "inventario";
+const INVENTORY_MOVEMENTS_COLLECTION = "movimientosInventario";
+
+let inventarioCache = new Map();
+let movimientosCache = [];
+
+function normalizeInventoryDocId(productId = "", productName = "") {
+  const raw = String(productId || productName || "").trim();
+  const slug = raw
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || normalizeCostKey(productName).replace(/\s+/g, "-") || "producto";
+}
+
+function getInventoryStatus(item = {}) {
+  const stock = Number(item.stockActual) || 0;
+  const min = Number(item.stockMinimo) || 0;
+  if (stock <= 0) return "out";
+  if (min > 0 && stock <= min) return "low";
+  return "ok";
+}
+
+function renderInventoryStatusBadge(status) {
+  if (status === "out") return `<span class="inv-badge inv-badge--out">Agotado</span>`;
+  if (status === "low") return `<span class="inv-badge inv-badge--low">Bajo mínimo</span>`;
+  return `<span class="inv-badge inv-badge--ok">OK</span>`;
+}
+
+async function loadInventario() {
+  inventarioCache = new Map();
+  const snap = await getDocs(collection(db, INVENTORY_COLLECTION));
+  snap.forEach((docSnap) => {
+    const data = docSnap.data() || {};
+    inventarioCache.set(docSnap.id, { id: docSnap.id, ...data });
+  });
+  return inventarioCache;
+}
+
+async function loadMovimientosInventario(maxDocs = 150) {
+  const q = query(
+    collection(db, INVENTORY_MOVEMENTS_COLLECTION),
+    orderBy("createdAt", "desc"),
+    limit(maxDocs)
+  );
+  const snap = await getDocs(q);
+  movimientosCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return movimientosCache;
+}
+
+function formatMovementDate(mov) {
+  const ts = mov?.createdAt;
+  if (ts?.toDate) return ts.toDate().toLocaleString("es-VE");
+  if (typeof ts?.seconds === "number") return new Date(ts.seconds * 1000).toLocaleString("es-VE");
+  return "—";
+}
+
+function exportMovementsToCsv(movements = []) {
+  const typeFilter = (document.getElementById("filterMovType")?.value || "").trim();
+  const rows = (Array.isArray(movements) ? movements : []).filter((m) =>
+    !typeFilter ? true : m.type === typeFilter
+  );
+
+  const headers = [
+    "Fecha",
+    "Producto ID",
+    "Producto",
+    "Tipo",
+    "Delta",
+    "Factura / Entrega",
+    "Nota",
+    "Usuario"
+  ];
+
+  const escapeCsv = (val) => {
+    const str = String(val ?? "").replaceAll('"', '""');
+    return `"${str}"`;
+  };
+
+  const lines = [
+    headers.map(escapeCsv).join(","),
+    ...rows.map((m) =>
+      [
+        formatMovementDate(m),
+        m.productId || "",
+        m.productName || "",
+        m.type || "",
+        Number(m.qtyDelta) || 0,
+        m.deliveryNumber || m.invoiceId || "",
+        m.note || "",
+        m.createdBy || ""
+      ]
+        .map(escapeCsv)
+        .join(",")
+    )
+  ];
+
+  // BOM UTF-8 para que Excel abra tildes y ñ sin romperse
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], {
+    type: "text/csv;charset=utf-8;"
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `instapower-movimientos-inventario-${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function populateInventoryProductSelect() {
+  const select = document.getElementById("invProdSelect");
+  if (!select) return;
+
+  const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
+  const optionsMap = new Map();
+
+  catalog.forEach((p, idx) => {
+    const name = String(p.nombre || p.name || p.id || `Producto ${idx + 1}`).trim();
+    const id = normalizeInventoryDocId(p.id || p.sku || name, name);
+    optionsMap.set(id, { id, name });
+  });
+
+  inventarioCache.forEach((item, id) => {
+    if (!optionsMap.has(id)) {
+      optionsMap.set(id, { id, name: item.productName || id });
+    }
+  });
+
+  const prev = select.value;
+  const entries = [...optionsMap.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
+  select.innerHTML = entries
+    .map((o) => `<option value="${escapeHtml(o.id)}" data-name="${escapeHtml(o.name)}">${escapeHtml(o.name)}</option>`)
+    .join("");
+
+  if (prev && optionsMap.has(prev)) {
+    select.value = prev;
+  }
+
+  const current = inventarioCache.get(select.value);
+  const minInput = document.getElementById("invMinStock");
+  if (minInput && current?.stockMinimo != null) {
+    minInput.value = current.stockMinimo;
+  }
+}
+
+function renderInventoryKpis(items = []) {
+  let ingresadas = 0;
+  let vendidas = 0;
+  let restante = 0;
+  let alertas = 0;
+
+  for (const item of items) {
+    const ing = Number(item.ingresadasTotal) || 0;
+    const ven = Number(item.vendidasTotal) || 0;
+    const rem = Number(item.stockActual) || 0;
+    ingresadas += ing;
+    vendidas += ven;
+    restante += rem;
+    const st = getInventoryStatus(item);
+    if (st === "low" || st === "out") alertas += 1;
+  }
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
+  setTxt("kpiInvIngresadas", ingresadas);
+  setTxt("kpiInvVendidas", vendidas);
+  setTxt("kpiInvRestante", restante);
+  setTxt("kpiInvAlertas", alertas);
+}
+
+function renderInventoryTable() {
+  const tbody = document.getElementById("inventoryTableBody");
+  if (!tbody) return;
+
+  const isOwner = currentAdminDoc?.role === "owner";
+  const search = (document.getElementById("searchInventoryInput")?.value || "").trim().toLowerCase();
+  const statusFilter = (document.getElementById("filterInventoryStatus")?.value || "").trim();
+
+  const allItems = [...inventarioCache.values()].sort((a, b) =>
+    String(a.productName || a.id).localeCompare(String(b.productName || b.id), "es")
+  );
+  renderInventoryKpis(allItems);
+
+  const filtered = allItems.filter((item) => {
+    const name = String(item.productName || item.id || "").toLowerCase();
+    if (search && !name.includes(search)) return false;
+    const status = getInventoryStatus(item);
+    if (statusFilter && status !== statusFilter) return false;
+    return true;
+  });
+
+  const colSpan = isOwner ? 7 : 6;
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="${colSpan}" class="admin-empty">No hay productos en inventario.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((item) => {
+      const id = item.id;
+      const name = item.productName || id;
+      const ing = Number(item.ingresadasTotal) || 0;
+      const ven = Number(item.vendidasTotal) || 0;
+      const rem = Number(item.stockActual) || 0;
+      const min = Number(item.stockMinimo) || 0;
+      const status = getInventoryStatus(item);
+
+      return `<tr>
+        <td>${escapeHtml(name)}</td>
+        <td>${escapeHtml(ing)}</td>
+        <td>${escapeHtml(ven)}</td>
+        <td><strong>${escapeHtml(rem)}</strong></td>
+        <td>${escapeHtml(min)}</td>
+        <td>${renderInventoryStatusBadge(status)}</td>
+        ${
+          isOwner
+            ? `<td class="admin-actions-cell">
+                <button type="button" class="ip-btn-dark" data-inv-select="${escapeHtml(id)}">Cargar</button>
+                <button type="button" class="ip-btn-danger" data-inv-delete="${escapeHtml(id)}">Borrar</button>
+              </td>`
+            : ""
+        }
+      </tr>`;
+    })
+    .join("");
+}
+
+function renderInventoryMovementsTable() {
+  const tbody = document.getElementById("inventoryMovementsBody");
+  if (!tbody) return;
+
+  const typeFilter = (document.getElementById("filterMovType")?.value || "").trim();
+  const filtered = movimientosCache.filter((m) => (!typeFilter ? true : m.type === typeFilter));
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="admin-empty">Sin movimientos registrados.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((m) => {
+      const delta = Number(m.qtyDelta) || 0;
+      const signClass = delta >= 0 ? "inv-delta--pos" : "inv-delta--neg";
+      const deltaText = `${delta > 0 ? "+" : ""}${delta}`;
+      const refText = [m.deliveryNumber ? `Entrega #${m.deliveryNumber}` : "", m.note || ""]
+        .filter(Boolean)
+        .join(" · ") || "—";
+
+      return `<tr>
+        <td>${escapeHtml(formatMovementDate(m))}</td>
+        <td>${escapeHtml(m.productName || m.productId || "—")}</td>
+        <td>${escapeHtml(m.type || "—")}</td>
+        <td class="${signClass}">${escapeHtml(deltaText)}</td>
+        <td>${escapeHtml(refText)}</td>
+      </tr>`;
+    })
+    .join("");
+}
+
+async function syncCatalogToInventory() {
+  if (currentAdminDoc?.role !== "owner") return;
+  const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
+  const statusEl = document.getElementById("invStatusMsg");
+
+  for (let i = 0; i < catalog.length; i++) {
+    const p = catalog[i];
+    const name = String(p.nombre || p.name || p.id || `Producto ${i + 1}`).trim();
+    const id = normalizeInventoryDocId(p.id || p.sku || name, name);
+    if (!inventarioCache.has(id)) {
+      const payload = {
+        productId: id,
+        productName: name,
+        normalizedKey: normalizeCostKey(name),
+        ingresadasTotal: 0,
+        vendidasTotal: 0,
+        stockActual: 0,
+        stockMinimo: 5,
+        updatedAt: serverTimestamp()
+      };
+      await setDoc(doc(db, INVENTORY_COLLECTION, id), payload, { merge: true });
+      inventarioCache.set(id, payload);
+    }
+  }
+
+  populateInventoryProductSelect();
+  renderInventoryTable();
+  if (statusEl) statusEl.textContent = "Catálogo sincronizado con inventario.";
+}
+
+async function bindInventarioPage() {
+  const isOwner = currentAdminDoc?.role === "owner";
+  await Promise.all([loadInventario(), loadMovimientosInventario(150)]);
+  populateInventoryProductSelect();
+  renderInventoryTable();
+  renderInventoryMovementsTable();
+
+  const requireStockToggle = document.getElementById("requireStockToggle");
+  if (requireStockToggle) {
+    requireStockToggle.checked = invoiceState?.config?.requireStockToInvoice !== false;
+    requireStockToggle.disabled = !isOwner;
+
+    if (requireStockToggle.dataset.bound !== "true") {
+      requireStockToggle.dataset.bound = "true";
+      requireStockToggle.addEventListener("change", async () => {
+        if (currentAdminDoc?.role !== "owner") {
+          requireStockToggle.checked = invoiceState?.config?.requireStockToInvoice !== false;
+          return;
+        }
+        const enabled = Boolean(requireStockToggle.checked);
+        await setDoc(
+          doc(db, "configuracion", "general"),
+          { requireStockToInvoice: enabled, updatedAt: serverTimestamp() },
+          { merge: true }
+        );
+        invoiceState.config = { ...(invoiceState.config || {}), requireStockToInvoice: enabled };
+      });
+    }
+  }
+
+  const searchInput = document.getElementById("searchInventoryInput");
+  if (searchInput && searchInput.dataset.bound !== "true") {
+    searchInput.dataset.bound = "true";
+    searchInput.addEventListener("input", renderInventoryTable);
+  }
+
+  const statusFilter = document.getElementById("filterInventoryStatus");
+  if (statusFilter && statusFilter.dataset.bound !== "true") {
+    statusFilter.dataset.bound = "true";
+    statusFilter.addEventListener("change", renderInventoryTable);
+  }
+
+  const movFilter = document.getElementById("filterMovType");
+  if (movFilter && movFilter.dataset.bound !== "true") {
+    movFilter.dataset.bound = "true";
+    movFilter.addEventListener("change", renderInventoryMovementsTable);
+  }
+
+  const prodSelect = document.getElementById("invProdSelect");
+  const typeSelect = document.getElementById("invMovType");
+  const qtyLabel = document.getElementById("invQtyLabel");
+
+  const updateQtyLabel = () => {
+    if (!qtyLabel) return;
+    qtyLabel.textContent = typeSelect?.value === "ajuste" ? "Stock físico real" : "Unidades";
+  };
+
+  if (typeSelect && typeSelect.dataset.bound !== "true") {
+    typeSelect.dataset.bound = "true";
+    typeSelect.addEventListener("change", updateQtyLabel);
+  }
+  updateQtyLabel();
+
+  if (prodSelect && prodSelect.dataset.bound !== "true") {
+    prodSelect.dataset.bound = "true";
+    prodSelect.addEventListener("change", () => {
+      const current = inventarioCache.get(prodSelect.value);
+      const minInput = document.getElementById("invMinStock");
+      if (minInput && current?.stockMinimo != null) {
+        minInput.value = current.stockMinimo;
+      }
+    });
+  }
+
+  const syncBtn = document.getElementById("syncCatalogToInvBtn");
+  if (syncBtn && syncBtn.dataset.bound !== "true") {
+    syncBtn.dataset.bound = "true";
+    syncBtn.addEventListener("click", async () => {
+      if (!isOwner) return;
+      syncBtn.disabled = true;
+      try {
+        await syncCatalogToInventory();
+      } finally {
+        syncBtn.disabled = false;
+      }
+    });
+  }
+
+  const form = document.getElementById("inventoryMovementForm");
+  if (form && form.dataset.bound !== "true") {
+    form.dataset.bound = "true";
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (currentAdminDoc?.role !== "owner") {
+        alert("Solo el owner puede registrar entradas o ajustes.");
+        return;
+      }
+
+      const productId = prodSelect?.value || "";
+      const productName = prodSelect?.selectedOptions?.[0]?.dataset?.name || productId;
+      const type = typeSelect?.value || "entrada";
+      const qty = Math.max(0, Math.floor(Number(document.getElementById("invMovQty")?.value) || 0));
+      const minStock = Math.max(0, Math.floor(Number(document.getElementById("invMinStock")?.value) || 0));
+      const note = document.getElementById("invMovNote")?.value?.trim() || "";
+      const statusEl = document.getElementById("invStatusMsg");
+
+      if (!productId) return;
+
+      const existing = inventarioCache.get(productId) || {
+        productId,
+        productName,
+        normalizedKey: normalizeCostKey(productName),
+        ingresadasTotal: 0,
+        vendidasTotal: 0,
+        stockActual: 0,
+        stockMinimo: minStock
+      };
+
+      let ingresadasTotal = Number(existing.ingresadasTotal) || 0;
+      const vendidasTotal = Number(existing.vendidasTotal) || 0;
+      let stockActual = Number(existing.stockActual) || 0;
+      let qtyDelta = 0;
+
+      if (type === "entrada" || type === "devolucion") {
+        qtyDelta = qty;
+        ingresadasTotal += qty;
+        stockActual += qty;
+      } else if (type === "ajuste") {
+        qtyDelta = qty - stockActual;
+        stockActual = qty;
+      }
+
+      const updatedDoc = {
+        productId,
+        productName,
+        normalizedKey: normalizeCostKey(productName),
+        ingresadasTotal,
+        vendidasTotal,
+        stockActual,
+        stockMinimo: minStock,
+        updatedAt: serverTimestamp()
+      };
+
+      await setDoc(doc(db, INVENTORY_COLLECTION, productId), updatedDoc, { merge: true });
+      await addDoc(collection(db, INVENTORY_MOVEMENTS_COLLECTION), {
+        productId,
+        productName,
+        type,
+        qtyDelta,
+        note,
+        createdBy: auth.currentUser?.email || "owner",
+        createdAt: serverTimestamp()
+      });
+
+      inventarioCache.set(productId, { id: productId, ...updatedDoc });
+      await loadMovimientosInventario(150);
+      renderInventoryTable();
+      renderInventoryMovementsTable();
+
+      if (note) document.getElementById("invMovNote").value = "";
+      if (statusEl) statusEl.textContent = `Guardado ${productName} (Stock: ${stockActual}).`;
+    });
+  }
+
+  const tbody = document.getElementById("inventoryTableBody");
+  if (tbody && tbody.dataset.bound !== "true") {
+    tbody.dataset.bound = "true";
+    tbody.addEventListener("click", async (e) => {
+      if (currentAdminDoc?.role !== "owner") return;
+
+      const loadBtn = e.target.closest("[data-inv-select]");
+      if (loadBtn && prodSelect) {
+        prodSelect.value = loadBtn.dataset.invSelect;
+        prodSelect.dispatchEvent(new Event("change"));
+        document.getElementById("invMovQty")?.focus();
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-inv-delete]");
+      if (!delBtn) return;
+
+      const id = delBtn.dataset.invDelete;
+      if (!confirm("¿Eliminar este producto del inventario?")) return;
+
+      await deleteDoc(doc(db, INVENTORY_COLLECTION, id));
+      inventarioCache.delete(id);
+      populateInventoryProductSelect();
+      renderInventoryTable();
+    });
+  }
+}
+
 async function loadClientes() {
   const q = query(collection(db, "clientes"), orderBy("nombre", "asc"));
   const snap = await getDocs(q);
@@ -917,6 +1406,106 @@ function renderInvoiceTotals() {
   if (wordsEl) wordsEl.textContent = formatAmountInWords(total, currency);
 }
 
+function resolveInventoryProductIdForLine(line = {}) {
+  const rawName = String(line?.product || line?.description || "").trim();
+  const targetKey = normalizeCostKey(rawName);
+  const catalog = Array.isArray(invoiceState?.config?.productos) ? invoiceState.config.productos : [];
+
+  const matchedCatalog = catalog.find((p, i) => {
+    const pName = String(p?.nombre || p?.name || p?.id || "").trim();
+    return (
+      normalizeCostKey(pName) === targetKey ||
+      normalizeInventoryDocId(p?.id || p?.sku || pName, pName) ===
+        normalizeInventoryDocId("", rawName)
+    );
+  });
+
+  if (matchedCatalog) {
+    const pName = String(matchedCatalog.nombre || matchedCatalog.name || matchedCatalog.id || rawName).trim();
+    return normalizeInventoryDocId(matchedCatalog.id || matchedCatalog.sku || pName, pName);
+  }
+
+  return normalizeInventoryDocId("", rawName);
+}
+
+function updateSelectedProductStockHint() {
+  const prodSelect = document.getElementById("invProducto");
+  const hintEl = document.getElementById("invProdStockHint");
+  if (!prodSelect || !hintEl) return;
+
+  const selectedOpt = prodSelect.selectedOptions?.[0];
+  if (!selectedOpt || !selectedOpt.value) {
+    hintEl.textContent = "";
+    return;
+  }
+
+  const rawName = selectedOpt.dataset.nombre || selectedOpt.textContent || selectedOpt.value;
+  const productId = resolveInventoryProductIdForLine({ product: rawName });
+  const item = inventarioCache.get(productId);
+
+  if (!item) {
+    hintEl.textContent = "Sin registro en inventario";
+    hintEl.style.color = "#fbbf24";
+    return;
+  }
+
+  const stock = Number(item.stockActual) || 0;
+  const min = Number(item.stockMinimo) || 0;
+  hintEl.textContent = `Stock disponible: ${stock} und.`;
+  hintEl.style.color = stock <= 0 ? "#fca5a5" : min > 0 && stock <= min ? "#fbbf24" : "#00e676";
+}
+function validateInvoiceLinesStock({ showAlert = false } = {}) {
+  const warningEl = document.getElementById("invLinesStockWarning");
+  const totalsByProduct = new Map();
+
+  for (const line of invoiceState.lines) {
+    const qty = Number(line?.cantidad) || 0;
+    if (qty <= 0) continue;
+    const productId = resolveInventoryProductIdForLine(line);
+    const cur = totalsByProduct.get(productId) || {
+      productId,
+      name: line.producto || line.descripcion || productId,
+      qty: 0
+    };
+    cur.qty += qty;
+    totalsByProduct.set(productId, cur);
+  }
+
+  const issues = [];
+  for (const [productId, info] of totalsByProduct.entries()) {
+    const inv = inventarioCache.get(productId);
+    if (!inv) {
+      issues.push(`${info.name}: sin ficha en inventario (solicitado ${info.qty})`);
+      continue;
+    }
+    const available = Number(inv.stockActual) || 0;
+    if (info.qty > available) {
+      issues.push(`${info.name}: acumulado ${info.qty} und. > disponible ${available} und.`);
+    }
+  }
+
+  if (warningEl) {
+    if (!issues.length) {
+      warningEl.hidden = true;
+      warningEl.textContent = "";
+    } else {
+      warningEl.hidden = false;
+      warningEl.innerHTML = `<strong>Aviso de stock en líneas:</strong><br/>${issues
+        .map((x) => `• ${escapeHtml(x)}`)
+        .join("<br/>")}`;
+    }
+  }
+
+  if (showAlert && issues.length) {
+    const strictStock = invoiceState?.config?.requireStockToInvoice !== false;
+    alert(
+      `${strictStock ? "Bloqueo por stock insuficiente" : "Advertencia de stock"}:\n${issues.join("\n")}`
+    );
+  }
+
+  return issues;
+}
+
 function bindInvoicesTableControls() {
   const searchInput = document.getElementById("searchInvoiceInput");
   const currencySelect = document.getElementById("filterInvoiceCurrency");
@@ -962,7 +1551,7 @@ function bindInvoicesTableControls() {
         return;
       }
 
-      const delBtn = e.target.closest("[data-delete-invoice]");
+    const delBtn = e.target.closest("[data-delete-invoice]");
       if (!delBtn) return;
 
       if (currentAdminDoc?.role !== "owner") {
@@ -971,24 +1560,93 @@ function bindInvoicesTableControls() {
       }
 
       const invoiceId = delBtn.dataset.deleteInvoice;
-      if (!confirm("¿Eliminar esta factura permanentemente de Firestore?")) return;
+      if (!confirm("¿Eliminar esta factura y devolver automáticamente sus unidades al stock?")) return;
 
+      delBtn.disabled = true;
       try {
-        await deleteDoc(doc(db, "facturas", invoiceId));
+        const invoiceRef = doc(db, "facturas", invoiceId);
+
+        await runTransaction(db, async (tx) => {
+          const invSnap = await tx.get(invoiceRef);
+          if (!invSnap.exists()) return;
+
+          const factura = invSnap.data() || {};
+          const numero = String(factura.deliveryNumber || factura.numero || invoiceId.slice(0, 6));
+          const lines = Array.isArray(factura.lines) ? factura.lines : [];
+
+          // Agrupar unidades a devolver por producto de inventario
+          const restoreMap = new Map();
+          for (const l of lines) {
+            const qty = Number(l?.qty ?? l?.cantidad) || 0;
+            if (qty <= 0) continue;
+            const productId = resolveInventoryProductIdForLine(l);
+            const cur = restoreMap.get(productId) || {
+              productId,
+              productName: l?.product || l?.description || productId,
+              qty: 0
+            };
+            cur.qty += qty;
+            restoreMap.set(productId, cur);
+          }
+
+          // Leer documentos de inventario antes de escribir
+          const invEntries = [];
+          for (const [productId, info] of restoreMap.entries()) {
+            const ref = doc(db, INVENTORY_COLLECTION, productId);
+            const snap = await tx.get(ref);
+            invEntries.push({ productId, info, ref, snap });
+          }
+
+          // Devolver stock y registrar movimiento de devolución
+          for (const { productId, info, ref, snap } of invEntries) {
+            const qty = info.qty;
+            if (snap.exists()) {
+              const data = snap.data() || {};
+              const prevStock = Number(data.stockActual) || 0;
+              const prevSold = Number(data.vendidasTotal) || 0;
+
+              tx.update(ref, {
+                stockActual: prevStock + qty,
+                vendidasTotal: Math.max(0, prevSold - qty),
+                updatedAt: serverTimestamp()
+              });
+            }
+
+            const movRef = doc(collection(db, INVENTORY_MOVEMENTS_COLLECTION));
+            tx.set(movRef, {
+              productId,
+              productName: snap.exists() ? (snap.data()?.productName || info.productName) : info.productName,
+              type: "devolucion",
+              qtyDelta: qty,
+              invoiceId,
+              deliveryNumber: numero,
+              note: `Anulación / borrado de factura #${numero}`,
+              createdBy: auth.currentUser?.email || "owner",
+              createdAt: serverTimestamp()
+            });
+          }
+
+          tx.delete(invoiceRef);
+        });
+
         invoiceState.facturas = invoiceState.facturas.filter((item) => item.id !== invoiceId);
-          const nextAfterDelete = getNextDeliveryNumber(invoiceState.facturas);
-          sessionStorage.setItem("ip_next_delivery_number", nextAfterDelete);
-          setDeliveryNumberInput(nextAfterDelete);
+        const nextAfterDelete = getNextDeliveryNumber(invoiceState.facturas);
+        sessionStorage.setItem("ip_next_delivery_number", nextAfterDelete);
+        setDeliveryNumberInput(nextAfterDelete);
         renderInvoicesTable(invoiceState.facturas);
       } catch (err) {
-        console.error("Error al eliminar factura:", err);
-        alert("No se pudo eliminar la factura. Verifica tus permisos en Firestore.");
+        console.error("Error al eliminar factura y devolver stock:", err);
+        alert("No se pudo eliminar la factura ni devolver el stock. Verifica tus permisos en Firestore.");
+      } finally {
+        delBtn.disabled = false;
       }
     });
   }
 
+
   const prodSelect = document.getElementById("invProducto");
   if (prodSelect && prodSelect.dataset.bound !== "true") {
+    updateSelectedProductStockHint();
     prodSelect.dataset.bound = "true";
     prodSelect.addEventListener("change", () => {
       const selectedOpt = prodSelect.selectedOptions[0];
@@ -999,6 +1657,7 @@ function bindInvoicesTableControls() {
       if (!selectedOpt || !selectedOpt.value) {
         if (descInput) descInput.value = "";
         if (priceInput) priceInput.value = "0.00";
+        updateSelectedProductStockHint();
         return;
       }
 
@@ -1007,6 +1666,7 @@ function bindInvoicesTableControls() {
         const priceUsd = parseFloat(selectedOpt.dataset.precioUsd) || 0;
         priceInput.value = priceUsd.toFixed(2);
       }
+      updateSelectedProductStockHint();
     });
   }
 
@@ -1028,8 +1688,10 @@ function bindInvoicesTableControls() {
       if (!producto) return alert("Selecciona un producto primero.");
       invoiceState.lines.push({ producto, cantidad, descripcion, precio });
       renderInvoiceTotals();
+      validateInvoiceLinesStock({ showAlert: true });
     });
   }
+  
 
   const fleteInput = document.getElementById("invFlete");
   if (fleteInput && fleteInput.dataset.bound !== "true") {
@@ -1049,6 +1711,7 @@ function bindInvoicesTableControls() {
     clearBtn.addEventListener("click", () => {
       invoiceState.lines = [];
       renderInvoiceTotals();
+      validateInvoiceLinesStock({ showAlert: false });
     });
   }
 
@@ -1072,71 +1735,277 @@ function bindInvoicesTableControls() {
     });
   }
 
-  const savePdfBtn = document.getElementById("savePdfBtn");
-if (savePdfBtn && savePdfBtn.dataset.bound !== "true") {
-  savePdfBtn.dataset.bound = "true";
-  savePdfBtn.addEventListener("click", async () => {
-    const currency = document.getElementById("invMoneda")?.value || "USD";
-    const rate = getCurrencyRate(currency);
-    const shippingUsd = parseFloat(document.getElementById("invFlete")?.value) || 0;
-    const subtotalUsd = invoiceState.lines.reduce((sum, l) => sum + l.cantidad * l.precio, 0);
-    const total = (subtotalUsd + shippingUsd) * rate;
+ const savePdfBtn = document.getElementById("savePdfBtn");
+  if (savePdfBtn && savePdfBtn.dataset.bound !== "true") {
+    savePdfBtn.dataset.bound = "true";
+    let isSavingInvoice = false;
 
-    const numero =
-      document.getElementById("invNroEntrega")?.value?.trim() ||
-      document.getElementById("invNumero")?.value?.trim() ||
-      "0000";
-    const fechaRaw = document.getElementById("invFecha")?.value || "";
-    const fecha = fechaRaw.includes("-")
-      ? fechaRaw.split("-").reverse().join("-")
-      : fechaRaw.replaceAll("/", "-") || "sin-fecha";
-    const vendedor = (document.getElementById("invVendedor")?.value || "InstaPower").trim();
+    savePdfBtn.addEventListener("click", async () => {
+      if (isSavingInvoice) return;
+      if (!invoiceState.lines.length) {
+        return alert("Agrega al menos un producto antes de guardar la factura.");
+      }
 
-    await addDoc(collection(db, "facturas"), {
-      deliveryNumber: numero,
-      date: fechaRaw,
-      clientName: document.getElementById("invNombre")?.value?.trim() || "",
-      clientAddress: document.getElementById("invDireccion")?.value?.trim() || "",
-      clientPhone: document.getElementById("invTelefono")?.value?.trim() || "",
-      clientId: document.getElementById("invCedula")?.value?.trim() || "",
-      seller: vendedor,
-      currency,
-      rate,
-      subtotal: subtotalUsd * rate,
-      shipping: shippingUsd * rate,
-      total,
-      amountInWords: formatAmountInWords(total, currency),
-      lines: invoiceState.lines.map((l) => ({
-        product: l.producto,
-        qty: l.cantidad,
-        description: l.descripcion,
-        unitPrice: l.precio * rate
-      })),
-      createdAt: serverTimestamp()
+      const originalBtnText = savePdfBtn.textContent;
+      isSavingInvoice = true;
+      savePdfBtn.disabled = true;
+      savePdfBtn.textContent = "Guardando...";
+
+      let transactionCompleted = false;
+      let fallbackTimer = null;
+
+      const releaseBtn = () => {
+        if (fallbackTimer) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        savePdfBtn.disabled = false;
+        savePdfBtn.textContent = originalBtnText;
+        isSavingInvoice = false;
+        window.removeEventListener("afterprint", releaseBtn);
+      };
+
+      try {
+        const currency = document.getElementById("invMoneda")?.value || "USD";
+        const rate = getCurrencyRate(currency);
+        const shippingUsd = parseFloat(document.getElementById("invFlete")?.value) || 0;
+        const subtotalUsd = invoiceState.lines.reduce((sum, l) => sum + l.cantidad * l.precio, 0);
+        const total = (subtotalUsd + shippingUsd) * rate;
+
+        const numero =
+          document.getElementById("invNroEntrega")?.value?.trim() ||
+          document.getElementById("invNumero")?.value?.trim() ||
+          "0000";
+        const fechaRaw = document.getElementById("invFecha")?.value || "";
+        const fecha = fechaRaw.includes("-")
+          ? fechaRaw.split("-").reverse().join("-")
+          : fechaRaw.replaceAll("/", "-") || "sin-fecha";
+        const vendedor = (document.getElementById("invVendedor")?.value || "InstaPower").trim();
+
+        const linesPayload = invoiceState.lines.map((l) => ({
+          product: l.producto,
+          qty: l.cantidad,
+          description: l.descripcion,
+          unitPrice: l.precio * rate
+        }));
+
+        // Agrupar cantidades vendidas por producto de inventario
+        const qtyByProduct = new Map();
+        for (const l of invoiceState.lines) {
+          const qty = Number(l.cantidad) || 0;
+          if (qty <= 0) continue;
+          const productId = resolveInventoryProductIdForLine(l);
+          const cur = qtyByProduct.get(productId) || {
+            productId,
+            productName: l.producto || l.descripcion || productId,
+            qty: 0
+          };
+          cur.qty += qty;
+          qtyByProduct.set(productId, cur);
+        }
+
+        let invoiceId = "";
+        const strictStock = invoiceState?.config?.requireStockToInvoice !== false;
+
+        if (!strictStock) {
+          if (inventarioCache.size === 0) {
+            await loadInventario().catch(() => {});
+          }
+
+          const warnings = [];
+          for (const [productId, info] of qtyByProduct.entries()) {
+            const item = inventarioCache.get(productId);
+            if (!item) {
+              warnings.push(`${info.productName} (sin registro en inventario)`);
+            } else {
+              const available = Number(item.stockActual) || 0;
+              if (available < info.qty) {
+                warnings.push(`${info.productName} (disp. ${available}, pide ${info.qty})`);
+              }
+            }
+          }
+
+          if (warnings.length > 0) {
+            const ok = confirm(
+              `Hay productos sin stock registrado o insuficiente:\n- ${warnings.join("\n- ")}\n\n¿Deseas facturar igual?`
+            );
+            if (!ok) return;
+          }
+        }
+
+        try {
+          await runTransaction(db, async (tx) => {
+            const invRefs = [];
+            const invSnaps = [];
+
+            for (const [productId] of qtyByProduct.entries()) {
+              const ref = doc(db, INVENTORY_COLLECTION, productId);
+              const snap = await tx.get(ref);
+              invRefs.push({ productId, ref });
+              invSnaps.push(snap);
+            }
+
+            // Validar stock disponible antes de escribir
+            for (let i = 0; i < invRefs.length; i++) {
+              const { productId } = invRefs[i];
+              const snap = invSnaps[i];
+              const info = qtyByProduct.get(productId);
+              const needed = info?.qty || 0;
+
+              if (!snap.exists()) {
+                if (strictStock) {
+                  throw new Error(`NO_INV_DOC:${productId}`);
+                }
+                continue;
+              }
+
+              const currentStock = Number(snap.data()?.stockActual) || 0;
+              if (currentStock < needed && strictStock) {
+                const name = snap.data()?.productName || productId;
+                throw new Error(`LOW_STOCK:${name}:${currentStock}:${needed}`);
+              }
+            }
+
+            // Crear factura
+            const invoiceRef = doc(collection(db, "facturas"));
+            invoiceId = invoiceRef.id;
+            tx.set(invoiceRef, {
+              deliveryNumber: numero,
+              date: fechaRaw,
+              clientName: document.getElementById("invNombre")?.value?.trim() || "",
+              clientAddress: document.getElementById("invDireccion")?.value?.trim() || "",
+              clientPhone: document.getElementById("invTelefono")?.value?.trim() || "",
+              clientId: document.getElementById("invCedula")?.value?.trim() || "",
+              seller: vendedor,
+              currency,
+              rate,
+              subtotal: subtotalUsd * rate,
+              shipping: shippingUsd * rate,
+              total,
+              amountInWords: formatAmountInWords(total, currency),
+              lines: linesPayload,
+              createdAt: serverTimestamp()
+            });
+
+            // Descontar inventario y registrar movimiento de venta
+            for (let i = 0; i < invRefs.length; i++) {
+              const { productId, ref } = invRefs[i];
+              const snap = invSnaps[i];
+              const info = qtyByProduct.get(productId);
+              const qty = info.qty;
+              let productName = info.productName;
+
+              if (snap.exists()) {
+                const data = snap.data() || {};
+                const prevStock = Number(data.stockActual) || 0;
+                const prevSold = Number(data.vendidasTotal) || 0;
+                productName = data.productName || info.productName;
+
+                tx.update(ref, {
+                  stockActual: prevStock - qty,
+                  vendidasTotal: prevSold + qty,
+                  updatedAt: serverTimestamp()
+                });
+              }
+
+              const movRef = doc(collection(db, INVENTORY_MOVEMENTS_COLLECTION));
+              tx.set(movRef, {
+                productId,
+                productName,
+                type: "venta",
+                qtyDelta: -qty,
+                invoiceId,
+                deliveryNumber: numero,
+                note: `Factura / Entrega #${numero}`,
+                createdBy: auth.currentUser?.email || "admin",
+                createdAt: serverTimestamp()
+              });
+            }
+          });
+          transactionCompleted = true;
+        } catch (err) {
+          const msg = String(err?.message || "");
+          if (msg.startsWith("LOW_STOCK:")) {
+            const [, name, currentStock, needed] = msg.split(":");
+            alert(
+              `Stock insuficiente para "${name}". Disponible: ${currentStock}, solicitado: ${needed}.`
+            );
+            return;
+          }
+          if (msg.startsWith("NO_INV_DOC:")) {
+            const productId = msg.split(":")[1];
+            alert(
+              `El producto (${productId}) no está inicializado en Inventario. Pide al owner que sincronice el catálogo en Inventario.`
+            );
+            return;
+          }
+          console.error("Error en transacción de facturación/inventario:", err);
+          alert("No se pudo guardar la factura ni descontar el inventario.");
+          return;
+        }
+
+        for (const [productId, info] of qtyByProduct.entries()) {
+          const current = inventarioCache.get(productId);
+          if (current) {
+            const prevStock = Number(current.stockActual) || 0;
+            const prevSold = Number(current.vendidasTotal) || 0;
+            inventarioCache.set(productId, {
+              ...current,
+              stockActual: prevStock - info.qty,
+              vendidasTotal: prevSold + info.qty
+            });
+          }
+        }
+        updateSelectedProductStockHint();
+        validateInvoiceLinesStock({ showAlert: false });
+        if (document.getElementById("inventoryTableBody")) renderInventoryTable();
+
+        const originalTitle = document.title;
+        const safeVendedor = vendedor.replace(/[\\/:*?"<>|]/g, "-");
+        document.title = `Instapower Nº entrega ${numero} ${fecha} ${safeVendedor}`;
+
+        const restoreTitle = () => {
+          document.title = originalTitle;
+          window.removeEventListener("afterprint", restoreTitle);
+        };
+        window.addEventListener("afterprint", restoreTitle);
+
+        setTimeout(() => {
+          window.print();
+
+          const currentNum = parseInt(String(numero).replace(/\D/g, ""), 10) || 0;
+          const savedInvoiceRecord = {
+            id: invoiceId,
+            deliveryNumber: numero,
+            date: fechaRaw,
+            clientName: document.getElementById("invNombre")?.value?.trim() || "",
+            clientAddress: document.getElementById("invDireccion")?.value?.trim() || "",
+            clientPhone: document.getElementById("invTelefono")?.value?.trim() || "",
+            clientId: document.getElementById("invCedula")?.value?.trim() || "",
+            seller: vendedor,
+            currency,
+            rate,
+            subtotal: subtotalUsd * rate,
+            shipping: shippingUsd * rate,
+            total,
+            amountInWords: formatAmountInWords(total, currency),
+            lines: linesPayload
+          };
+          invoiceState.facturas.unshift(savedInvoiceRecord);
+          setDeliveryNumberInput(
+            Math.max(currentNum + 1, parseInt(getNextDeliveryNumber(invoiceState.facturas), 10))
+          );
+        }, 150);
+      } finally {
+        if (!transactionCompleted || typeof window.print !== "function") {
+          releaseBtn();
+        } else {
+          window.addEventListener("afterprint", releaseBtn, { once: true });
+          fallbackTimer = setTimeout(releaseBtn, 5000);
+        }
+      }
     });
-
-    const originalTitle = document.title;
-    const safeVendedor = vendedor.replace(/[\\/:*?"<>|]/g, "-");
-    document.title = `Instapower Nº entrega ${numero} ${fecha} ${safeVendedor}`;
-
-    const restoreTitle = () => {
-      document.title = originalTitle;
-      window.removeEventListener("afterprint", restoreTitle);
-    };
-    window.addEventListener("afterprint", restoreTitle);
-
-    // Permite que el navegador actualice el título antes de abrir el diálogo PDF
-    setTimeout(() => {
-      window.print();
-
-      const currentNum = parseInt(String(numero).replace(/\D/g, ""), 10) || 0;
-      invoiceState.facturas.unshift({ deliveryNumber: numero });
-      setDeliveryNumberInput(
-        Math.max(currentNum + 1, parseInt(getNextDeliveryNumber(invoiceState.facturas), 10))
-      );
-    }, 150);
-  });
-}
+  }
 
   const ratesForm = document.getElementById("ratesConfigForm");
   if (ratesForm && ratesForm.dataset.bound !== "true") {
@@ -1526,6 +2395,34 @@ function resolveInvoiceDateIso(factura) {
   return dt.toISOString().split("T")[0];
 }
 
+function getAnalyticsRangeDays(invoices = []) {
+  const fromVal = document.getElementById("analyticsDateFrom")?.value || "";
+  const toVal = document.getElementById("analyticsDateTo")?.value || "";
+
+  const parseDay = (iso) => {
+    const [y, m, d] = String(iso).split("-").map(Number);
+    if (!y || !m || !d) return null;
+    return Date.UTC(y, m - 1, d);
+  };
+
+  let startMs = parseDay(fromVal);
+  let endMs = parseDay(toVal);
+
+  if (!startMs || !endMs) {
+    for (const inv of invoices) {
+      const iso = resolveInvoiceDateIso(inv);
+      const ms = parseDay(iso);
+      if (!ms) continue;
+      if (!startMs || ms < startMs) startMs = ms;
+      if (!endMs || ms > endMs) endMs = ms;
+    }
+  }
+
+  if (!startMs || !endMs) return 30;
+  const diffDays = Math.floor((Math.max(startMs, endMs) - Math.min(startMs, endMs)) / 86_400_000) + 1;
+  return Math.max(1, diffDays);
+}
+
 function renderProductAnalytics(invoices = [], isOwner = false, costsMap = costosCache) {
   const effectiveCosts = costsMap instanceof Map ? costsMap : costosCache;
   const topContainer = document.getElementById("analyticsTopProducts");
@@ -1565,19 +2462,48 @@ function renderProductAnalytics(invoices = [], isOwner = false, costsMap = costo
 
   const ranked = Array.from(statsMap.values()).sort((a, b) => b.usdEq - a.usdEq);
 
+  const rangeDays = getAnalyticsRangeDays(invoices);
+
   topContainer.innerHTML = ranked.length
     ? `<table class="admin-table admin-table--compact">
-        <thead><tr><th>Producto</th><th>Unidades</th><th>Ingresos USD eq.</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Unidades</th>
+            <th>Ingresos USD eq.</th>
+            <th>Stock rest.</th>
+            <th>Cobertura</th>
+          </tr>
+        </thead>
         <tbody>
           ${ranked
             .slice(0, 8)
-            .map(
-              (r) => `<tr>
+            .map((r) => {
+              const invId = resolveInventoryProductIdForLine({ product: r.name });
+              const invItem = inventarioCache.get(invId);
+              const stockActual = invItem ? Number(invItem.stockActual) || 0 : null;
+              const dailyPace = r.qty / rangeDays;
+
+              let coverageText = "—";
+              if (stockActual === null) {
+                coverageText = "Sin inv.";
+              } else if (stockActual <= 0) {
+                coverageText = "0 días";
+              } else if (dailyPace <= 0) {
+                coverageText = "∞";
+              } else {
+                const days = stockActual / dailyPace;
+                coverageText = `${days.toFixed(1)} días`;
+              }
+
+              return `<tr>
                 <td>${escapeHtml(r.name)}</td>
                 <td>${escapeHtml(r.qty)}</td>
                 <td>$${r.usdEq.toFixed(2)}</td>
-              </tr>`
-            )
+                <td>${escapeHtml(stockActual === null ? "—" : stockActual)}</td>
+                <td>${escapeHtml(coverageText)}</td>
+              </tr>`;
+            })
             .join("")}
         </tbody>
       </table>`
@@ -1983,7 +2909,8 @@ async function loadPageData(page) {
       const [clientes, vendedores, facturas] = await Promise.all([
         loadClientes(),
         loadVendedores(),
-        loadFacturas(250)
+        loadFacturas(250),
+        loadInventario().catch(() => {})
       ]);
       invoiceState.facturas = facturas;
       renderClientSelector(clientes);
@@ -2057,12 +2984,17 @@ async function loadPageData(page) {
       await bindCostosPage();
       break;
     }
+    case "inventario": {
+      await bindInventarioPage();
+      break;
+    }
     case "analitica": {
       const isOwner = currentAdminDoc?.role === "owner";
       const [config, facturas, costos] = await Promise.all([
         loadConfiguracion(),
         loadFacturas(250),
-        loadCostosProductos(isOwner)
+        loadCostosProductos(isOwner),
+        loadInventario().catch(() => {})
       ]);
       invoiceState.config = config;
       invoiceState.facturas = facturas;

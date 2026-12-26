@@ -808,6 +808,11 @@ body.admin-authorized #adminLoginGate {
 }
 
 @media print {
+  .no-print,
+  .inv-stock-alert,
+  #invLinesStockWarning {
+    display: none !important;
+  }
   @page {
     size: letter portrait;
     margin: 8mm;
@@ -894,6 +899,15 @@ body.admin-authorized #adminLoginGate {
     padding: 6px 8px !important;
     vertical-align: middle !important;
   }
+  .inv-stock-alert {
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
 
   .sheet-doc-meta {
     font-size: 0.85rem !important;
@@ -1057,4 +1071,64 @@ body.admin-authorized #adminLoginGate {
 #analyticsTopProducts .admin-table--compact th {
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
+}
+/* Inventario físico */
+.inv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.inv-badge--ok {
+  color: #00e676;
+  background: rgba(0, 230, 118, 0.12);
+  border-color: rgba(0, 230, 118, 0.35);
+}
+
+.inv-badge--low {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.38);
+}
+
+.inv-badge--out {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+.inv-delta--pos {
+  color: #00e676;
+  font-weight: 700;
+}
+
+.inv-delta--neg {
+  color: #fca5a5;
+  font-weight: 700;
+}
+
+.inv-stock-pill {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  color: #9aa4b2;
+}
+
+.admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  #inventoryMovementForm > div[style*="grid-template-columns:repeat(3"] {
+    grid-template-columns: 1fr !important;
+  }
 }
