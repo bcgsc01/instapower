@@ -174,6 +174,7 @@
       <div class="ip-panel-actions">
         <button id="addLineBtn" type="button" class="ip-btn-neon">+ Añadir Línea al Recibo</button>
         <button id="saveClientBtn" type="button" class="ip-btn-olive">REGISTRAR CLIENTE</button>
+        <button id="clearFormFieldsBtn" type="button" class="ip-btn-ghost">Limpiar datos de línea</button>
       </div>
     </aside>
 
@@ -251,18 +252,11 @@
 
       <div class="ip-sheet-actions">
         <button id="clearLinesBtn" type="button" class="ip-btn-ghost">Limpiar líneas</button>
-        <button id="deleteLastInvoiceBtn" type="button" class="ip-btn-danger">BORRAR ÚLTIMA FACTURA</button>
+        <button id="deleteLastInvoiceBtn" type="button" class="ip-btn-danger" data-owner-only="true" hidden>BORRAR ÚLTIMA FACTURA</button>
         <button id="savePdfBtn" type="button" class="ip-btn-success">GUARDAR PDF</button>
       </div>
     </section>
   </div>
-    <!-- Panel de controles (NO imprimible) -->
-  <div class="invoice-controls no-print">
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-      <button id="addLineBtn" type="button" class="ip-btn-neon">Agregar línea</button>
-      <button id="clearLinesBtn" type="button" class="ip-btn-dark">Limpiar líneas</button>
-    </div>
-
     <!-- Aviso acumulado de stock fuera de la hoja imprimible -->
     <div id="invLinesStockWarning" class="inv-stock-alert" hidden></div>
   </div>

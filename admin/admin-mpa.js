@@ -1815,6 +1815,74 @@ function validateInvoiceLinesStock({ showAlert = false } = {}) {
   return issues;
 }
 
+async function deleteInvoiceAndRestoreStock(invoiceId) {
+  if (!invoiceId) return;
+  const invoiceRef = doc(db, "facturas", invoiceId);
+
+  await runTransaction(db, async (tx) => {
+    const invSnap = await tx.get(invoiceRef);
+    if (!invSnap.exists()) return;
+
+    const factura = invSnap.data() || {};
+    const numero = String(factura.deliveryNumber || factura.numero || invoiceId.slice(0, 6));
+    const lines = Array.isArray(factura.lines) ? factura.lines : [];
+
+    // Agrupar unidades a devolver por producto de inventario
+    const restoreMap = new Map();
+    for (const l of lines) {
+      const qty = Number(l?.qty ?? l?.cantidad) || 0;
+      if (qty <= 0) continue;
+      const productId = resolveInventoryProductIdForLine(l);
+      const cur = restoreMap.get(productId) || {
+        productId,
+        productName: l?.product || l?.description || productId,
+        qty: 0
+      };
+      cur.qty += qty;
+      restoreMap.set(productId, cur);
+    }
+
+    // Leer documentos de inventario antes de escribir
+    const invEntries = [];
+    for (const [productId, info] of restoreMap.entries()) {
+      const ref = doc(db, INVENTORY_COLLECTION, productId);
+      const snap = await tx.get(ref);
+      invEntries.push({ productId, info, ref, snap });
+    }
+
+    // Devolver stock y registrar movimiento de devolución
+    for (const { productId, info, ref, snap } of invEntries) {
+      const qty = info.qty;
+      if (snap.exists()) {
+        const data = snap.data() || {};
+        const prevStock = Number(data.stockActual) || 0;
+        const prevSold = Number(data.vendidasTotal) || 0;
+
+        tx.update(ref, {
+          stockActual: prevStock + qty,
+          vendidasTotal: Math.max(0, prevSold - qty),
+          updatedAt: serverTimestamp()
+        });
+      }
+
+      const movRef = doc(collection(db, INVENTORY_MOVEMENTS_COLLECTION));
+      tx.set(movRef, {
+        productId,
+        productName: snap.exists() ? (snap.data()?.productName || info.productName) : info.productName,
+        type: "devolucion",
+        qtyDelta: qty,
+        invoiceId,
+        deliveryNumber: numero,
+        note: `Anulación / borrado de factura #${numero}`,
+        createdBy: auth.currentUser?.email || "owner",
+        createdAt: serverTimestamp()
+      });
+    }
+
+    tx.delete(invoiceRef);
+  });
+}
+
 function bindInvoicesTableControls() {
   const searchInput = document.getElementById("searchInvoiceInput");
   const currencySelect = document.getElementById("filterInvoiceCurrency");
@@ -1860,7 +1928,7 @@ function bindInvoicesTableControls() {
         return;
       }
 
-    const delBtn = e.target.closest("[data-delete-invoice]");
+      const delBtn = e.target.closest("[data-delete-invoice]");
       if (!delBtn) return;
 
       if (currentAdminDoc?.role !== "owner") {
@@ -1873,70 +1941,7 @@ function bindInvoicesTableControls() {
 
       delBtn.disabled = true;
       try {
-        const invoiceRef = doc(db, "facturas", invoiceId);
-
-        await runTransaction(db, async (tx) => {
-          const invSnap = await tx.get(invoiceRef);
-          if (!invSnap.exists()) return;
-
-          const factura = invSnap.data() || {};
-          const numero = String(factura.deliveryNumber || factura.numero || invoiceId.slice(0, 6));
-          const lines = Array.isArray(factura.lines) ? factura.lines : [];
-
-          // Agrupar unidades a devolver por producto de inventario
-          const restoreMap = new Map();
-          for (const l of lines) {
-            const qty = Number(l?.qty ?? l?.cantidad) || 0;
-            if (qty <= 0) continue;
-            const productId = resolveInventoryProductIdForLine(l);
-            const cur = restoreMap.get(productId) || {
-              productId,
-              productName: l?.product || l?.description || productId,
-              qty: 0
-            };
-            cur.qty += qty;
-            restoreMap.set(productId, cur);
-          }
-
-          // Leer documentos de inventario antes de escribir
-          const invEntries = [];
-          for (const [productId, info] of restoreMap.entries()) {
-            const ref = doc(db, INVENTORY_COLLECTION, productId);
-            const snap = await tx.get(ref);
-            invEntries.push({ productId, info, ref, snap });
-          }
-
-          // Devolver stock y registrar movimiento de devolución
-          for (const { productId, info, ref, snap } of invEntries) {
-            const qty = info.qty;
-            if (snap.exists()) {
-              const data = snap.data() || {};
-              const prevStock = Number(data.stockActual) || 0;
-              const prevSold = Number(data.vendidasTotal) || 0;
-
-              tx.update(ref, {
-                stockActual: prevStock + qty,
-                vendidasTotal: Math.max(0, prevSold - qty),
-                updatedAt: serverTimestamp()
-              });
-            }
-
-            const movRef = doc(collection(db, INVENTORY_MOVEMENTS_COLLECTION));
-            tx.set(movRef, {
-              productId,
-              productName: snap.exists() ? (snap.data()?.productName || info.productName) : info.productName,
-              type: "devolucion",
-              qtyDelta: qty,
-              invoiceId,
-              deliveryNumber: numero,
-              note: `Anulación / borrado de factura #${numero}`,
-              createdBy: auth.currentUser?.email || "owner",
-              createdAt: serverTimestamp()
-            });
-          }
-
-          tx.delete(invoiceRef);
-        });
+        await deleteInvoiceAndRestoreStock(invoiceId);
 
         invoiceState.facturas = invoiceState.facturas.filter((item) => item.id !== invoiceId);
         const nextAfterDelete = getNextDeliveryNumber(invoiceState.facturas);
@@ -1951,7 +1956,6 @@ function bindInvoicesTableControls() {
       }
     });
   }
-
 
   const prodSelect = document.getElementById("invProducto");
   if (prodSelect && prodSelect.dataset.bound !== "true") {
@@ -2005,7 +2009,6 @@ function bindInvoicesTableControls() {
       validateInvoiceLinesStock({ showAlert: true });
     });
   }
-  
 
   const fleteInput = document.getElementById("invFlete");
   if (fleteInput && fleteInput.dataset.bound !== "true") {
@@ -2029,6 +2032,74 @@ function bindInvoicesTableControls() {
     });
   }
 
+  const clearFormBtn = document.getElementById("clearFormFieldsBtn");
+  if (clearFormBtn && clearFormBtn.dataset.bound !== "true") {
+    clearFormBtn.dataset.bound = "true";
+    clearFormBtn.addEventListener("click", () => {
+      const prodSel = document.getElementById("invProducto");
+      const qtyEl = document.getElementById("invCantidad");
+      const descEl = document.getElementById("invDescripcion");
+      const priceEl = document.getElementById("invPrecioUnd") || document.getElementById("invPrecio");
+      const freightEl = document.getElementById("invFlete");
+      const hintEl = document.getElementById("invProdStockHint");
+
+      if (prodSel) prodSel.value = "";
+      if (qtyEl) qtyEl.value = "1";
+      if (descEl) descEl.value = "";
+      if (priceEl) priceEl.value = "0.00";
+      if (freightEl) freightEl.value = "0.00";
+      if (hintEl) hintEl.textContent = "";
+    });
+  }
+
+  const deleteLastBtn = document.getElementById("deleteLastInvoiceBtn");
+  if (deleteLastBtn) {
+    const isOwner = currentAdminDoc?.role === "owner";
+    deleteLastBtn.hidden = !isOwner;
+    deleteLastBtn.disabled = !isOwner;
+
+    if (deleteLastBtn.dataset.bound !== "true") {
+      deleteLastBtn.dataset.bound = "true";
+      deleteLastBtn.addEventListener("click", async () => {
+        if (currentAdminDoc?.role !== "owner") {
+          alert("Solo el owner puede eliminar facturas.");
+          return;
+        }
+
+        // Asegurar tener la lista más reciente antes de elegir la última factura
+        if (!invoiceState.facturas.length) {
+          invoiceState.facturas = await loadFacturas(10).catch(() => []);
+        }
+        const lastInvoice = invoiceState.facturas[0];
+        if (!lastInvoice?.id) {
+          return alert("No hay facturas registradas para borrar.");
+        }
+
+        const nro = lastInvoice.deliveryNumber || lastInvoice.numero || lastInvoice.id.slice(0, 6);
+        if (!confirm(`¿Eliminar la última factura (#${nro}) y devolver sus unidades al stock?`)) {
+          return;
+        }
+
+        deleteLastBtn.disabled = true;
+        try {
+          await deleteInvoiceAndRestoreStock(lastInvoice.id);
+
+          invoiceState.facturas = invoiceState.facturas.filter((item) => item.id !== lastInvoice.id);
+          const nextAfterDelete = getNextDeliveryNumber(invoiceState.facturas);
+          sessionStorage.setItem("ip_next_delivery_number", nextAfterDelete);
+          setDeliveryNumberInput(nextAfterDelete);
+          renderInvoicesTable(invoiceState.facturas);
+          alert(`Factura #${nro} eliminada y stock restaurado.`);
+        } catch (err) {
+          console.error("Error al borrar la última factura:", err);
+          alert("No se pudo borrar la última factura ni devolver el stock.");
+        } finally {
+          deleteLastBtn.disabled = currentAdminDoc?.role !== "owner";
+        }
+      });
+    }
+  }
+
   const regBtn = document.getElementById("registerClientBtn") || document.getElementById("saveClientBtn");
   if (regBtn && regBtn.dataset.bound !== "true") {
     regBtn.dataset.bound = "true";
@@ -2049,7 +2120,7 @@ function bindInvoicesTableControls() {
     });
   }
 
- const savePdfBtn = document.getElementById("savePdfBtn");
+  const savePdfBtn = document.getElementById("savePdfBtn");
   if (savePdfBtn && savePdfBtn.dataset.bound !== "true") {
     savePdfBtn.dataset.bound = "true";
     let isSavingInvoice = false;
