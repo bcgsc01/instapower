@@ -3356,14 +3356,6 @@ function renderAnalyticsCharts(facturas = []) {
   }
 }
 
-function applyAnalyticsFilters() {
-  const isOwner = currentAdminDoc?.role === "owner";
-  const filtered = getFilteredAnalyticsInvoices(invoiceState.facturas);
-  renderAnalytics(filtered, invoiceState.config);
-  renderProductAnalytics(filtered, isOwner, costosCache);
-  renderAnalyticsCharts(filtered);
-}
-
 function bindAnalyticsFilters() {
   const ids = ["analyticsDateFrom", "analyticsDateTo", "analyticsSellerFilter", "analyticsProductFilter"];
   ids.forEach((id) => {
