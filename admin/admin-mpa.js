@@ -2781,7 +2781,7 @@ function resetInvoiceAfterSave() {
 
 function renderAnalytics(facturas = [], config = invoiceState.config) {
   invoiceState.config = config || invoiceState.config;
-  invoiceState.facturas = Array.isArray(facturas) ? facturas : [];
+  const list = Array.isArray(facturas) ? facturas : [];
 
   const totalCountEl = document.getElementById("kpiTotalInvoices");
   const totalUsdEl = document.getElementById("kpiTotalUsd");
@@ -2790,7 +2790,7 @@ function renderAnalytics(facturas = [], config = invoiceState.config) {
   const bySellerEl = document.getElementById("analyticsBySeller");
   const byCurrencyEl = document.getElementById("analyticsByCurrency");
 
-  if (!invoiceState.facturas.length) {
+  if (!list.length) {
     if (totalCountEl) totalCountEl.textContent = "0";
     if (totalUsdEl) totalUsdEl.textContent = "$0.00";
     if (avgTicketEl) avgTicketEl.textContent = "$0.00";
@@ -2804,7 +2804,7 @@ function renderAnalytics(facturas = [], config = invoiceState.config) {
   const byCurrency = new Map();
   let totalUsdEq = 0;
 
-  for (const f of invoiceState.facturas) {
+  for (const f of list) {
     const currency = getInvoiceCurrency(f);
     const total = getInvoiceTotal(f);
     const rate = getCurrencyRate(currency);
@@ -2839,9 +2839,9 @@ function renderAnalytics(facturas = [], config = invoiceState.config) {
   }
 
   const sellersSorted = [...bySeller.entries()].sort((a, b) => b[1] - a[1]);
-  const avgTicket = totalUsdEq / invoiceState.facturas.length;
+  const avgTicket = totalUsdEq / list.length;
 
-  if (totalCountEl) totalCountEl.textContent = String(invoiceState.facturas.length);
+  if (totalCountEl) totalCountEl.textContent = String(list.length);
   if (totalUsdEl) totalUsdEl.textContent = `$${totalUsdEq.toFixed(2)}`;
   if (avgTicketEl) avgTicketEl.textContent = `$${avgTicket.toFixed(2)}`;
   if (topSellerEl) topSellerEl.textContent = sellersSorted[0]?.[0] || "—";
@@ -2866,11 +2866,21 @@ function renderAnalytics(facturas = [], config = invoiceState.config) {
   }
 }
 
-window.renderClientsTable = renderClientsTable;
-window.renderSellersList = renderSellersList;
-window.renderAnalytics = renderAnalytics;
+function applyAnalyticsFilters() {
+  const isOwner = currentAdminDoc?.role === "owner";
+  const filtered = getFilteredAnalyticsInvoices(invoiceState.facturas);
+  renderAnalytics(filtered, invoiceState.config);
+  renderProductAnalytics(filtered, isOwner, costosCache);
+  renderAnalyticsCharts(filtered);
+}
+
 function resolveInvoiceDateIso(factura) {
-  if (factura?.date) return String(factura.date);
+  const raw = String(factura?.date || factura?.fecha || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+
+  const dmy = raw.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+
   const ts = factura?.createdAt;
   const dt =
     typeof ts?.toDate === "function"
@@ -2879,7 +2889,11 @@ function resolveInvoiceDateIso(factura) {
         ? new Date(ts.seconds * 1000)
         : null;
   if (!dt || Number.isNaN(dt.getTime())) return "";
-  return dt.toISOString().split("T")[0];
+
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 function getAnalyticsRangeDays(invoices = []) {
