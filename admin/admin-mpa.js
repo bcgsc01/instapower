@@ -221,6 +221,72 @@ logoutBtn?.addEventListener("click", async () => {
 
 highlightCurrentNav();
 
+function initNetworkStatusPill() {
+  if (document.getElementById("ipNetStatusPill")) return;
+
+  const pill = document.createElement("button");
+  pill.id = "ipNetStatusPill";
+  pill.type = "button";
+  pill.className = "ip-net-pill is-checking";
+  pill.title = "Clic para comprobar conexión";
+  pill.innerHTML = `<span class="ip-net-pill__dot">…</span><span class="ip-net-pill__label">VERIFICANDO</span>`;
+  document.body.appendChild(pill);
+
+  const dot = pill.querySelector(".ip-net-pill__dot");
+  const label = pill.querySelector(".ip-net-pill__label");
+
+  const setState = (state) => {
+    pill.classList.remove("is-online", "is-offline", "is-checking");
+    if (state === "online") {
+      pill.classList.add("is-online");
+      if (dot) dot.textContent = "✓";
+      if (label) label.textContent = "ONLINE";
+      pill.setAttribute("aria-label", "Estado de conexión: en línea");
+    } else if (state === "offline") {
+      pill.classList.add("is-offline");
+      if (dot) dot.textContent = "✕";
+      if (label) label.textContent = "OFFLINE";
+      pill.setAttribute("aria-label", "Estado de conexión: sin conexión");
+    } else {
+      pill.classList.add("is-checking");
+      if (dot) dot.textContent = "…";
+      if (label) label.textContent = "CHECK";
+      pill.setAttribute("aria-label", "Comprobando conexión");
+    }
+  };
+
+  const probeConnection = async () => {
+    if (!navigator.onLine) {
+      setState("offline");
+      return;
+    }
+    setState("checking");
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents`, {
+        method: "HEAD",
+        mode: "no-cors",
+        cache: "no-store",
+        signal: controller.signal
+      });
+      setState("online");
+    } catch {
+      setState(navigator.onLine ? "online" : "offline");
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  window.addEventListener("online", probeConnection);
+  window.addEventListener("offline", () => setState("offline"));
+  pill.addEventListener("click", probeConnection);
+
+  probeConnection();
+}
+
+initNetworkStatusPill();
+
 function numberToWordsEs(num) {
   const n = Math.floor(Math.abs(Number(num) || 0));
   if (n === 0) return "CERO";

@@ -1214,3 +1214,82 @@ body.admin-authorized #adminLoginGate {
     padding: 0.35rem 0.5rem;
   }
 }
+/* Ocultar pestañas / barra superior antes de iniciar sesión */
+body.admin-locked .admin-topbar {
+  display: none !important;
+}
+
+/* Indicador flotante ONLINE / OFFLINE (esquina inferior derecha) */
+.ip-net-pill {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.85rem 0.42rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.ip-net-pill:hover {
+  transform: translateY(-1px);
+}
+
+.ip-net-pill__dot {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.ip-net-pill.is-online {
+  background: rgba(22, 163, 74, 0.18);
+  border-color: #22c55e;
+  color: #86efac;
+}
+
+.ip-net-pill.is-online .ip-net-pill__dot {
+  background: #22c55e;
+  color: #052e16;
+}
+
+.ip-net-pill.is-offline {
+  background: rgba(220, 38, 38, 0.2);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.ip-net-pill.is-offline .ip-net-pill__dot {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.ip-net-pill.is-checking {
+  background: rgba(148, 163, 184, 0.16);
+  border-color: #94a3b8;
+  color: #e2e8f0;
+}
+
+.ip-net-pill.is-checking .ip-net-pill__dot {
+  background: #94a3b8;
+  color: #0f172a;
+}
+
+@media print {
+  .ip-net-pill {
+    display: none !important;
+  }
+}
