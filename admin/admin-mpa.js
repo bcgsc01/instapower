@@ -3397,6 +3397,25 @@ function bindAnalyticsFilters() {
   }
 }
 
+function buildAnalyticsPrintMeta(scope, invoicesCount) {
+  const from = document.getElementById("analyticsDateFrom")?.value || "";
+  const to = document.getElementById("analyticsDateTo")?.value || "";
+  const seller = (document.getElementById("analyticsSellerFilter")?.value || "").trim();
+  const product = (document.getElementById("analyticsProductFilter")?.value || "").trim();
+
+  const today = new Date().toLocaleString("es-VE");
+  if (scope === "all") {
+    return `Alcance: Completo (${invoicesCount} factura(s)) · Generado: ${today}`;
+  }
+
+  const parts = [];
+  if (from || to) parts.push(`Fecha: ${from || "inicio"} a ${to || "hoy"}`);
+  if (seller) parts.push(`Vendedor: ${seller}`);
+  if (product) parts.push(`Producto: ${product}`);
+  const detail = parts.length ? parts.join(" · ") : "Sin filtros aplicados";
+  return `Alcance: Filtrado (${invoicesCount} factura(s)) · ${detail} · Generado: ${today}`;
+}
+
 const ANALYTICS_PDF_COOLDOWN_MS = 8000;
 
 function bindAnalyticsPdfExport() {
@@ -3457,21 +3476,23 @@ function bindAnalyticsPdfExport() {
     cleanupTimer = setTimeout(restoreView, 15000);
 
     setTimeout(() => {
-      if (typeof window.print === "function") {
-        window.print();
-      } else {
+      try {
+        void document.body.offsetHeight;
+        if (typeof window.print === "function") {
+          window.print();
+        } else {
+          restoreView();
+        }
+      } catch (err) {
+        console.error("PRINT_ANALYTICS_ERR:", err);
         restoreView();
+        clearTimeout(cooldownTimer);
+        isExporting = false;
+        btn.disabled = false;
+        if (scopeSel) scopeSel.disabled = false;
+        btn.textContent = originalText;
       }
     }, 120);
-
-    clearTimeout(cooldownTimer);
-    cooldownTimer = setTimeout(() => {
-      restoreView();
-      isExporting = false;
-      btn.disabled = false;
-      if (scopeSel) scopeSel.disabled = false;
-      btn.textContent = originalText;
-    }, ANALYTICS_PDF_COOLDOWN_MS);
   });
 }
 
