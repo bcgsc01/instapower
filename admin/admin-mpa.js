@@ -3416,7 +3416,7 @@ function buildAnalyticsPrintMeta(scope, invoicesCount) {
   return `Alcance: Filtrado (${invoicesCount} factura(s)) · ${detail} · Generado: ${today}`;
 }
 
-const ANALYTICS_PDF_COOLDOWN_MS = 8000;
+const ANALYTICS_PDF_COOLDOWN_MS = 7000;
 
 function bindAnalyticsPdfExport() {
   const btn = document.getElementById("analyticsExportPdfBtn");
@@ -3493,6 +3493,15 @@ function bindAnalyticsPdfExport() {
         btn.textContent = originalText;
       }
     }, 120);
+
+    clearTimeout(cooldownTimer);
+    cooldownTimer = setTimeout(() => {
+      restoreView();
+      isExporting = false;
+      btn.disabled = false;
+      if (scopeSel) scopeSel.disabled = false;
+      btn.textContent = originalText;
+    }, ANALYTICS_PDF_COOLDOWN_MS);
   });
 }
 
