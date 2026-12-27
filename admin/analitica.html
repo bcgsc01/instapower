@@ -97,6 +97,10 @@
     </section>
 
    <main id="adminProtectedShell" class="admin-shell" data-admin-page="analitica" hidden>
+    <div id="analyticsPrintHeader" class="analytics-print-only">
+      <h1>InstaPower · Reporte de Analítica</h1>
+      <p id="analyticsPrintMeta"></p>
+    </div>
   <section class="admin-two-col" style="margin-top:1.25rem;">
   <div class="admin-card">
     <h2 style="margin-top:0;">Top productos (Unidades e Ingresos USD eq.)</h2>
@@ -107,7 +111,9 @@
     <div id="analyticsBestProfit"></div>
   </div>
 </section>
-<section class="admin-card" style="margin-bottom:1.25rem;">
+
+<!-- Sección de filtros -->
+<section class="admin-card analytics-filters-card" style="margin-bottom:1.25rem;">
   <div class="admin-filters" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:flex-end;">
     <label class="admin-field" style="min-width:155px;">
       <span>Desde</span>
@@ -129,7 +135,15 @@
         <option value="">Todos los productos</option>
       </select>
     </label>
+    <label class="admin-field" style="min-width:170px;">
+      <span>Exportar PDF</span>
+      <select id="analyticsPdfScope" class="ip-control">
+        <option value="filtered">Vista filtrada actual</option>
+        <option value="all">Todos los datos (completo)</option>
+      </select>
+    </label>
     <button id="analyticsResetFiltersBtn" type="button" class="ip-btn-dark">Limpiar filtros</button>
+    <button id="analyticsExportPdfBtn" type="button" class="ip-btn-neon">Exportar PDF</button>
   </div>
 </section>
 

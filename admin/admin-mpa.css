@@ -1132,3 +1132,85 @@ body.admin-authorized #adminLoginGate {
     grid-template-columns: 1fr !important;
   }
 }
+.analytics-print-only {
+  display: none;
+}
+
+@media print {
+  body.printing-analytics {
+    background: #ffffff !important;
+    color: #111827 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.printing-analytics .admin-topbar,
+  body.printing-analytics #adminLoginGate,
+  body.printing-analytics .analytics-filters-card,
+  body.printing-analytics .admin-filters,
+  body.printing-analytics #analyticsExportPdfBtn,
+  body.printing-analytics #analyticsResetFiltersBtn,
+  body.printing-analytics [data-owner-only="true"],
+  body.printing-analytics #analyticsProfitCard[hidden] {
+    display: none !important;
+  }
+
+  body.printing-analytics .analytics-print-only {
+    display: block !important;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #00a854;
+  }
+
+  body.printing-analytics .analytics-print-only h1 {
+    margin: 0 0 0.25rem;
+    font-size: 18pt;
+    color: #111827 !important;
+  }
+
+  body.printing-analytics .analytics-print-only p {
+    margin: 0;
+    font-size: 9.5pt;
+    color: #4b5563 !important;
+  }
+
+  body.printing-analytics .admin-shell {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  body.printing-analytics .admin-card {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 0.75rem !important;
+  }
+
+  body.printing-analytics .admin-two-col {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0.75rem !important;
+  }
+
+  body.printing-analytics .admin-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 0.6rem !important;
+  }
+
+  body.printing-analytics .ip-chart-wrap svg text {
+    fill: #111827 !important;
+  }
+
+  body.printing-analytics .admin-table th,
+  body.printing-analytics .admin-table td {
+    color: #111827 !important;
+    border-color: #d1d5db !important;
+    font-size: 8.5pt;
+    padding: 0.35rem 0.5rem;
+  }
+}

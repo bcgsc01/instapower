@@ -2173,7 +2173,7 @@ function bindInvoicesTableControls() {
       const originalBtnText = savePdfBtn.textContent;
       isSavingInvoice = true;
       savePdfBtn.disabled = true;
-      savePdfBtn.textContent = "Guardando";
+      savePdfBtn.textContent = "Guardando...";
 
       let transactionCompleted = false;
       let fallbackTimer = null;
@@ -3365,6 +3365,24 @@ function bindAnalyticsFilters() {
       el.addEventListener("change", applyAnalyticsFilters);
     }
   });
+  function buildAnalyticsPrintMeta(scope, invoicesCount) {
+  const from = document.getElementById("analyticsDateFrom")?.value || "";
+  const to = document.getElementById("analyticsDateTo")?.value || "";
+  const seller = (document.getElementById("analyticsSellerFilter")?.value || "").trim();
+  const product = (document.getElementById("analyticsProductFilter")?.value || "").trim();
+
+  const today = new Date().toLocaleString("es-VE");
+  if (scope === "all") {
+    return `Alcance: Completo (${invoicesCount} factura(s)) · Generado: ${today}`;
+  }
+
+  const parts = [];
+  if (from || to) parts.push(`Fecha: ${from || "inicio"} a ${to || "hoy"}`);
+  if (seller) parts.push(`Vendedor: ${seller}`);
+  if (product) parts.push(`Producto: ${product}`);
+  const detail = parts.length ? parts.join(" · ") : "Sin filtros aplicados";
+  return `Alcance: Filtrado (${invoicesCount} factura(s)) · ${detail} · Generado: ${today}`;
+}
 
   const resetBtn = document.getElementById("analyticsResetFiltersBtn");
   if (resetBtn && resetBtn.dataset.bound !== "true") {
@@ -3377,6 +3395,84 @@ function bindAnalyticsFilters() {
       applyAnalyticsFilters();
     });
   }
+}
+
+const ANALYTICS_PDF_COOLDOWN_MS = 8000;
+
+function bindAnalyticsPdfExport() {
+  const btn = document.getElementById("analyticsExportPdfBtn");
+  const scopeSel = document.getElementById("analyticsPdfScope");
+  if (!btn || btn.dataset.bound === "true") return;
+
+  btn.dataset.bound = "true";
+  const originalText = btn.textContent || "Exportar PDF";
+  let isExporting = false;
+  let cooldownTimer = null;
+  let cleanupTimer = null;
+
+  btn.addEventListener("click", () => {
+    if (isExporting || btn.disabled) return;
+
+    isExporting = true;
+    btn.disabled = true;
+    if (scopeSel) scopeSel.disabled = true;
+    btn.textContent = "Guardando...";
+
+    const scope = scopeSel?.value || "filtered";
+    const isOwner = currentAdminDoc?.role === "owner";
+    const sourceInvoices = Array.isArray(invoiceState.facturas) ? invoiceState.facturas : [];
+    const targetInvoices =
+      scope === "all" ? sourceInvoices : getFilteredAnalyticsInvoices(sourceInvoices);
+
+    // Respeta siempre el rol actual (owner vs admin normal)
+    renderAnalytics(targetInvoices, invoiceState.config);
+    renderProductAnalytics(targetInvoices, isOwner, costosCache);
+    renderAnalyticsCharts(targetInvoices);
+
+    const metaEl = document.getElementById("analyticsPrintMeta");
+    if (metaEl) {
+      metaEl.textContent = buildAnalyticsPrintMeta(scope, targetInvoices.length);
+    }
+
+    const originalTitle = document.title;
+    const stamp = new Date().toISOString().slice(0, 10);
+    document.title = `Instapower Analitica ${scope === "all" ? "Completa" : "Filtrada"} ${stamp}`;
+
+    let restoredView = false;
+    const restoreView = () => {
+      if (restoredView) return;
+      restoredView = true;
+      document.title = originalTitle;
+      document.body.classList.remove("printing-analytics");
+      if (scope === "all") {
+        applyAnalyticsFilters();
+      }
+      window.removeEventListener("afterprint", restoreView);
+    };
+
+    document.body.classList.add("printing-analytics");
+    window.addEventListener("afterprint", restoreView, { once: true });
+
+    clearTimeout(cleanupTimer);
+    cleanupTimer = setTimeout(restoreView, 15000);
+
+    setTimeout(() => {
+      if (typeof window.print === "function") {
+        window.print();
+      } else {
+        restoreView();
+      }
+    }, 120);
+
+    clearTimeout(cooldownTimer);
+    cooldownTimer = setTimeout(() => {
+      restoreView();
+      isExporting = false;
+      btn.disabled = false;
+      if (scopeSel) scopeSel.disabled = false;
+      btn.textContent = originalText;
+    }, ANALYTICS_PDF_COOLDOWN_MS);
+  });
 }
 
 async function loadPageData(page) {
@@ -3497,6 +3593,7 @@ async function loadPageData(page) {
       costosCache = costos;
       populateAnalyticsFilterOptions(facturas);
       bindAnalyticsFilters();
+      bindAnalyticsPdfExport();
       applyAnalyticsFilters();
       break;
     }
